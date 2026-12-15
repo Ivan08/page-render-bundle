@@ -1,0 +1,10 @@
+{#-
+    Group of badges of PageRender\Formatter\ListFormatter::badges().
+    Variables: items (list of Markup built by the bundle)
+-#}
+<span class="inline-flex flex-wrap items-center gap-1">
+    {%- for item in items -%}
+        {{ item }}
+    {%- endfor -%}
+</span>
+{#- -#}

@@ -1,0 +1,47 @@
+{#
+    DetailsBlock: a card with a definition list (dt = label, dd = value).
+    Variables: block (PageRender\Block\DetailsBlock), page, page_render.
+
+    Values are printed only through the escaping boundary: page_render_path() for fields read from the subject,
+    page_render_value() for explicit values (both return escaped Markup; formatters may return trusted Markup).
+    Labels, descriptions and hints are plain text (autoescaped).
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- set block_id = block.getId() -%}
+{%- set items = block.items|filter(item => page_render_is_granted(item.grantedAttribute, item.hasGrantedSubject ? item.grantedSubject : block.subject)) -%}
+{%- set actions = page_render_row_actions(block.actions, block.subject) -%}
+{%- set has_title = block.title is not null -%}
+<section id="{{ block_id }}" class="{{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if has_title %} aria-labelledby="{{ block_id }}-title"{% endif %}>
+    {%- if has_title or block.description is not null or actions|length > 0 -%}
+        <header class="{{ theme.card_header() }}">
+            <div class="min-w-0">
+                {%- if has_title -%}
+                    <h2 id="{{ block_id }}-title" class="{{ theme.card_title() }}">{{ page_render_text(block.title) }}</h2>
+                {%- endif -%}
+                {%- if block.description is not null -%}
+                    <p class="{{ theme.card_description() }}">{{ page_render_text(block.description) }}</p>
+                {%- endif -%}
+            </div>
+            {{- include('@PageRender/components/actions.html.twig', {actions: actions, size: 'sm'}, with_context = false) -}}
+        </header>
+    {%- endif -%}
+    <div class="{{ theme.card_body() }}">
+        {%- if items|length > 0 -%}
+            <dl class="{{ theme.details_list(block.columns) }}">
+                {%- for item in items -%}
+                    <div class="{{ theme.details_item(block.columns) }}">
+                        <dt class="{{ theme.details_term() }}">{{ page_render_text(item.label) }}</dt>
+                        <dd class="{{ theme.details_value(block.columns) }}">
+                            {{- item.hasPath() ? page_render_path(block.subject, item.path, item.formatters) : page_render_value(item.value, item.formatters, block.subject) -}}
+                            {%- if item.help is not null -%}
+                                <p class="{{ theme.help() }}">{{ page_render_text(item.help) }}</p>
+                            {%- endif -%}
+                        </dd>
+                    </div>
+                {%- endfor -%}
+            </dl>
+        {%- else -%}
+            <p class="{{ theme.muted() }}">{{ block.emptyMessage is not null ? page_render_text(block.emptyMessage) : 'details.empty'|trans({}, 'PageRenderBundle') }}</p>
+        {%- endif -%}
+    </div>
+</section>

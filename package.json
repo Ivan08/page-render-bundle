@@ -1,0 +1,12 @@
+{
+    "name": "page-render-bundle-js-tests",
+    "private": true,
+    "description": "Tests of public/page-render.js (node --test + jsdom). The bundle itself has no JavaScript dependencies.",
+    "type": "module",
+    "scripts": {
+        "test": "node --test tests/js/*.test.mjs"
+    },
+    "devDependencies": {
+        "jsdom": "^31.3.0"
+    }
+}

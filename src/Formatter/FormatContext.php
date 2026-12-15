@@ -6,6 +6,7 @@ namespace PageRender\Formatter;
 
 use PageRender\Exception\LogicException;
 use PageRender\Value\Html;
+use PageRender\Value\RouteParameters;
 use PageRender\Value\ValueAccessor;
 use PageRender\Value\ValueRenderer;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -31,6 +32,15 @@ final readonly class FormatContext
         public ?Environment $twig = null,
         public \DateTimeZone $timezone = new \DateTimeZone('UTC'),
     ) {
+    }
+
+    /**
+     * A copy of this context for a nested value (an item of a list, a value of a map): item formatters then see the item
+     * as $original, while the row stays the same.
+     */
+    public function withOriginal(mixed $original): self
+    {
+        return new self($this->renderer, $original, $this->row, $this->hasRow, $this->path, $this->twig, $this->timezone);
     }
 
     /**
@@ -79,7 +89,9 @@ final readonly class FormatContext
     {
         $generator = $this->renderer->getUrlGenerator() ?? throw new LogicException('No URL generator is available (symfony/routing is not configured).');
 
-        return $generator->generate($route, $this->renderer->getAccessor()->resolveAll($parameters, $this->row, $this->hasRow), UrlGeneratorInterface::ABSOLUTE_PATH);
+        $resolved = RouteParameters::normalize($this->renderer->getAccessor()->resolveAll($parameters, $this->row, $this->hasRow));
+
+        return $generator->generate($route, $resolved, UrlGeneratorInterface::ABSOLUTE_PATH);
     }
 
     /**

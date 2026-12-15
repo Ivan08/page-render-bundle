@@ -1,0 +1,337 @@
+{#
+    PageRender form theme (option "page_render.form_theme"). The form blocks apply it to their form:
+        {% form_theme form with [page_render_config.form_theme] %}
+    It sits on top of the application's global themes (twig.form_themes), so blocks of custom FormTypes defined there
+    still work. It can also be used as a global theme.
+
+    It reuses form_div_layout.html.twig and only adds Tailwind classes (from components/_theme.html.twig) and accessible
+    markup; every block it does not define keeps the form_div_layout behaviour.
+
+    - Theme classes are APPENDED to the classes of the FormType ("attr" => ["class" => "js-hook"] is kept).
+    - Labels show a required marker; help and errors have ids and are linked with aria-describedby / aria-invalid.
+    - Checkboxes and radios: input first, label after it, rendered once.
+    - Compound fields (embedded forms, expanded choices, collections, dates as selects): <fieldset> + <legend>.
+    - Expanded choices are a list of radios / checkboxes ("select all / none" buttons for 5+ checkboxes).
+    - Collections with allow_add / allow_delete: data-pr-collection markup handled by page-render.js.
+
+    Extra variables (pass them to form_row() / form_widget()):
+        pr_widget        'switch' | 'code' | 'choice_buttons' | 'collection' (set by templates/form/widgets/*)
+        pr_widget_class  classes of the widget element instead of the theme classes
+        pr_label_class   classes of the label instead of the theme classes
+        pr_label         label text printed as is (Field::label())
+        pr_help          help text printed as is (Field::help())
+        pr_check_all     true/false: force or disable the "select all / none" buttons of an expanded multiple choice
+        pr_errors_class  classes of the error list
+#}
+{% use 'form_div_layout.html.twig' %}
+
+{# Rows #}
+
+{%- block form_row_render -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- if 'checkbox' in block_prefixes or 'radio' in block_prefixes -%}
+        <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+            <div class="{{ theme.form_check_row() }}">
+                {%- if (pr_widget ?? null) == 'switch' -%}
+                    <span class="{{ theme.form_switch() }}">
+                        {{- form_widget(form, widget_attr|merge({attr: widget_attr.attr|merge({role: 'switch'}), pr_widget_class: theme.form_switch_input()})) -}}
+                        <span class="{{ theme.form_switch_track() }}" aria-hidden="true"></span>
+                    </span>
+                {%- else -%}
+                    {{- form_widget(form, widget_attr) -}}
+                {%- endif -%}
+                {{- form_label(form, null, {pr_label_class: theme.form_check_label()}) -}}
+            </div>
+            {{- form_errors(form) -}}
+            {{- form_help(form) -}}
+        </div>
+    {%- elseif compound -%}
+        {%- set row_attr = row_attr|merge({class: (theme.form_fieldset() ~ ' ' ~ row_attr.class|default(''))|trim}) -%}
+        <fieldset{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+            {{- form_label(form, null, {element: 'legend', pr_label_class: theme.form_legend()}) -}}
+            {{- form_widget(form, widget_attr) -}}
+            {{- form_errors(form) -}}
+            {{- form_help(form) -}}
+        </fieldset>
+    {%- else -%}
+        <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+            {{- form_label(form) -}}
+            {{- form_widget(form, widget_attr) -}}
+            {{- form_errors(form) -}}
+            {{- form_help(form) -}}
+        </div>
+    {%- endif -%}
+{%- endblock form_row_render -%}
+
+{#- Blocks that global themes (bootstrap, tailwind, daisyui) define for specific types: route them to this theme -#}
+{%- block checkbox_row -%}{{- block('form_row') -}}{%- endblock checkbox_row -%}
+{%- block radio_row -%}{{- block('form_row') -}}{%- endblock radio_row -%}
+{%- block choice_row -%}{{- block('form_row') -}}{%- endblock choice_row -%}
+{%- block date_row -%}{{- block('form_row') -}}{%- endblock date_row -%}
+{%- block datetime_row -%}{{- block('form_row') -}}{%- endblock datetime_row -%}
+{%- block time_row -%}{{- block('form_row') -}}{%- endblock time_row -%}
+{%- block checkbox_label -%}{{- block('form_label') -}}{%- endblock checkbox_label -%}
+{%- block radio_label -%}{{- block('form_label') -}}{%- endblock radio_label -%}
+{%- block choice_label -%}{{- block('form_label') -}}{%- endblock choice_label -%}
+{%- block file_widget -%}{{- block('form_widget_simple') -}}{%- endblock file_widget -%}
+
+{# Widgets #}
+
+{%- block widget_attributes -%}
+    {%- set pr_class = ((pr_widget_class ?? '') ~ ' ' ~ attr.class|default(''))|trim -%}
+    {%- if pr_class is not same as('') -%}
+        {%- set attr = attr|merge({class: pr_class}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock widget_attributes -%}
+
+{%- block form_widget_simple -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- set type = type|default('text') -%}
+    {%- if pr_widget_class is not defined -%}
+        {%- set invalid = errors|length > 0 -%}
+        {%- if type == 'hidden' -%}
+            {%- set pr_widget_class = '' -%}
+        {%- elseif type == 'file' -%}
+            {%- set pr_widget_class = theme.form_file(invalid) -%}
+        {%- elseif type == 'range' -%}
+            {%- set pr_widget_class = theme.form_range() -%}
+        {%- elseif type == 'color' -%}
+            {%- set pr_widget_class = theme.form_color() -%}
+        {%- elseif (pr_widget ?? null) == 'code' -%}
+            {%- set pr_widget_class = theme.form_code(invalid) -%}
+        {%- else -%}
+            {%- set pr_widget_class = theme.input(invalid) -%}
+        {%- endif -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock form_widget_simple -%}
+
+{%- block textarea_widget -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- if pr_widget_class is not defined -%}
+        {%- set pr_widget_class = (pr_widget ?? null) == 'code' ? theme.form_code(errors|length > 0) : theme.input(errors|length > 0) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock textarea_widget -%}
+
+{%- block choice_widget_collapsed -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- if pr_widget_class is not defined -%}
+        {%- set pr_widget_class = theme.input(errors|length > 0) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed -%}
+
+{%- block checkbox_widget -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- if pr_widget_class is not defined -%}
+        {%- set pr_widget_class = theme.checkbox() -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock checkbox_widget -%}
+
+{%- block radio_widget -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- if pr_widget_class is not defined -%}
+        {%- set pr_widget_class = theme.form_radio() -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock radio_widget -%}
+
+{#- Radio / checkbox list (or segmented buttons for the "choice_buttons" widget), never styled as a select -#}
+{%- block choice_widget_expanded -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- set buttons = (pr_widget ?? null) == 'choice_buttons' -%}
+    {%- set check_all = multiple and (pr_check_all ?? (form.children|length >= 5)) -%}
+    {%- set attr = attr|merge({class: (theme.form_choice() ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {%- if check_all -%}
+        {%- set attr = attr|merge({'data-pr-check-group': true}) -%}
+    {%- endif -%}
+    <div {{ block('widget_container_attributes') }}>
+        {%- if check_all -%}
+            <div class="{{ theme.form_check_all() }}">
+                <button type="button" class="{{ theme.form_check_all_button() }}" data-pr-check-all>{{ 'form.choice.select_all'|trans({}, 'PageRenderBundle') }}</button>
+                <button type="button" class="{{ theme.form_check_all_button() }}" data-pr-check-none>{{ 'form.choice.select_none'|trans({}, 'PageRenderBundle') }}</button>
+            </div>
+        {%- endif -%}
+        <div class="{{ buttons ? theme.form_choice_buttons() : theme.form_choice_list() }}">
+            {%- for child in form -%}
+                {%- set child_attr = child.vars.help ? child.vars.attr|merge({'aria-describedby': child.vars.id ~ '_help'}) : child.vars.attr -%}
+                {%- if buttons -%}
+                    <div class="relative">
+                        {{- form_widget(child, {attr: child_attr, pr_widget_class: 'peer sr-only'}) -}}
+                        {{- form_label(child, null, {translation_domain: choice_translation_domain, required: false, pr_label_class: theme.form_choice_button()}) -}}
+                    </div>
+                {%- else -%}
+                    <div class="{{ theme.form_choice_option() }}">
+                        {{- form_widget(child, {attr: child_attr}) -}}
+                        {{- form_label(child, null, {translation_domain: choice_translation_domain, required: false, pr_label_class: theme.form_option_label()}) -}}
+                    </div>
+                {%- endif -%}
+                {{- form_help(child) -}}
+            {%- endfor -%}
+        </div>
+    </div>
+{%- endblock choice_widget_expanded -%}
+
+{%- block form_widget_compound -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- set attr = attr|merge({class: (theme.form_compound() ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_widget_compound -%}
+
+{#- Collections: items with a remove button, an "Add" button and the prototype for page-render.js -#}
+{%- block collection_widget -%}
+    {%- if allow_add|default(false) or allow_delete|default(false) or (pr_widget ?? null) == 'collection' -%}
+        {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+        {%- import '@PageRender/components/icons.html.twig' as icons -%}
+        {%- set has_prototype = prototype is defined and not prototype.rendered -%}
+        {%- set attr = attr|merge({
+            class: (theme.form_collection() ~ ' ' ~ attr.class|default(''))|trim,
+            'data-pr-collection': true,
+            'data-index': page_render_form_next_index(form),
+        }) -%}
+        {%- if has_prototype -%}
+            {%- set prototype_html -%}
+                {%- with {pr_entry: prototype, pr_removable: true} -%}{{- block('page_render_collection_item') -}}{%- endwith -%}
+            {%- endset -%}
+            {#- "~ ''" turns the captured Markup into a plain string: the attributes block must escape it -#}
+            {%- set attr = attr|merge({'data-prototype': prototype_html ~ '', 'data-prototype-name': prototype.vars.name}) -%}
+        {%- endif -%}
+        <div {{ block('widget_container_attributes') }}>
+            <div class="{{ theme.form_collection_items() }}" data-pr-collection-items>
+                <p class="{{ theme.form_collection_empty() }}" data-pr-collection-empty{% if form.children|length > 0 %} hidden{% endif %}>{{ 'form.collection.empty'|trans({}, 'PageRenderBundle') }}</p>
+                {%- for child in form -%}
+                    {%- with {pr_entry: child, pr_removable: allow_delete|default(false)} -%}{{- block('page_render_collection_item') -}}{%- endwith -%}
+                {%- endfor -%}
+            </div>
+            {%- if has_prototype -%}
+                <button type="button" class="{{ theme.button('secondary', 'sm') }}" data-pr-collection-add>
+                    {{- icons.icon('plus', 'size-4') -}}
+                    <span>{{ 'form.collection.add'|trans({}, 'PageRenderBundle') }}</span>
+                </button>
+            {%- endif -%}
+        </div>
+    {%- else -%}
+        {{- parent() -}}
+    {%- endif -%}
+{%- endblock collection_widget -%}
+
+{#- One collection item (pr_entry: the entry view, pr_removable: whether it has a remove button) -#}
+{%- block page_render_collection_item -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- import '@PageRender/components/icons.html.twig' as icons -%}
+    <div class="{{ theme.form_collection_item() }}" data-pr-collection-item>
+        <div class="min-w-0 flex-1">{{- form_row(pr_entry) -}}</div>
+        {%- if pr_removable -%}
+            {%- set remove_label = 'form.collection.remove'|trans({}, 'PageRenderBundle') -%}
+            <button type="button" class="{{ theme.row_action('danger') }}" title="{{ remove_label }}" data-pr-collection-remove>
+                {{- icons.icon('trash', 'size-4') -}}
+                <span class="sr-only">{{ remove_label }}</span>
+            </button>
+        {%- endif -%}
+    </div>
+{%- endblock page_render_collection_item -%}
+
+{#- Dates / times rendered as several inputs or selects: keep the parts on one line -#}
+{%- block date_widget -%}
+    {%- if widget != 'single_text' -%}
+        {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+        {%- set attr = attr|merge({class: (theme.form_inline_group() ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock date_widget -%}
+
+{%- block time_widget -%}
+    {%- if widget != 'single_text' -%}
+        {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+        {%- set attr = attr|merge({class: (theme.form_inline_group() ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock time_widget -%}
+
+{%- block datetime_widget -%}
+    {%- if widget != 'single_text' -%}
+        {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+        {%- set attr = attr|merge({class: (theme.form_inline_group() ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock datetime_widget -%}
+
+{%- block week_widget -%}
+    {%- if widget != 'single_text' -%}
+        {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+        {%- set attr = attr|merge({class: (theme.form_inline_group() ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {%- endif -%}
+    {{- parent() -}}
+{%- endblock week_widget -%}
+
+{%- block money_widget -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    <div class="{{ theme.form_inline_group() }}">{{- parent() -}}</div>
+{%- endblock money_widget -%}
+
+{%- block percent_widget -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    <div class="{{ theme.form_inline_group() }}">{{- parent() -}}</div>
+{%- endblock percent_widget -%}
+
+{#- Buttons of the FormType (SubmitType primary, others secondary) -#}
+{%- block button_widget -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- set attr = attr|merge({class: (theme.button((type ?? 'button') == 'submit' ? 'primary' : 'secondary') ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock button_widget -%}
+
+{# Labels, help, errors #}
+
+{%- block form_label -%}
+    {%- if label is not same as(false) -%}
+        {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+        {%- set element = element|default('label') -%}
+        {%- if not compound -%}
+            {%- set label_attr = label_attr|merge({for: id}) -%}
+        {%- endif -%}
+        {%- set label_attr = label_attr|merge({class: [pr_label_class ?? theme.label(), label_attr.class|default(''), required ? 'required' : '']|map(c => c|trim)|filter(c => c is not same as(''))|join(' ')}) -%}
+        <{{ element }}{% with {attr: label_attr} %}{{ block('attributes') }}{% endwith %}>
+            {{- block('form_label_content') -}}
+            {%- if required -%}
+                <span class="{{ theme.form_required() }}" aria-hidden="true">*</span>
+            {%- endif -%}
+        </{{ element }}>
+    {%- endif -%}
+{%- endblock form_label -%}
+
+{%- block form_label_content -%}
+    {%- if pr_label is defined and pr_label is not null -%}
+        {{- pr_label -}}
+    {%- else -%}
+        {{- parent() -}}
+    {%- endif -%}
+{%- endblock form_label_content -%}
+
+{%- block form_help -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {%- set help_attr = help_attr|default({})|merge({class: (theme.help() ~ ' ' ~ help_attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_help -%}
+
+{%- block form_help_content -%}
+    {%- if pr_help is defined and pr_help is not null -%}
+        {{- pr_help -}}
+    {%- else -%}
+        {{- parent() -}}
+    {%- endif -%}
+{%- endblock form_help_content -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+        <ul class="{{ pr_errors_class ?? theme.error() }}">
+            {%- for error in errors -%}
+                <li id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}

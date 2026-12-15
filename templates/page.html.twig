@@ -1,0 +1,33 @@
+{#-
+    Default page template ("page_render.template", or per page with Page::template()).
+
+    Extends the layout "page_render.layout" (passed as page_render.layout) and fills its blocks:
+        title        the translated page title
+        stylesheets  parent() + <link rel="stylesheet"> for page_render.stylesheets (page, block and widget assets)
+        body         "@PageRender/_page_content.html.twig": page header (breadcrumbs, <h1>, actions) + blocks
+        javascripts  parent() + <script defer> for page_render.scripts (the bundle script page-render.js is last)
+    Asset paths go through asset() (relative public paths or absolute URLs).
+
+    Variables: page (PageRender\Page\Page), page_render (PageRender\Rendering\PageView) and the variables of Page::with().
+-#}
+{% extends page_render.layout %}
+
+{%- block title %}{{ page_render.title }}{% endblock -%}
+
+{%- block stylesheets -%}
+    {{- parent() -}}
+    {%- for href in page_render.stylesheets %}
+    <link rel="stylesheet" href="{{ asset(href) }}">
+    {%- endfor -%}
+{%- endblock -%}
+
+{%- block body -%}
+    {{- include('@PageRender/_page_content.html.twig') -}}
+{%- endblock -%}
+
+{%- block javascripts -%}
+    {{- parent() -}}
+    {%- for src in page_render.scripts %}
+    <script src="{{ asset(src) }}" defer></script>
+    {%- endfor -%}
+{%- endblock -%}

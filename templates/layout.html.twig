@@ -1,0 +1,41 @@
+{#-
+    Default layout ("page_render.layout"): a minimal standalone HTML5 document.
+
+    It loads no CSS. Build your Tailwind CSS with the bundle sources (assets/page-render.css), then either
+      - point "page_render.layout" to your own base template (recommended), e.g.
+
+            # config/packages/page_render.yaml
+            page_render:
+                layout: 'admin/base.html.twig'
+
+        That template must define the blocks "title", "stylesheets", "body" and "javascripts" (the page template
+        fills them and calls parent()); it also receives "page" (e.g. page.activeMenu for the menu) and "page_render".
+        If your layout uses other block names, set "page_render.template" to your own page template that extends it and
+        includes "@PageRender/_page_content.html.twig" where the content goes;
+      - or override this file in templates/bundles/PageRenderBundle/layout.html.twig.
+
+    Blocks: title, stylesheets and javascripts (in <head>, bundle scripts are deferred), body (inside <main id="main">,
+    after the flash messages). Every variable is optional: works without a request, a session or a Page.
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- set lang = page_render.locale|default(null) -%}
+{%- if lang is null -%}
+    {%- set lang = app.request.locale|default(null) -%}
+{%- endif -%}
+<!DOCTYPE html>
+<html{{ page_render_attrs({lang: lang is not null ? lang|replace({'_': '-'}) : null}) }}>
+<head>
+    <meta charset="{{ _charset }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %}</title>
+    {%- block stylesheets %}{% endblock %}
+    {%- block javascripts %}{% endblock %}
+</head>
+<body class="{{ theme.page_body() }}">
+    <a href="#main" class="{{ theme.page_skip_link() }}">{{ 'page.skip_to_content'|trans({}, 'PageRenderBundle') }}</a>
+    <main id="main" class="{{ theme.page_main() }}" tabindex="-1">
+        {{- include('@PageRender/components/flashes.html.twig', with_context = false) -}}
+        {%- block body %}{% endblock %}
+    </main>
+</body>
+</html>

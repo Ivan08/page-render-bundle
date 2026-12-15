@@ -1,0 +1,19 @@
+{#-
+    Rows of fields in a 12-column grid (cells sized by PageRender\Form\Width, full width on small screens).
+    Variables: rows (list<PageRender\Form\Layout\RowLayout>), block (the form block).
+    Hidden fields are rendered without a grid cell.
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- for row in rows -%}
+    <div class="{{ theme.form_grid() }}{{ row.cssClass is not null ? ' ' ~ row.cssClass }}"{{ page_render_attrs(row.attr) }}>
+        {%- for field in row.fields -%}
+            {%- if field.hidden -%}
+                {{- include('@PageRender/form/_field.html.twig', {field: field, block: block}, with_context = false) -}}
+            {%- else -%}
+                <div class="{{ theme.form_col(field.width.value) }}">
+                    {{- include('@PageRender/form/_field.html.twig', {field: field, block: block}, with_context = false) -}}
+                </div>
+            {%- endif -%}
+        {%- endfor -%}
+    </div>
+{%- endfor -%}

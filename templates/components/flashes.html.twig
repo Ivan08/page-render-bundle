@@ -1,0 +1,37 @@
+{#-
+    Flash messages as dismissible alerts (the close button is handled by page-render.js: [data-pr-dismiss] removes the
+    closest [data-pr-dismissible]).
+
+    Variables (optional): flashes (map type => list of messages). Default: app.flashes, which is empty without a request
+    or session (the session is not started just to read flashes).
+    Types: success; error and danger; warning; info and notice. Unknown types render as info.
+    Messages: strings are printed as is (escaped), TranslatableInterface messages are translated.
+    Errors and warnings use role="alert", the others role="status".
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- import '@PageRender/components/icons.html.twig' as icons -%}
+{%- if flashes is not defined -%}
+    {%- set flashes = app.flashes|default([]) -%}
+{%- endif -%}
+{%- set variants = {success: 'success', error: 'danger', danger: 'danger', warning: 'warning', info: 'info', notice: 'info'} -%}
+{%- set icon_names = {success: 'check', danger: 'warning', warning: 'warning', info: 'info'} -%}
+{%- set messages_count = 0 -%}
+{%- for messages in flashes -%}
+    {%- set messages_count = messages_count + messages|length -%}
+{%- endfor -%}
+{%- if messages_count > 0 %}
+<div class="mb-6 space-y-3" data-pr-flashes>
+    {%- for type, messages in flashes -%}
+        {%- set variant = variants[type] ?? 'info' -%}
+        {%- for message in messages %}
+    <div class="{{ theme.alert(variant) }} flex items-start gap-3" role="{{ variant in ['danger', 'warning'] ? 'alert' : 'status' }}" data-pr-dismissible data-pr-flash="{{ variant }}">
+        {{ icons.icon(icon_names[variant], 'mt-0.5 size-5 shrink-0') }}
+        <div class="min-w-0 flex-1 self-center">{{ message.trans is defined ? message|trans : message }}</div>
+        <button type="button" class="{{ theme.page_dismiss() }} -my-1.5 -me-1.5" data-pr-dismiss aria-label="{{ 'flash.close'|trans({}, 'PageRenderBundle') }}" title="{{ 'flash.close'|trans({}, 'PageRenderBundle') }}">
+            {{- icons.icon('close', 'size-4') -}}
+        </button>
+    </div>
+        {%- endfor -%}
+    {%- endfor %}
+</div>
+{%- endif -%}

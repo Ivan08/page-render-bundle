@@ -1,0 +1,96 @@
+{#
+    Data table (PageRender\Block\TableBlock). Variables: block, page, page_render.
+
+    - Columns come from page_render_table_columns(block) (Column::grantedIf() applied). Header and body iterate the
+      same list, so every cell lines up with its header, duplicate paths included.
+    - Cells are Markup from page_render_cell(): the ValueRenderer escaping boundary.
+    - Row actions are rendered in a last column whose header is visually hidden. POST actions (delete) render as
+      small standalone forms: do not put the table inside another <form>.
+    - rowLink: tr[data-pr-href] (page-render.js) plus a real link in the first cell for keyboard and screen reader users.
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- set block_id = block.getId() -%}
+{%- set css_class = block.getCssClass() -%}
+{%- set columns = page_render_table_columns(block) -%}
+{%- set has_row_actions = block.hasRowActions() -%}
+{%- set header_actions = page_render_actions(block.actions) -%}
+{%- set total = block.total -%}
+{%- set show_total = block.showTotal and total is not null -%}
+{%- set title_id = block_id ~ '-title' -%}
+<div id="{{ block_id }}" class="{{ block.card ? theme.card() ~ ' overflow-hidden' : 'min-w-0' }}{{ css_class ? ' ' ~ css_class }}">
+    {%- if block.title is not null or block.description is not null or show_total or header_actions|length > 0 -%}
+        <div class="{{ theme.card_header() }}">
+            <div class="min-w-0">
+                {%- if block.title is not null -%}
+                    <h2 id="{{ title_id }}" class="{{ theme.card_title() }}">{{ page_render_text(block.title) }}</h2>
+                {%- endif -%}
+                {%- if block.description is not null -%}
+                    <p class="{{ theme.card_description() }}">{{ page_render_text(block.description) }}</p>
+                {%- endif -%}
+                {%- if show_total -%}
+                    <p class="{{ theme.card_description() }}" data-pr-table-total>{{ 'table.total'|trans({'%count%': total}, 'PageRenderBundle') }}</p>
+                {%- endif -%}
+            </div>
+            {{- include('@PageRender/components/actions.html.twig', {actions: header_actions, size: 'sm'}, with_context = false) -}}
+        </div>
+    {%- endif -%}
+    <div class="{{ theme.table_container() }}">
+        <table class="{{ theme.table() }}"{% if block.title is not null %} aria-labelledby="{{ title_id }}"{% endif %}>
+            <thead class="{{ theme.table_head() }}">
+                <tr>
+                    {%- for column in columns -%}
+                        {%- set label = page_render_text(column.label) -%}
+                        {%- set sorted = column.sortField is not null and block.sort is not null and block.sort.isSortedBy(column.sortField) -%}
+                        <th scope="col" class="{{ theme.table_th(column.align.value, column.nowrap) }}{{ column.cssClass ? ' ' ~ column.cssClass }}"
+                            {%- if sorted %} aria-sort="{{ block.sort.isDescending ? 'descending' : 'ascending' }}"{% endif %}>
+                            {%- if column.sortField is not null -%}
+                                {{- include('@PageRender/components/sort_link.html.twig', {field: column.sortField, label: label, sort: block.sort, pagination: block.pagination}, with_context = false) -}}
+                            {%- else -%}
+                                {{- label -}}
+                            {%- endif -%}
+                        </th>
+                    {%- endfor -%}
+                    {%- if has_row_actions -%}
+                        <th scope="col" class="{{ theme.table_actions_cell() }}"><span class="sr-only">{{ 'table.actions'|trans({}, 'PageRenderBundle') }}</span></th>
+                    {%- endif -%}
+                </tr>
+            </thead>
+            <tbody class="{{ theme.table_body() }}">
+                {%- for row in block.rows -%}
+                    {%- set row_index = loop.index -%}
+                    {%- set row_link = page_render_table_row_link(block, row) -%}
+                    <tr class="{{ theme.table_row(row_link is not null) }}"{% if row_link is not null %} data-pr-href="{{ row_link.url }}"{% endif %}>
+                        {%- for column in columns -%}
+                            {%- set cell = page_render_cell(column, row) -%}
+                            <td class="{{ theme.table_td(column.align.value, column.nowrap) }}{{ column.cssClass ? ' ' ~ column.cssClass }}">
+                                {%- if loop.first and row_link is not null -%}
+                                    {%- set cell_id = block_id ~ '-row-' ~ row_index -%}
+                                    <a href="{{ row_link.url }}" id="{{ cell_id }}-link" class="{{ theme.table_row_link() }}" aria-labelledby="{{ cell_id }}-link {{ cell_id }}-cell">{{ row_link.label is same as('') ? 'table.row_link'|trans({}, 'PageRenderBundle') : row_link.label }}</a>
+                                    {{- '' -}}
+                                    <span id="{{ cell_id }}-cell">{{ cell }}</span>
+                                {%- else -%}
+                                    {{- cell -}}
+                                {%- endif -%}
+                            </td>
+                        {%- endfor -%}
+                        {%- if has_row_actions -%}
+                            <td class="{{ theme.table_actions_cell() }}" data-pr-no-row-link>
+                                {{- include('@PageRender/components/actions.html.twig', {actions: page_render_row_actions(block.rowActions, row), mode: 'row', size: 'sm', class: 'inline-flex items-center justify-end gap-1'}, with_context = false) -}}
+                            </td>
+                        {%- endif -%}
+                    </tr>
+                {%- else -%}
+                    <tr>
+                        <td colspan="{{ max(1, columns|length + (has_row_actions ? 1 : 0)) }}" class="{{ theme.table_empty() }}">
+                            {{- block.emptyMessage is not null ? page_render_text(block.emptyMessage) : 'table.empty'|trans({}, 'PageRenderBundle') -}}
+                        </td>
+                    </tr>
+                {%- endfor -%}
+            </tbody>
+        </table>
+    </div>
+    {%- if block.pagination is not null and block.pagination.total is not null and block.pagination.total > 0 -%}
+        {{- include('@PageRender/components/pagination.html.twig', {pagination: block.pagination}, with_context = false) -}}
+    {%- endif -%}
+</div>
+{#- -#}

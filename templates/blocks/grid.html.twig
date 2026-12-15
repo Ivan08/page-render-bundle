@@ -1,0 +1,12 @@
+{#
+    GridBlock: responsive grid of child blocks (classes: theme.details_grid / theme.details_grid_item).
+    Variables: block (PageRender\Block\GridBlock), page, page_render.
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+<div id="{{ block.getId() }}" class="{{ theme.details_grid(block.columns) }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}">
+    {%- for item in block.items -%}
+        <div class="{{ theme.details_grid_item(item.span) }}">
+            {{- page_render_block(item.block) -}}
+        </div>
+    {%- endfor -%}
+</div>

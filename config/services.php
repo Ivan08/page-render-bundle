@@ -6,6 +6,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use PageRender\Action\ActionResolver;
 use PageRender\Form\WidgetRegistry;
+use PageRender\Rendering\AssetCollector;
 use PageRender\Security\AccessChecker;
 use PageRender\Security\CsrfTokenProvider;
 use PageRender\Twig\ActionRuntime;
@@ -67,7 +68,7 @@ return static function (ContainerConfigurator $container): void {
             'empty_value' => param('page_render.empty_value'),
             'pagination_window' => param('page_render.pagination.window'),
             'script' => param('page_render.script'),
-            'script_path' => 'bundles/pagerender/page-render.js',
+            'script_path' => AssetCollector::SCRIPT_PATH,
         ]])
         ->tag('twig.extension');
 
@@ -82,13 +83,6 @@ return static function (ContainerConfigurator $container): void {
         ->args([service('page_render.action_resolver')])
         ->tag('twig.runtime');
 
-    // Area services (table, form, details, rendering, ...).
-    // TEMPORARY (parallel development, removed at integration): PAGE_RENDER_AREAS=table,form limits the loaded areas.
-    $areas = $_SERVER['PAGE_RENDER_AREAS'] ?? getenv('PAGE_RENDER_AREAS') ?: null;
-    foreach (glob(__DIR__.'/services/*.php') ?: [] as $file) {
-        if (\is_string($areas) && !\in_array(basename($file, '.php'), explode(',', $areas), true)) {
-            continue;
-        }
-        $container->import($file);
-    }
+    // Area services: config/services/{table,form,rendering}.php ...
+    $container->import(__DIR__.'/services/*.php');
 };

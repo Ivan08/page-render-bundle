@@ -1,0 +1,49 @@
+{#
+    FormBlock::filter(): a compact filter form above a table, in a collapsible card (<details>) that is open when the
+    form has submitted values (or errors). Variables: block (PageRender\Block\FormBlock), page, page_render.
+
+    The method comes from the form (GET for filters). "Apply" submits; hidden inputs keep the other query parameters
+    (e.g. sorting) but not the pagination parameter. "Reset" is a link (never type="reset") to the current URL without
+    the parameters of this form and without the pagination parameter, unless FormBlock::reset() sets another target.
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- import '@PageRender/components/icons.html.twig' as icons -%}
+{%- set form = block.getFormView() -%}
+{%- form_theme form with [page_render_config.form_theme] -%}
+{%- set layout = page_render_form_layout(block) -%}
+{%- set secondary = page_render_actions(block.secondary) -%}
+{%- set cancel = page_render_action(block.cancel) -%}
+{%- set reset = page_render_form_reset(block) -%}
+{%- set active = page_render_form_active_filters(block) -%}
+{%- set open = active > 0 or form.vars.errors|length > 0 or not (form.vars.valid ?? true) -%}
+<details id="{{ block.getId() }}" class="group {{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if open %} open{% endif %}>
+    <summary class="{{ theme.form_filter_summary() }}">
+        <span class="inline-flex items-center gap-2">
+            {{- icons.icon('filter', 'size-4 shrink-0 text-gray-500 dark:text-gray-400') -}}
+            <span class="{{ theme.card_title() }}">{{ block.title is not null ? page_render_text(block.title) : 'form.filter.title'|trans({}, 'PageRenderBundle') }}</span>
+            {%- if active > 0 -%}
+                <span class="{{ theme.counter() }}"><span class="sr-only">{{ 'form.filter.active'|trans({}, 'PageRenderBundle') }}: </span>{{ active }}</span>
+            {%- endif -%}
+        </span>
+        {{- icons.icon('chevron-down', 'size-4 shrink-0 text-gray-500 transition group-open:rotate-180 dark:text-gray-400') -}}
+    </summary>
+    <div class="{{ theme.form_filter_body() }}">
+        {%- if block.description is not null -%}
+            <p class="{{ theme.muted() }} mb-4">{{ page_render_text(block.description) }}</p>
+        {%- endif -%}
+        {{- form_start(form) -}}
+            {%- for field in page_render_form_query_fields(block) -%}
+                <input type="hidden" name="{{ field.name }}" value="{{ field.value }}">
+            {%- endfor -%}
+            <div class="{{ theme.form_filter_layout() }}">
+                <div class="{{ theme.form_filter_fields() }}">
+                    {{- include('@PageRender/form/_errors.html.twig', {form: form}, with_context = false) -}}
+                    {{- include('@PageRender/form/_rows.html.twig', {rows: layout.rows|merge(layout.rest), block: block}, with_context = false) -}}
+                    {{- form_rest(form) -}}
+                </div>
+                {{- include('@PageRender/form/_footer.html.twig', {block: block, secondary: secondary, cancel: cancel, reset: reset, compact: true}, with_context = false) -}}
+            </div>
+        {{- form_end(form, {render_rest: false}) -}}
+        {{- include('@PageRender/components/actions.html.twig', {actions: [reset, cancel]|filter(action => action is not null)|merge(secondary), part: 'form'}, with_context = false) -}}
+    </div>
+</details>

@@ -1,0 +1,6 @@
+{#- Application layout with other block names: used through a custom page template. -#}
+<!DOCTYPE html>
+<html>
+<head><title>{% block page_title %}{% endblock %}</title></head>
+<body data-layout="other-blocks"><div id="other-content">{% block content %}{% endblock %}</div></body>
+</html>

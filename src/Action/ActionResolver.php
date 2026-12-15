@@ -9,10 +9,10 @@ use PageRender\Exception\LogicException;
 use PageRender\Security\AccessChecker;
 use PageRender\Security\CsrfTokenProvider;
 use PageRender\Value\Html;
+use PageRender\Value\RouteParameters;
 use PageRender\Value\ValueAccessor;
 use PageRender\Value\ValueRenderer;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Turns Action / Dropdown definitions into view models for one rendering:
@@ -140,7 +140,7 @@ final class ActionResolver
             }
             $generator = $this->urlGenerator ?? throw new LogicException(\sprintf('Cannot generate the URL of route "%s": no URL generator is available.', $action->route));
 
-            return $generator->generate($action->route, $this->normalizeParams($params), UrlGeneratorInterface::ABSOLUTE_PATH);
+            return $generator->generate($action->route, RouteParameters::normalize($params), UrlGeneratorInterface::ABSOLUTE_PATH);
         }
 
         if ($action->url instanceof \Closure) {
@@ -162,20 +162,6 @@ final class ActionResolver
         }
 
         return $url;
-    }
-
-    /**
-     * @param array<array-key, mixed> $params
-     *
-     * @return array<array-key, mixed>
-     */
-    private function normalizeParams(array $params): array
-    {
-        return array_map(static fn (mixed $value): mixed => match (true) {
-            $value instanceof \BackedEnum => $value->value,
-            $value instanceof \Stringable && !$value instanceof TranslatableInterface => (string) $value,
-            default => $value,
-        }, $params);
     }
 
     private function resolveCsrfToken(Action $action, mixed $row): ?string

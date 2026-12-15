@@ -1,0 +1,14 @@
+{#- Card header of a form block (title + description). Variables: block -#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- if block.title is not null or block.description is not null -%}
+    <div class="{{ theme.card_header() }}">
+        <div>
+            {%- if block.title is not null -%}
+                <h2 id="{{ block.getId() }}-title" class="{{ theme.card_title() }}">{{ page_render_text(block.title) }}</h2>
+            {%- endif -%}
+            {%- if block.description is not null -%}
+                <p class="{{ theme.card_description() }}">{{ page_render_text(block.description) }}</p>
+            {%- endif -%}
+        </div>
+    </div>
+{%- endif -%}

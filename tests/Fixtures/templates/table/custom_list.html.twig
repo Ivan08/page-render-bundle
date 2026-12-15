@@ -1,0 +1,12 @@
+{#- A custom list template reusing the table area components (sort link, pager). -#}
+<section id="custom">
+    <div class="list-header">
+        {{- include('@PageRender/components/sort_link.html.twig', {field: 'name', label: label, sort: sort, pagination: pagination}, with_context = false) -}}
+    </div>
+    <ul>
+        {%- for row in rows -%}
+            <li>{{ page_render_path(row, 'name') }}</li>
+        {%- endfor -%}
+    </ul>
+    {{- include('@PageRender/components/pagination.html.twig', {pagination: pagination, window: 3, class: 'custom-pager'}, with_context = false) -}}
+</section>

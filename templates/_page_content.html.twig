@@ -1,0 +1,27 @@
+{#-
+    Page content: the page header (breadcrumbs, <h1> title, header actions) followed by every block of the page in order.
+
+    Variables: page (Page), page_render (PageView) and the variables of Page::with(). Include it with the context from a
+    custom page template ("page_render.template") whose layout uses other block names:
+
+        {% extends 'admin/base.html.twig' %}
+        {% block content %}{{ include('@PageRender/_page_content.html.twig') }}{% endblock %}
+
+    With Page::turboFrame('id') the blocks are wrapped in <turbo-frame id="id">. The header stays outside of the frame:
+    a request with the header "Turbo-Frame: id" gets only frame.html.twig (the same frame, without the header).
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{{- include('@PageRender/components/page_header.html.twig', {page_render: page_render}, with_context = false) -}}
+{%- if page.turboFrame is not null %}
+<turbo-frame id="{{ page.turboFrame }}" class="block">
+{%- endif -%}
+{%- if page.blocks|length > 0 %}
+<div class="{{ theme.page_blocks() }}">
+    {%- for block in page.blocks %}
+    {{ page_render_block(block) }}
+    {%- endfor %}
+</div>
+{%- endif -%}
+{%- if page.turboFrame is not null %}
+</turbo-frame>
+{%- endif -%}

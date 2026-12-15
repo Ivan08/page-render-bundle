@@ -1,6 +1,9 @@
 value:
     yes: 'Да'
     no: 'Нет'
+formatter:
+    link:
+        new_window: '(откроется в новой вкладке)'
 action:
     back: 'Назад'
     cancel: 'Отмена'
@@ -13,7 +16,6 @@ action:
     apply: 'Применить'
     reset: 'Сбросить'
     more: 'Действия'
-    confirm_default: 'Вы уверены?'
 breadcrumbs:
     label: 'Навигационная цепочка'
 table:
@@ -21,21 +23,17 @@ table:
     actions: 'Действия'
     total: 'Всего: %count%'
     sort_by: 'Сортировать по «%column%»'
-    sorted_asc: 'по возрастанию'
-    sorted_desc: 'по убыванию'
     row_link: 'Открыть'
 pagination:
     label: 'Постраничная навигация'
     previous: 'Назад'
     next: 'Вперёд'
     page: 'Страница %page%'
-    current_page: 'Страница %page%, текущая'
     summary: 'Показано %from%–%to% из %total%'
     summary_empty: 'Нет записей'
 form:
     errors_title: 'Форма содержит ошибки'
     tab_has_errors: 'Есть ошибки'
-    required: 'обязательное поле'
     collection:
         add: 'Добавить'
         remove: 'Удалить'
@@ -45,9 +43,16 @@ form:
         select_none: 'Снять все'
     filter:
         title: 'Фильтр'
+        active: 'Активные фильтры'
 tabs:
     label: 'Вкладки'
+    loading: 'Загрузка…'
+    open: 'Открыть содержимое вкладки'
+    has_errors: 'Есть ошибки'
 details:
     empty: 'Нет данных'
+    dismiss: 'Закрыть'
 flash:
     close: 'Закрыть'
+page:
+    skip_to_content: 'Перейти к содержимому'

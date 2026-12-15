@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PageRender\Action;
 
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
@@ -27,6 +28,14 @@ final class Dropdown
     public static function create(string|TranslatableInterface $label, Icon|string|null $icon = Icon::ChevronDown, Variant $variant = Variant::Secondary): self
     {
         return new self($label, $icon, $variant);
+    }
+
+    /**
+     * Icon-only "more actions" menu (three dots) with the translated label "Actions"; typical for table rows.
+     */
+    public static function more(Action ...$actions): self
+    {
+        return new self(new TranslatableMessage('action.more', [], 'PageRenderBundle'), Icon::Dots)->iconOnly()->add(...$actions);
     }
 
     public function add(Action ...$actions): static

@@ -1,0 +1,30 @@
+{#
+    SectionBlock: a card with a header (title, description, actions) and child blocks rendered in order.
+    Variables: block (PageRender\Block\SectionBlock), page, page_render.
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- set block_id = block.getId() -%}
+{%- set actions = page_render_actions(block.actions) -%}
+{%- set has_title = block.title is not null -%}
+<section id="{{ block_id }}" class="{{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if has_title %} aria-labelledby="{{ block_id }}-title"{% endif %}>
+    {%- if has_title or block.description is not null or actions|length > 0 -%}
+        <header class="{{ theme.card_header() }}">
+            <div class="min-w-0">
+                {%- if has_title -%}
+                    <h2 id="{{ block_id }}-title" class="{{ theme.card_title() }}">{{ page_render_text(block.title) }}</h2>
+                {%- endif -%}
+                {%- if block.description is not null -%}
+                    <p class="{{ theme.card_description() }}">{{ page_render_text(block.description) }}</p>
+                {%- endif -%}
+            </div>
+            {{- include('@PageRender/components/actions.html.twig', {actions: actions, size: 'sm'}, with_context = false) -}}
+        </header>
+    {%- endif -%}
+    {%- if block.blocks|length > 0 -%}
+        <div class="{{ theme.card_body() }} space-y-6">
+            {%- for child in block.blocks -%}
+                {{ page_render_block(child) }}
+            {%- endfor -%}
+        </div>
+    {%- endif -%}
+</section>

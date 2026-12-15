@@ -1,0 +1,9 @@
+{#-
+    Widget "collection": a CollectionType rendered as a list of items (data-pr-collection markup handled by
+    page-render.js): with allow_add an "Add" button and data-prototype, with allow_delete a remove button per item.
+    The form theme renders collections with allow_add / allow_delete this way anyway; this widget also applies the
+    markup to read-only collections. Nested collections need distinct "prototype_name" options (e.g. "__item__").
+
+    Variables (see templates/form/_field.html.twig): field, config, block, label, help, vars
+-#}
+{{- form_row(field, vars|merge({pr_widget: 'collection'})) -}}

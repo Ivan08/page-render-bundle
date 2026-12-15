@@ -88,4 +88,13 @@ final class ActionTest extends TestCase
         self::assertCount(2, $dropdown->items);
         self::assertSame(Icon::ChevronDown, $dropdown->icon);
     }
+
+    public function testMoreDropdown(): void
+    {
+        $more = Dropdown::more(Action::show('a'));
+        self::assertTrue($more->iconOnly);
+        self::assertSame(Icon::Dots, $more->icon);
+        self::assertInstanceOf(TranslatableInterface::class, $more->label);
+        self::assertCount(1, $more->items);
+    }
 }

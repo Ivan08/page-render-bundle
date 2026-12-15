@@ -1,0 +1,13 @@
+{#- Application layout used by tests: defines the four blocks the page template fills. -#}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}{% endblock %} | Custom admin</title>
+    {% block stylesheets %}<link rel="stylesheet" href="/app.css">{% endblock %}
+    {% block javascripts %}<script src="/app.js" defer></script>{% endblock %}
+</head>
+<body data-layout="custom" data-active-menu="{{ page.activeMenu|default('') }}">
+    <nav id="app-menu">menu</nav>
+    <div id="app-content">{% block body %}{% endblock %}</div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{#- Fixture for TemplateBlock: shows every variable the application template receives. -#}
+<div class="pr-test-vars" id="{{ block.getId() }}"
+     data-title="{{ title }}"
+     data-page="{{ page is null ? 'none' : page_render_text(page.title) }}"
+     data-page-render="{{ page_render is null ? 'none' : 'set' }}"
+     data-extra="{{ extra|default('none') }}"
+     data-leaked="{{ leaked is defined ? 'yes' : 'no' }}"
+     data-class="{{ block.getCssClass() ?? '' }}">{{ title }}</div>

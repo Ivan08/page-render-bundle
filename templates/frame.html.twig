@@ -1,0 +1,28 @@
+{#-
+    Turbo frame response. PageRenderer renders it instead of the page template when the request header "Turbo-Frame"
+    equals Page::turboFrame(): the response contains only <turbo-frame id="..."> with the flash messages and the blocks.
+
+    Design choices:
+      - No layout, no <head>, no assets: block scripts and stylesheets are loaded by the full page that contains the frame.
+      - No page header: on a full page the header (breadcrumbs, title, actions) is outside of the frame
+        (see _page_content.html.twig), so frame navigation (pagination, filters, lazy tabs) only replaces the blocks.
+      - Flash messages are inside the frame: messages added by a frame request (e.g. "Saved" after a form submitted
+        inside the frame) are shown in the frame instead of being consumed and lost.
+
+    Variables: page (Page), page_render (PageView, page_render.frame is true) and the variables of Page::with().
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- if page.turboFrame is not null -%}
+<turbo-frame id="{{ page.turboFrame }}" class="block">
+{%- endif %}
+{{ include('@PageRender/components/flashes.html.twig', with_context = false) -}}
+{%- if page.blocks|length > 0 %}
+<div class="{{ theme.page_blocks() }}">
+    {%- for block in page.blocks %}
+    {{ page_render_block(block) }}
+    {%- endfor %}
+</div>
+{%- endif %}
+{% if page.turboFrame is not null -%}
+</turbo-frame>
+{%- endif %}

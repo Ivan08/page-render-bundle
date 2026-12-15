@@ -1,0 +1,53 @@
+{#
+    TabsBlock: WAI-ARIA tabs, switched by page-render.js (no Alpine, no inline JS).
+    Variables: block (PageRender\Block\TabsBlock), page, page_render.
+
+    Markup contract (see docs/ARCHITECTURE.md, "Вкладки"):
+        [data-pr-tabs][id={tabsId}][data-pr-tabs-hash?]
+          [role=tablist] > button[role=tab][id={tabsId}-tab-{tabId}][aria-controls][aria-selected][tabindex][data-pr-tab={tabId}][data-pr-tab-error?]
+          [role=tabpanel][id={tabsId}-panel-{tabId}][aria-labelledby][data-pr-tab-panel={tabId}][tabindex=0][hidden?]
+    The server selects the first tab with an invalid form, otherwise the active tab, otherwise the first tab.
+    Tabs hidden by grantedIf() are not rendered at all. Lazy tabs render a <turbo-frame loading="lazy"> (Hotwired Turbo).
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- import '@PageRender/components/icons.html.twig' as icons -%}
+{%- set tabs_id = block.getId() -%}
+{%- set panels = block.panels|filter(panel => page_render_is_granted(panel.grantedAttribute, panel.grantedSubject)) -%}
+{%- if panels|length > 0 -%}
+    {%- set selected = block.selectedId(panels|map(panel => panel.id)) -%}
+    <div id="{{ tabs_id }}" data-pr-tabs{% if block.hashSync %} data-pr-tabs-hash{% endif %}{% if block.getCssClass() %} class="{{ block.getCssClass() }}"{% endif %}>
+        <div role="tablist" aria-orientation="horizontal" aria-label="{{ block.label is not null ? page_render_text(block.label) : 'tabs.label'|trans({}, 'PageRenderBundle') }}" class="{{ theme.tab_list() }}">
+            {%- for panel in panels -%}
+                {%- set is_selected = panel.id == selected -%}
+                {%- set has_errors = panel.hasErrors() -%}
+                <button type="button" role="tab" id="{{ tabs_id }}-tab-{{ panel.id }}" aria-controls="{{ tabs_id }}-panel-{{ panel.id }}" aria-selected="{{ is_selected ? 'true' : 'false' }}" tabindex="{{ is_selected ? '0' : '-1' }}" data-pr-tab="{{ panel.id }}"{% if has_errors %} data-pr-tab-error{% endif %} class="{{ theme.tab() }}">
+                    {{- icons.icon(panel.icon, 'size-4 shrink-0') -}}
+                    <span>{{ page_render_text(panel.label) }}</span>
+                    {%- if panel.count is not null -%}
+                        <span class="{{ theme.counter() }}">{{ panel.count }}</span>
+                    {%- endif -%}
+                    {%- if has_errors -%}
+                        <span class="{{ theme.tab_error_dot() }}" aria-hidden="true"></span>
+                        <span class="sr-only">{{ 'tabs.has_errors'|trans({}, 'PageRenderBundle') }}</span>
+                    {%- endif -%}
+                </button>
+            {%- endfor -%}
+        </div>
+        {%- for panel in panels -%}
+            <div role="tabpanel" id="{{ tabs_id }}-panel-{{ panel.id }}" aria-labelledby="{{ tabs_id }}-tab-{{ panel.id }}" data-pr-tab-panel="{{ panel.id }}" tabindex="0" class="{{ theme.details_tab_panel() }}"{% if panel.id != selected %} hidden{% endif %}>
+                {%- if panel.isLazy() -%}
+                    <turbo-frame id="{{ panel.frameId }}" src="{{ panel.lazyUrl }}" loading="lazy">
+                        <p class="{{ theme.muted() }}" role="status">
+                            <span>{{ 'tabs.loading'|trans({}, 'PageRenderBundle') }}</span>
+                            <a href="{{ panel.lazyUrl }}" class="{{ theme.link() }}" data-turbo-frame="_top">{{ 'tabs.open'|trans({}, 'PageRenderBundle') }}</a>
+                        </p>
+                    </turbo-frame>
+                {%- else -%}
+                    {%- for child in panel.blocks -%}
+                        {{ page_render_block(child) }}
+                    {%- endfor -%}
+                {%- endif -%}
+            </div>
+        {%- endfor -%}
+    </div>
+{%- endif -%}

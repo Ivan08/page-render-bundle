@@ -13,8 +13,16 @@ abstract class AbstractBlock implements BlockInterface
 {
     public const string ID_PATTERN = '/^[A-Za-z][A-Za-z0-9_-]*$/';
 
-    private ?string $id = null;
-    private ?string $cssClass = null;
+    /**
+     * DOM id / identity of the block; generated on first read ("pr-<type>-<n>") unless set with id().
+     * Readable in templates as block.id.
+     */
+    public private(set) string $id {
+        get => $this->id ??= \sprintf('pr-%s-%d', $this->getTypeName(), spl_object_id($this));
+    }
+
+    /** Extra CSS class(es) of the root element, readable in templates as block.cssClass. */
+    public private(set) ?string $cssClass = null;
 
     /**
      * Sets a stable id. Used as DOM id and for scoping (e.g. Turbo frames, PageRenderer::renderBlock()).
@@ -29,7 +37,7 @@ abstract class AbstractBlock implements BlockInterface
 
     public function getId(): string
     {
-        return $this->id ??= \sprintf('pr-%s-%d', $this->getTypeName(), spl_object_id($this));
+        return $this->id;
     }
 
     public function cssClass(?string $cssClass): static

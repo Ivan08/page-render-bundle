@@ -1,0 +1,17 @@
+{#-
+    Widget "code": a monospace textarea (or input) without spell checking and auto-correction.
+    The number of rows comes from Field::attr({rows: 20}) or the FormType "attr", 12 by default.
+
+    Variables (see templates/form/_field.html.twig): field, config, block, label, help, vars
+-#}
+{%- set attr = vars.attr ?? field.vars.attr -%}
+{{- form_row(field, vars|merge({
+    pr_widget: 'code',
+    attr: attr|merge({
+        rows: attr.rows ?? 12,
+        spellcheck: 'false',
+        autocapitalize: 'off',
+        autocomplete: 'off',
+        autocorrect: 'off',
+    }),
+})) -}}

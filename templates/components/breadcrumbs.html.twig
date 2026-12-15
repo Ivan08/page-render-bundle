@@ -1,0 +1,29 @@
+{#-
+    Breadcrumb navigation (<nav aria-label> + <ol>).
+    Variables: breadcrumbs (list of PageRender\Rendering\BreadcrumbView {label, url, current}; default: page_render.breadcrumbs).
+    The current (last) item is text with aria-current="page"; the other items are links when they have a URL.
+    Nothing is rendered for an empty list.
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- import '@PageRender/components/icons.html.twig' as icons -%}
+{%- set breadcrumbs = breadcrumbs ?? page_render.breadcrumbs|default([]) -%}
+{%- if breadcrumbs|length > 0 -%}
+<nav aria-label="{{ 'breadcrumbs.label'|trans({}, 'PageRenderBundle') }}">
+    <ol class="flex flex-wrap items-center gap-1.5 text-sm">
+        {%- for item in breadcrumbs %}
+        <li class="inline-flex items-center gap-1.5">
+            {%- if not loop.first -%}
+                {{ icons.icon('chevron-right', 'size-4 shrink-0 text-gray-400 dark:text-gray-500') }}
+            {%- endif -%}
+            {%- if item.current -%}
+                <span class="{{ theme.page_breadcrumbs_text(true) }}" aria-current="page">{{ item.label }}</span>
+            {%- elseif item.url is not null -%}
+                <a href="{{ item.url }}" class="{{ theme.page_breadcrumbs_link() }}">{{ item.label }}</a>
+            {%- else -%}
+                <span class="{{ theme.page_breadcrumbs_text(false) }}">{{ item.label }}</span>
+            {%- endif -%}
+        </li>
+        {%- endfor %}
+    </ol>
+</nav>
+{%- endif -%}

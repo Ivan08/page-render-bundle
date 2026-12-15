@@ -1,0 +1,8 @@
+{#
+    TemplateBlock: includes the application template block.templateName without the caller's context.
+    The included template receives: page variables (Page::with()), block.vars, block, page and page_render.
+    Variables: block (PageRender\Block\TemplateBlock), page, page_render.
+#}
+{%- set page = page|default(null) -%}
+{%- set page_render = page_render|default(null) -%}
+{{- include(block.templateName, (page is not null ? page.vars : {})|merge(block.vars)|merge({block: block, page: page, page_render: page_render}), with_context = false) -}}

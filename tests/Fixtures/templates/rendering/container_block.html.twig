@@ -1,0 +1,3 @@
+<section id="{{ block.getId() }}" class="pr-test-container">
+    {%- for child in block.children %}{{ page_render_block(child) }}{% endfor -%}
+</section>

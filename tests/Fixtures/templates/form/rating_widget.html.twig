@@ -1,0 +1,6 @@
+{#- Application widget used by the tests: receives field, config, block, label, help, vars -#}
+<div class="rating-widget" data-rating-widget="{{ config.name }}" data-block="{{ block.getId() }}">
+    {{- form_row(field, vars|merge({attr: (vars.attr ?? field.vars.attr)|merge({'data-rating': 'on'})})) -}}
+    {%- if help is not null %}<span class="rating-help">{{ help }}</span>{% endif -%}
+    {%- if label is not null and label is not same as(false) %}<span class="rating-label">{{ label }}</span>{% endif -%}
+</div>

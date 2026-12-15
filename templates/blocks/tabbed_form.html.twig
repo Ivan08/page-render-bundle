@@ -1,0 +1,31 @@
+{#
+    TabbedFormBlock: a form split into tabs. Variables: block (PageRender\Block\TabbedFormBlock), page, page_render.
+
+    <section card> header, then <form>: root errors alert, header rows, the tabs (see form/_tab_group.html.twig),
+    fields that are not placed (form_rest(): hidden fields, CSRF token), footer; then, AFTER </form>, the standalone
+    forms of POST footer actions (forms are never nested).
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- set form = block.getFormView() -%}
+{%- form_theme form with [page_render_config.form_theme] -%}
+{%- set layout = page_render_form_layout(block) -%}
+{%- set secondary = page_render_actions(block.secondary) -%}
+{%- set cancel = page_render_action(block.cancel) -%}
+{%- set reset = page_render_form_reset(block) -%}
+<section id="{{ block.getId() }}" class="{{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if block.title is not null %} aria-labelledby="{{ block.getId() }}-title"{% endif %}>
+    {{- include('@PageRender/form/_header.html.twig', {block: block}, with_context = false) -}}
+    <div class="{{ theme.card_body() }}">
+        {{- form_start(form) -}}
+            <div class="{{ theme.form_body() }}">
+                {{- include('@PageRender/form/_errors.html.twig', {form: form}, with_context = false) -}}
+                {{- include('@PageRender/form/_rows.html.twig', {rows: layout.rows, block: block}, with_context = false) -}}
+                {%- if layout.tabs is not null -%}
+                    {{- include('@PageRender/form/_tab_group.html.twig', {group: layout.tabs, block: block, form: form}, with_context = false) -}}
+                {%- endif -%}
+                {{- form_rest(form) -}}
+            </div>
+            {{- include('@PageRender/form/_footer.html.twig', {block: block, secondary: secondary, cancel: cancel, reset: reset}, with_context = false) -}}
+        {{- form_end(form, {render_rest: false}) -}}
+        {{- include('@PageRender/components/actions.html.twig', {actions: [reset, cancel]|filter(action => action is not null)|merge(secondary), part: 'form'}, with_context = false) -}}
+    </div>
+</section>

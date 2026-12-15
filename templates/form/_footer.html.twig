@@ -1,0 +1,29 @@
+{#-
+    Footer of a form block, rendered INSIDE the <form>: secondary actions, reset, cancel and the submit button.
+    POST actions render as <button form="{id}">; their standalone forms are printed after </form> by the block
+    template (components/action.html.twig part "form"), so forms are never nested.
+
+    Variables: block, secondary (list of resolved actions), cancel / reset (ResolvedAction|null),
+               compact (true for filters: buttons next to the fields, no border)
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- set compact = compact|default(false) -%}
+{%- set has_submit = block.submitLabel is not null -%}
+{%- if has_submit or secondary|length > 0 or cancel is not null or reset is not null -%}
+    <div class="{{ theme.form_footer(compact) }}">
+        {%- if secondary|length > 0 -%}
+            {{- include('@PageRender/components/actions.html.twig', {actions: secondary, part: 'button', class: 'flex flex-wrap items-center gap-2'}, with_context = false) -}}
+        {%- endif -%}
+        <div class="{{ theme.form_footer_main(compact) }}">
+            {%- if reset is not null -%}
+                {{- include('@PageRender/components/action.html.twig', {action: reset, part: 'button'}, with_context = false) -}}
+            {%- endif -%}
+            {%- if cancel is not null -%}
+                {{- include('@PageRender/components/action.html.twig', {action: cancel, part: 'button'}, with_context = false) -}}
+            {%- endif -%}
+            {%- if has_submit -%}
+                <button type="submit" class="{{ theme.button(block.submitVariant.value) }}">{{ page_render_text(block.submitLabel) }}</button>
+            {%- endif -%}
+        </div>
+    </div>
+{%- endif -%}

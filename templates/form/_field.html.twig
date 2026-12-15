@@ -1,0 +1,21 @@
+{#-
+    Renders one field of a form block. It is the single entry point for every field placed by a layout
+    (rows, header, tabs, vertical sub-tabs, configured fields after the rows).
+
+    Variables: field (PageRender\Form\Layout\FieldLayout), block (the form block).
+
+    - A widget (Field::widget()) or a custom template (Field::template()) is included with:
+        field   the FormView
+        config  the PageRender\Form\Field configuration
+        block   the form block
+        label   translated Field label (string), false (hidden) or null (FormType label)
+        help    translated Field help or null
+        vars    variables for form_row(field, vars) that apply the configuration (attr with appended classes,
+                row_attr, label, help); widget templates usually call form_row(field, vars|merge({...}))
+    - Otherwise: form_row(field, vars) through the form theme.
+-#}
+{%- if field.template is not null -%}
+    {{- include(field.template, {field: field.view, config: field.config, block: block, label: field.label, help: field.help, vars: field.vars}, with_context = false) -}}
+{%- else -%}
+    {{- form_row(field.view, field.vars) -}}
+{%- endif -%}

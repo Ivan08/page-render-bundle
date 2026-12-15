@@ -1,0 +1,24 @@
+{#
+    AlertBlock: info / success / warning / danger message.
+    Variables: block (PageRender\Block\AlertBlock), page, page_render.
+    role="alert" for danger and warning, role="status" otherwise. Dismissible alerts: [data-pr-dismissible] + button[data-pr-dismiss].
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- import '@PageRender/components/icons.html.twig' as icons -%}
+<div id="{{ block.getId() }}" role="{{ block.getRole() }}" class="{{ theme.alert(block.variant.value) }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if block.dismissible %} data-pr-dismissible{% endif %}>
+    <div class="flex items-start gap-3">
+        {{- icons.icon(block.icon, 'mt-0.5 size-5 shrink-0') -}}
+        <div class="min-w-0 flex-1">
+            {%- if block.title is not null -%}
+                <p class="font-medium">{{ page_render_text(block.title) }}</p>
+            {%- endif -%}
+            <p{% if block.title is not null %} class="mt-1"{% endif %}>{{ page_render_text(block.message) }}</p>
+        </div>
+        {%- if block.dismissible -%}
+            {%- set dismiss_label = 'details.dismiss'|trans({}, 'PageRenderBundle') -%}
+            <button type="button" class="{{ theme.details_dismiss() }}" data-pr-dismiss aria-label="{{ dismiss_label }}" title="{{ dismiss_label }}">
+                {{- icons.icon('close', 'size-4') -}}
+            </button>
+        {%- endif -%}
+    </div>
+</div>

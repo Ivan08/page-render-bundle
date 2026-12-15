@@ -1,0 +1,13 @@
+{#-
+    Link of PageRender\Formatter\LinkFormatter.
+    Variables: href (string, already checked with Html::safeUrl), label (string|Markup), title (string|null), external (bool)
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- import '@PageRender/components/icons.html.twig' as icons -%}
+<a href="{{ href }}" class="{{ theme.link() }}"{{ page_render_attrs({title: title, target: external ? '_blank' : null, rel: external ? 'noopener noreferrer' : null}) }}>
+    {{- label -}}
+    {%- if external -%}
+        {{ icons.icon('external-link', 'ml-0.5 inline-block size-3.5 align-[-0.125em]') }}<span class="sr-only"> {{ 'formatter.link.new_window'|trans({}, 'PageRenderBundle') }}</span>
+    {%- endif -%}
+</a>
+{#- -#}

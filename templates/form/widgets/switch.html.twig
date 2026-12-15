@@ -1,0 +1,7 @@
+{#-
+    Widget "switch": a CheckboxType rendered as an accessible toggle. The real <input type="checkbox" role="switch">
+    covers the track invisibly ("peer" classes style the track), the label follows it; help and errors as usual.
+
+    Variables (see templates/form/_field.html.twig): field, config, block, label, help, vars
+-#}
+{{- form_row(field, vars|merge({pr_widget: 'switch'})) -}}

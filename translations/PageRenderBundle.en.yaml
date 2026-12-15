@@ -1,6 +1,9 @@
 value:
     yes: 'Yes'
     no: 'No'
+formatter:
+    link:
+        new_window: '(opens in a new tab)'
 action:
     back: 'Back'
     cancel: 'Cancel'
@@ -13,7 +16,6 @@ action:
     apply: 'Apply'
     reset: 'Reset'
     more: 'Actions'
-    confirm_default: 'Are you sure?'
 breadcrumbs:
     label: 'Breadcrumb'
 table:
@@ -21,21 +23,17 @@ table:
     actions: 'Actions'
     total: 'Total: %count%'
     sort_by: 'Sort by "%column%"'
-    sorted_asc: 'ascending'
-    sorted_desc: 'descending'
     row_link: 'Open'
 pagination:
     label: 'Pagination'
     previous: 'Previous'
     next: 'Next'
     page: 'Page %page%'
-    current_page: 'Page %page%, current page'
     summary: 'Showing %from%–%to% of %total%'
     summary_empty: 'No records'
 form:
     errors_title: 'The form contains errors'
     tab_has_errors: 'Has errors'
-    required: 'required'
     collection:
         add: 'Add'
         remove: 'Remove'
@@ -45,9 +43,16 @@ form:
         select_none: 'Select none'
     filter:
         title: 'Filter'
+        active: 'Active filters'
 tabs:
     label: 'Tabs'
+    loading: 'Loading…'
+    open: 'Open the tab content'
+    has_errors: 'Has errors'
 details:
     empty: 'No data'
+    dismiss: 'Dismiss'
 flash:
     close: 'Close'
+page:
+    skip_to_content: 'Skip to content'

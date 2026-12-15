@@ -1,0 +1,8 @@
+{#-
+    Widget "choice_buttons": an expanded ChoiceType / EnumType (radios or checkboxes) rendered as a group of toggle
+    buttons. Every option keeps its real <input> (visually hidden, focusable) followed by its <label>; the group is a
+    <fieldset> with a <legend>. Multiple choices with 5+ options get "select all / none" buttons (data-pr-check-group).
+
+    Variables (see templates/form/_field.html.twig): field, config, block, label, help, vars
+-#}
+{{- form_row(field, vars|merge({pr_widget: 'choice_buttons'})) -}}

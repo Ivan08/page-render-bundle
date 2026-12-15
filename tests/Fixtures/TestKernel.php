@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PageRender\Tests\Fixtures;
 
 use PageRender\PageRenderBundle;
+use PageRender\Tests\Fixtures\Security\TestAuthorizationChecker;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\TwigBundle\TwigBundle;
@@ -29,12 +30,14 @@ final class TestKernel extends Kernel
 
     /**
      * @param array<string, mixed> $pageRenderConfig
+     * @param list<string>|null    $grantedAttributes non-null: register TestAuthorizationChecker as security.authorization_checker
      */
     public function __construct(
         private readonly array $pageRenderConfig = [],
         string $environment = 'test',
         bool $debug = true,
         private readonly string $cacheKey = 'default',
+        private readonly ?array $grantedAttributes = null,
     ) {
         parent::__construct($environment, $debug);
     }
@@ -56,7 +59,7 @@ final class TestKernel extends Kernel
         // PAGE_RENDER_TEST_CACHE separates caches of test runs executed in parallel.
         $namespace = $_SERVER['PAGE_RENDER_TEST_CACHE'] ?? getenv('PAGE_RENDER_TEST_CACHE') ?: 'main';
 
-        return \dirname(__DIR__, 2).'/var/cache/'.$namespace.'/'.$this->environment.'/'.$this->cacheKey.'-'.md5(serialize($this->pageRenderConfig));
+        return \dirname(__DIR__, 2).'/var/cache/'.$namespace.'/'.$this->environment.'/'.$this->cacheKey.'-'.md5(serialize([$this->pageRenderConfig, $this->grantedAttributes]));
     }
 
     public function getLogDir(): string
@@ -104,6 +107,13 @@ final class TestKernel extends Kernel
         ]);
         if ([] !== $this->pageRenderConfig) {
             $container->extension('page_render', $this->pageRenderConfig);
+        }
+
+        if (null !== $this->grantedAttributes) {
+            $container->services()
+                ->set('security.authorization_checker', TestAuthorizationChecker::class)
+                ->args([$this->grantedAttributes])
+                ->public();
         }
 
         $container->services()

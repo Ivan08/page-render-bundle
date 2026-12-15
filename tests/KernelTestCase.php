@@ -32,12 +32,13 @@ abstract class KernelTestCase extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $config "page_render" configuration
+     * @param array<string, mixed> $config            "page_render" configuration
+     * @param list<string>|null    $grantedAttributes non-null: a TestAuthorizationChecker granting these attributes
      */
-    protected function bootKernel(array $config = []): KernelInterface
+    protected function bootKernel(array $config = [], ?array $grantedAttributes = null): KernelInterface
     {
         $this->kernel?->shutdown();
-        $this->kernel = new TestKernel($config);
+        $this->kernel = new TestKernel($config, grantedAttributes: $grantedAttributes);
         $this->kernel->boot();
 
         return $this->kernel;

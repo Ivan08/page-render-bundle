@@ -1,0 +1,29 @@
+{#
+    FormBlock: a form in a card. Variables: block (PageRender\Block\FormBlock), page, page_render.
+
+    <section card> header, then <form>: root errors alert, rows (or every field in FormType order), configured fields
+    that are not placed, form_rest() (hidden fields, CSRF token, unplaced fields), footer; then, AFTER </form>, the
+    standalone forms of POST footer actions (their buttons inside the form use form="{id}": forms are never nested).
+    The form theme "page_render.form_theme" is applied to the form here (on top of the global form themes).
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- set form = block.getFormView() -%}
+{%- form_theme form with [page_render_config.form_theme] -%}
+{%- set layout = page_render_form_layout(block) -%}
+{%- set secondary = page_render_actions(block.secondary) -%}
+{%- set cancel = page_render_action(block.cancel) -%}
+{%- set reset = page_render_form_reset(block) -%}
+<section id="{{ block.getId() }}" class="{{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if block.title is not null %} aria-labelledby="{{ block.getId() }}-title"{% endif %}>
+    {{- include('@PageRender/form/_header.html.twig', {block: block}, with_context = false) -}}
+    <div class="{{ theme.card_body() }}">
+        {{- form_start(form) -}}
+            <div class="{{ theme.form_body() }}">
+                {{- include('@PageRender/form/_errors.html.twig', {form: form}, with_context = false) -}}
+                {{- include('@PageRender/form/_rows.html.twig', {rows: layout.rows|merge(layout.rest), block: block}, with_context = false) -}}
+                {{- form_rest(form) -}}
+            </div>
+            {{- include('@PageRender/form/_footer.html.twig', {block: block, secondary: secondary, cancel: cancel, reset: reset}, with_context = false) -}}
+        {{- form_end(form, {render_rest: false}) -}}
+        {{- include('@PageRender/components/actions.html.twig', {actions: [reset, cancel]|filter(action => action is not null)|merge(secondary), part: 'form'}, with_context = false) -}}
+    </div>
+</section>

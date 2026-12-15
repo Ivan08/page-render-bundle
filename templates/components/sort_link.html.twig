@@ -1,0 +1,28 @@
+{#
+    Sort link for a table header (also usable in custom list templates).
+
+    Variables:
+        field       sort field (a key of the Sort allow-list)
+        label       visible text (string)
+        sort        PageRender\Table\Sort|null - the current sort (optional)
+        pagination  PageRender\Pagination\Pagination|string|null - the list pagination (or its page parameter name);
+                    its page parameter is removed so a new sort starts on page 1 (optional)
+
+    The link toggles the direction when the list is already sorted by "field" and keeps the other query parameters.
+    Put aria-sort on the enclosing <th> (blocks/table.html.twig does it).
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- import '@PageRender/components/icons.html.twig' as icons -%}
+{%- set sort = sort|default(null) -%}
+{%- set pagination = pagination|default(null) -%}
+{%- set sorted = sort is not null and sort.isSortedBy(field) -%}
+<a href="{{ page_render_sort_url(sort, field, pagination) }}" class="{{ theme.table_sort_link(sorted) }}" title="{{ 'table.sort_by'|trans({'%column%': label}, 'PageRenderBundle') }}">
+    {{- '' -}}
+    <span>{{ label }}</span>
+    {%- if sorted -%}
+        {{ icons.icon(sort.isDescending ? 'sort-desc' : 'sort-asc', 'size-4 shrink-0') }}
+    {%- else -%}
+        {{ icons.icon('sort', 'size-4 shrink-0 opacity-50') }}
+    {%- endif -%}
+</a>
+{#- -#}

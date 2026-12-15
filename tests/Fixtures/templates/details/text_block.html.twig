@@ -1,0 +1,2 @@
+{#- Fixture template of PageRender\Tests\Unit\Details\Fixture\TextBlock -#}
+<p class="pr-test-child" data-text="{{ block.text }}" data-block-id="{{ block.getId() }}" data-isolated="{{ (leaked is defined or panel is defined or child is defined or item is defined or items is defined or loop is defined or tabs_id is defined) ? 'no' : 'yes' }}">{{ block.text }}</p>

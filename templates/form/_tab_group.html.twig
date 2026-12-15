@@ -1,0 +1,61 @@
+{#-
+    A group of tabs of a tabbed form (WAI-ARIA tabs, switched by page-render.js, no inline JS):
+
+        [data-pr-tabs][id={tabsId}][data-pr-tabs-hash?]
+          [role=tablist][aria-orientation]
+            button[role=tab][id={tabsId}-tab-{tabId}][aria-controls][aria-selected][tabindex][data-pr-tab][data-pr-tab-error?]
+            a[role=tab][href]                                   (LinkTab: a plain link)
+          [role=tabpanel][id={tabsId}-panel-{tabId}][aria-labelledby][data-pr-tab-panel][tabindex=0][hidden?]
+
+    Panels are rendered first (captured), so that errors rendered by template tabs can mark their tab; then the
+    selected tab is known: the first tab with errors, otherwise the active tab, otherwise the first tab.
+    Hidden panels stay in the form: page-render.js opens the panel of an invalid field on submit.
+
+    Variables: group (PageRender\Form\Layout\TabGroupLayout), block (the form block), form (the root FormView).
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- import '@PageRender/components/icons.html.twig' as icons -%}
+{%- set vertical = group.orientation == 'vertical' -%}
+{%- set contents = {} -%}
+{%- for tab in group.panels() -%}
+    {%- set content -%}
+        {%- if tab.kind == 'rows' -%}
+            {{- include('@PageRender/form/_rows.html.twig', {rows: tab.rows, block: block}, with_context = false) -}}
+        {%- elseif tab.kind == 'tabs' -%}
+            {{- include('@PageRender/form/_tab_group.html.twig', {group: tab.group, block: block, form: form}, with_context = false) -}}
+        {%- else -%}
+            {%- set pending_errors = page_render_form_pending_errors(form) -%}
+            {{- include(tab.template, tab.vars|merge({form: form, block: block}), with_context = false) -}}
+            {%- do tab.markErrors(page_render_form_pending_errors(form) < pending_errors) -%}
+        {%- endif -%}
+    {%- endset -%}
+    {%- set contents = contents|merge({(tab.id): content}) -%}
+{%- endfor -%}
+{%- set selected = group.selected() -%}
+<div id="{{ group.id }}" class="{{ theme.form_tabs(vertical) }}" data-pr-tabs{% if group.hash %} data-pr-tabs-hash{% endif %}>
+    <div role="tablist" aria-orientation="{{ group.orientation }}" aria-label="{{ group.label }}" class="{{ vertical ? theme.form_vertical_tab_list() : theme.tab_list() }}">
+        {%- for tab in group.tabs -%}
+            {%- set tab_label -%}
+                {{- icons.icon(tab.icon, 'size-4 shrink-0') -}}
+                <span>{{ tab.label }}</span>
+                {%- if tab.hasErrors -%}
+                    <span class="{{ theme.tab_error_dot() }}" aria-hidden="true"></span>
+                    <span class="sr-only">{{ 'form.tab_has_errors'|trans({}, 'PageRenderBundle') }}</span>
+                {%- endif -%}
+            {%- endset -%}
+            {%- if tab.isLink() -%}
+                <a role="tab" id="{{ tab.tabDomId }}" href="{{ tab.url }}" aria-selected="false" class="{{ vertical ? theme.vertical_tab() : theme.tab() }}">{{ tab_label }}</a>
+            {%- else -%}
+                {%- set is_selected = selected is not null and selected.id == tab.id -%}
+                <button type="button" role="tab" id="{{ tab.tabDomId }}" aria-controls="{{ tab.panelDomId }}" aria-selected="{{ is_selected ? 'true' : 'false' }}" tabindex="{{ is_selected ? '0' : '-1' }}" data-pr-tab="{{ tab.id }}"{% if tab.hasErrors %} data-pr-tab-error{% endif %} class="{{ vertical ? theme.vertical_tab() : theme.tab() }}">{{ tab_label }}</button>
+            {%- endif -%}
+        {%- endfor -%}
+    </div>
+    <div class="{{ theme.form_tab_panels(vertical) }}">
+        {%- for tab in group.panels() -%}
+            <div role="tabpanel" id="{{ tab.panelDomId }}" aria-labelledby="{{ tab.tabDomId }}" data-pr-tab-panel="{{ tab.id }}" tabindex="0" class="{{ theme.form_tab_panel() }}"{% if selected is null or selected.id != tab.id %} hidden{% endif %}>
+                {{- contents[tab.id] -}}
+            </div>
+        {%- endfor -%}
+    </div>
+</div>

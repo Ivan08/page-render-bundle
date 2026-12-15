@@ -1,0 +1,11 @@
+{#-
+    Alert at the top of a form: shown when the submitted form is invalid, with the errors of the form itself
+    (CSRF token, extra fields, errors bubbled up from children). Variables: form (the root FormView).
+-#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- if form.vars.errors|length > 0 or ((form.vars.submitted ?? false) and not (form.vars.valid ?? true)) -%}
+    <div class="{{ theme.alert('danger') }}" role="alert">
+        <p class="font-medium">{{ 'form.errors_title'|trans({}, 'PageRenderBundle') }}</p>
+        {{- form_errors(form, {pr_errors_class: theme.form_errors_summary()}) -}}
+    </div>
+{%- endif -%}

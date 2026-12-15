@@ -41,6 +41,8 @@ public function index(Request $request, UserRepository $users, DoctrinePaginator
 5. **Строгие шаблоны.** Шаблоны работают при `strict_variables: true`: необязательные переменные читаются через `|default` или `is defined`.
 6. **Метки.** Везде, где принимается метка, тип `string|TranslatableInterface`: строка выводится как есть,
    `TranslatableInterface` переводится. Метки самого бандла хранятся в домене `PageRenderBundle` (`translations/PageRenderBundle.{ru,en}.yaml`).
+8. **Параметры роутов** нормализуются в одном месте (`Value\RouteParameters`): BackedEnum → value, `Stringable` → строка.
+   Это общее правило для действий, форматтеров-ссылок и хлебных крошек.
 7. **Неизменяемость после рендера не требуется.** Билдеры fluent и мутабельные (`static` return), свойства доступны
    для чтения как `public private(set)`. Twig читает их напрямую (`block.title`).
 
@@ -71,7 +73,7 @@ src/
   Twig/                       PageRenderExtension (функции ядра), ValueRuntime, ActionRuntime, BlockRuntime
 ```
 
-## Ядро (готово)
+## Ядро
 
 ### Value
 
@@ -103,7 +105,8 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 - `$value` — результат предыдущего форматтера; `$context->original` — исходное значение.
 - `FormatContext`:
   - поля `original`, `row`, `hasRow`, `path`, `twig`, `timezone`;
-  - методы `text()`, `translate()`, `emptyValue()`, `dateFormat()`, `resolve(param)`, `generateUrl(route, params)` (параметры могут ссылаться на строку), `render(template, vars): Markup`.
+  - методы `text()`, `translate()`, `emptyValue()`, `dateFormat()`, `resolve(param)`, `generateUrl(route, params)` (параметры могут ссылаться на строку), `render(template, vars): Markup`;
+  - `withOriginal(item)` — контекст для вложенного значения: форматтеры элементов списка видят элемент как `original`.
 - Текстовые форматтеры пропускают `Markup` без изменений. HTML-форматтеры ставятся в конец цепочки.
 
 ### Action
@@ -113,7 +116,8 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
   `confirm`, `title`, `visibleIf(Closure(row): bool)`, `grantedIf(attribute, subject?)`, `attr(array)`, `target`.
 - `delete()`: POST + CSRF + подтверждение. Токен по умолчанию — `page_render.csrf_token_id`, **один на все строки**, сессия не раздувается.
   В контроллере: `#[IsCsrfTokenValid('page_render_action')]`.
-- `Dropdown::create(label, icon, variant)->add(Action ...)`. Если ни одно действие не видно, dropdown скрывается.
+- `Dropdown::create(label, icon, variant)->add(Action ...)`, `Dropdown::more(Action ...)` — меню «три точки» только с иконкой.
+  Если ни одно действие не видно, dropdown скрывается.
 - `ActionResolver::resolve(action, row, hasRow)` возвращает `ResolvedAction|ResolvedDropdown|null`. Действие скрывается, если оно не видно,
   если нет прав или если параметр роута из строки равен null. URL из Closure проходит через `safeUrl` (небезопасный URL скрывает действие),
   статический URL проверяется сразу (небезопасный бросает исключение).
@@ -132,8 +136,9 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 
 ### Блоки и страница
 
-- `BlockInterface { getId(): string; getTemplate(): string; }`. `AbstractBlock` даёт `id(string)` (regex `^[A-Za-z][A-Za-z0-9_-]*$`;
-  авто-id `pr-<type>-<n>`), `cssClass(?string)` и `getCssClass()`.
+- `BlockInterface { getId(): string; getTemplate(): string; }`. `AbstractBlock` даёт сеттеры `id(string)` (regex `^[A-Za-z][A-Za-z0-9_-]*$`;
+  авто-id `pr-<type>-<n>`) и `cssClass(?string)`, а для чтения — свойства `block.id` и `block.cssClass`
+  (`public private(set)`, id через property hook), плюс `getId()` и `getCssClass()`.
 - `ContainerBlockInterface::getChildren(): iterable<BlockInterface>` — блок с дочерними блоками.
 - `FormAwareBlockInterface::getFormView(): FormView` — блок с формой: невалидная отправленная форма даёт ответ 422.
 - `AssetAwareBlockInterface::getStylesheets()/getScripts()`, `WidgetAwareBlockInterface::getWidgets()`: ассеты подключаются
@@ -230,110 +235,160 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 
 **Закрытие**: `[data-pr-dismiss]` удаляет ближайший `[data-pr-dismissible]` (flash-сообщения, алерты).
 
-## Области (этап параллельной реализации)
+## Области
 
-Каждая область владеет своими файлами, регистрирует сервисы в `config/services/<area>.php` и держит тесты в
-`tests/{Unit,Integration}/<Area>/`. Тестовые роуты лежат в `tests/Fixtures/Controller/<Area>Controller.php` (имена `test_<area>_*`).
-Ядро (`src/{Value,Formatter/FormatterInterface,Formatter/FormatContext,Action,Security,Block/*Interface,Block/AbstractBlock,Page,Twig,Exception}`,
-`config/services.php`, `components/{_theme,icons,action,actions,badge}`) меняется только при интеграции.
+У каждой области свой набор файлов: сервисы лежат в `config/services/<area>.php`, тесты — в
+`tests/{Unit,Integration,Functional}/<Area>/`, тестовые роуты — в `tests/Fixtures/Controller/<Area>Controller.php`.
+Twig-расширения областей находятся в их собственных неймспейсах (`src/Table/Twig`, `src/Form/Twig`).
 
 ### Formatter (`src/Formatter/*`, `templates/formatter/*`)
 
-`Format` — статический фасад: `Format::date()`, `Format::badge()`, ….
+Форматтеры — обычные объекты, сервисов у них нет. `Format` — статический фасад с одной фабрикой на каждый форматтер:
+`date, number, boolean, badge, booleanBadge, enumLabel, route, url, linkValue, email, tel, truncate, list, badges, keyValue,
+json, capitalize, template, callback, image, default`.
 
-| Форматтер | Назначение |
+| Форматтер | Назначение и особенности |
 |---|---|
-| `DateFormatter(?format, ?timezone)` | дата в таймзоне Twig или в заданной |
-| `NumberFormatter(decimals, decPoint, thousandsSep, suffix)` | число |
+| `DateFormatter(?format, timezone)` | `null` — таймзона Twig, строка или `DateTimeZone` — заданная, `false` — таймзона самого значения (для DATE-колонок) |
+| `NumberFormatter(decimals, decPoint, thousandsSep, suffix)` | число; значения переводятся во float |
 | `BooleanFormatter(?true, ?false)` | метки для bool |
-| `BadgeFormatter(variants, labels, default)` + `::boolean()` | бейдж по значению (string/int/bool/enum) |
-| `EnumLabelFormatter(labels)` | метка enum: карта, `TranslatableInterface` или метод `label()` |
-| `LinkFormatter::route()/url()/value()/email()/tel()` + `->external()->title()` | ссылка; href через `safeUrl`, небезопасный URL выводится текстом |
+| `BadgeFormatter(variants, labels, default)` + `::boolean()` | вариант задаётся картой (по value, имени case, bool, string/int) или `Closure(value): Variant` (enum может владеть цветами); значение ищется сначала во входе, потом в `original` |
+| `EnumLabelFormatter(labels)` | метка enum: карта по имени или value, затем `TranslatableInterface`, затем метод `label()`/`getLabel()` |
+| `LinkFormatter::route()/url()/value()/email()/tel()` + `->external()->title()->label()` | href через `safeUrl`; небезопасный href выводится текстом; `url('…{value}')` подставляет `rawurlencode`; Closure получает `(row, value)`; URL строится из исходного значения, поэтому текстовые форматтеры перед ссылкой меняют только видимый текст |
 | `TruncateFormatter(length, ellipsis, title)` | обрезка по символам (mb), полный текст в `title` |
-| `ListFormatter(item, separator)` + `::badges()` | список значений |
-| `KeyValueFormatter` | ассоциативный массив как `<dl>` |
-| `JsonFormatter(pretty)` | `<pre>` с экранированным JSON |
+| `ListFormatter(item, separator)` + `::badges()` | список; null-элементы пропускаются; пустой список даёт null |
+| `KeyValueFormatter(labels, item)` | ассоциативный массив или `stdClass` как вложенные `<dl>` (до 8 уровней) |
+| `JsonFormatter(pretty)` | `<pre>` с экранированным JSON; JSON-строка переформатируется |
 | `CapitalizeFormatter` | первая буква заглавная (mb) |
-| `TemplateFormatter(template, vars)` | рендер Twig-шаблона; переменные `value, original, row` + vars |
-| `CallbackFormatter(Closure(value, ctx))` | произвольная функция |
-| `ImageFormatter(url resolver, width, height, alt)` | `<img loading=lazy>` с `safeUrl` |
-| `DefaultFormatter(text)` | замена пустого значения (null, `''`, `[]`) |
+| `TemplateFormatter(template, vars)` | Twig-шаблон с переменными `value, original, row` + vars; вызывается и для null |
+| `CallbackFormatter(Closure(value, ctx))` | произвольная функция; вызывается и для null |
+| `ImageFormatter(url, width, height, alt)->cssClass()` | `<img loading=lazy>`, src — относительный путь или http(s) |
+| `DefaultFormatter(text)` | замена пустого значения (`null`, `''`, `[]`) |
 
-### Table (`src/Block/TableBlock.php`, `src/Table/*`, `src/Pagination/*`, `src/Bridge/Doctrine/*`, `templates/blocks/table.html.twig`, `templates/components/pagination.html.twig`, `templates/components/sort_link.html.twig`)
+HTML-форматтерам нужен Twig в `FormatContext`. Его передают все Twig-функции, а прямой вызов `ValueRenderer::render()` без `$twig` работает только с текстовыми форматтерами.
 
-- `TableBlock::create(iterable rows)` и `TableBlock::fromResult(PaginatedResult)`.
-- Методы `TableBlock`:
-  - `title`, `description`;
-  - `column(label, path|Closure|null, ...formatters)` — колонки хранятся списком, к последней добавленной колонке применяются
-    `sortable(?field)`, `align()`, `nowrap()`, `columnClass()`, `grantedIf()`; либо `addColumn(Column)`;
-  - `rowActions(...)`, `rowLink(Action)`, `actions(...)` (шапка), `pagination(Pagination)`, `sort(Sort)`;
-  - `emptyMessage`, `showTotal`, `id`.
-- `Pagination(page, perPage, total, parameter)` — VO с валидацией: page ≥ 1, perPage ≥ 1. Методы и фабрики:
-  - `fromRequest(request, perPage, parameter, maxPerPage, perPageParameter)`;
-  - `withTotal()` (поджимает page к последней странице), `getOffset()`, `getLastPage()`, `getFrom()/getTo()`;
+### Table (`src/Block/TableBlock.php`, `src/Table/*`, `src/Pagination/*`, `src/Bridge/Doctrine/*`)
+
+- `TableBlock::create(iterable rows = [])` и `TableBlock::fromResult(PaginatedResult)`; методы:
+  - `rows`, `title`, `description`;
+  - `column(label, path|Closure|null, ...formatters)` — колонки хранятся списком, дубликаты допустимы. К последней колонке
+    применяются `sortable(?field)`, `align(Align|string)`, `nowrap()`, `columnClass()`, `grantedIf(attribute)`; либо `addColumn(Column)`;
+  - `rowActions(...)`, `rowLink(Action)` (только GET), `actions(...)` (шапка);
+  - `pagination(Pagination)`, `sort(Sort)`, `emptyMessage`, `showTotal`;
+  - `card(bool)` — без обёртки-карточки, когда таблица вложена в секцию или вкладку.
+- `Column::create(label, path, ...formatters)` с методами `format()`, `sortable()`, `notSortable()`, `align()`, `nowrap()`, `cssClass()`, `grantedIf()`.
+- `Pagination(page = 1, perPage = 20, total = null, parameter = 'page')` — VO:
+  - `perPage` от 1 до `MAX_PER_PAGE` (1000); при известном total страница поджимается к последней;
+  - `fromRequest(request, perPage, parameter, maxPerPage, perPageParameter)` устойчив к мусору в query;
+  - методы `withTotal()`, `withPage()`, `getOffset()`, `getLastPage()`, `getFrom()/getTo()`, `hasPrevious()/hasNext()`, `hasTotal()`, `hasPages()`;
   - `pages(window)` — `list<int|null>`, где `null` обозначает многоточие.
-- `Sort::fromRequest(request, allowed{field => expression}, default, direction, parameter, directionParameter)` — разрешены только поля из списка.
-- `QueryUrlGenerator`: `_route` + `_route_params` + текущий query + overrides (null удаляет параметр); route-параметры не перезаписываются query;
-  без `_route` используется путь запроса.
-- `DoctrinePaginator::paginate(QueryBuilder, Pagination, ?Sort)` возвращает `PaginatedResult` (items, pagination с total, sort).
-- Twig: `page_render_cell(column, row)`, `page_render_pagination_url(pagination, page)`, `page_render_sort_url(sort|null, field, parameter?)`.
+- `Sort(allowed, ?field, direction, parameter = 'sort', directionParameter = 'direction')` и `Sort::fromRequest(request, allowed, default, direction, …)`:
+  разрешены только поля из allow-list. Без сортировки `field` и `expression` равны null.
+- `PaginatedResult(items, Pagination с total, ?Sort)` — итерируемый и `Countable`.
+- `QueryUrlGenerator::generate(overrides)`, `pageUrl()`, `sortUrl()`. Порядок слияния: query < route-параметры < overrides.
+  Без `_route` используется main request или путь запроса. Генератор не выдаёт protocol-relative ссылок.
+- `DoctrinePaginator::paginate(QueryBuilder, Pagination, ?Sort)` клонирует QueryBuilder, сначала считает строки, потом поджимает страницу и выбирает данные
+  (`OffsetPaginator` на ORM ≥ 3.7, иначе `Paginator`). Если doctrine/orm не установлен, бросает `LogicException` с подсказкой.
+- Twig:
+  - `page_render_cell(column, row)`;
+  - `page_render_table_columns(block)` (с учётом `grantedIf`);
+  - `page_render_table_row_link(block, row)`;
+  - `page_render_pagination_url(pagination, page)`;
+  - `page_render_sort_url(sort|null, field, pagination|pageParameter|null)`.
 
-### Form (`src/Block/{FormBlock,TabbedFormBlock}.php`, `src/Form/*` кроме `WidgetRegistry`/`WidgetDefinition`, `templates/blocks/{form,form_filter,tabbed_form}.html.twig`, `templates/form/**`)
+### Form (`src/Block/{FormBlock,TabbedFormBlock}.php`, `src/Form/*`, `templates/blocks/{form,form_filter,tabbed_form}.html.twig`, `templates/form/**`)
 
-- `FormBlock::create(FormInterface|FormView)` (вертикальная форма) и `FormBlock::filter(...)` (фильтр).
-  Методы: `title`, `description`, `submit(label, variant)`, `noSubmit`, `reset(Action|string url|null)`,
-  `secondary(Action|Dropdown ...)`, `cancel(Action)`, `field(name, Field)`, `rows(Row|string ...)`.
-- `TabbedFormBlock::create(form)`: `header(Row|string ...)`, `tab(Tab|LinkTab|TemplateTab ...)`, `active(tabId)`, footer как у `FormBlock`.
-  - `Tab::create(id, label)->icon()->row(Row|string ...)` или `->tabs(VerticalTab ...)`; смешивать нельзя.
-  - `VerticalTab::create(id, label)->row(...)`.
-  - `Row::create(Field|string ...)`.
-  - `Field::create(name)->widget()->label()->help()->width(Width)->template()->attr()->rowAttr()`.
-  - `Width` (enum): Full, Half, Third, TwoThirds, Quarter, ThreeQuarters.
-  - `LinkTab::create(id, label, Action|url)`, `TemplateTab::create(id, label, template, vars)`.
-- Проверки: неизвестное поле → `InvalidArgumentException` со списком доступных полей; повтор поля → исключение; регулярное выражение и уникальность id вкладок.
-  Поля, не размещённые явно, выводятся `form_rest()`. Root-ошибки выводятся над формой.
-  Вкладки с ошибками получают `data-pr-tab-error`, и с такой вкладки начинается показ формы.
-- Form theme `@PageRender/form/theme.html.twig` (`extends form_div_layout`): классы дописываются к `attr.class`; label
-  чекбокса выводится один раз; expanded choice рендерится списком чекбоксов или радиокнопок; ошибки и help связаны через `aria-describedby`.
-  Тема применяется внутри шаблонов блоков (`{% form_theme form with [page_render_config.form_theme] %}`).
-- Виджеты: `switch`, `code`, `choice_buttons`, `collection`, а также свои из `page_render.form.widgets` (через `WidgetRegistry`).
-  Блоки формы реализуют `FormAwareBlockInterface` и `WidgetAwareBlockInterface`.
-- Twig: `page_render_form_*`, `page_render_widget*`.
+- Общая база `Form\AbstractFormBlock` реализует `FormAwareBlockInterface` и `WidgetAwareBlockInterface`. `FormView` создаётся один раз.
+  Методы базы: `title`, `description`, `submit(label, variant)`, `noSubmit`, `reset(Action|string|bool|null)`, `secondary(Action|Dropdown ...)`, `cancel(Action)`.
+- `FormBlock::create(form)` и `FormBlock::filter(form, pageParameter = 'page')`; методы `field(Field|string, ?Field)`, `rows(Row|Field|string ...)`.
+  Фильтр:
+  - отправляется методом формы (GET) и сворачивается в `<details>`;
+  - другие параметры query (например, сортировку) сохраняет в hidden-полях;
+  - кнопка «Сбросить» — ссылка на текущий URL без параметров формы и пагинации;
+  - показывает счётчик активных фильтров.
+- `TabbedFormBlock::create(form)`: `header(...)`, `tab(Tab|LinkTab|TemplateTab ...)`, `active(tabId)`, `syncHash(bool)`.
+  Id группы вкладок равен `{blockId}-tabs`, поэтому id кнопок вкладок — `{blockId}-tabs-tab-{tabId}`.
+  - `Tab::create(id, label)->icon()->row(...)` или `->tabs(VerticalTab ...)`; смешивать нельзя.
+  - `Row::create(Field|string ...)->attr()`, `Field::create(name)->widget()->label()->help()->width(Width)->template()->attr()->rowAttr()`.
+  - Имена полей могут быть путями (`address.city`).
+  - `LinkTab` (только GET и безопасные URL; скрытое или запрещённое действие убирает вкладку), `TemplateTab(id, label, template, vars)`.
+- Проверки:
+  - неизвестное поле → исключение со списком доступных;
+  - поле размещено дважды → исключение;
+  - id вкладок проверяются на формат и уникальность.
 
-### Details (`src/Block/{DetailsBlock,TabsBlock,TabPanel,ActionBarBlock,SectionBlock,GridBlock,TemplateBlock,AlertBlock}.php`, `src/Details/*`, `templates/blocks/{details,tabs,action_bar,section,grid,template,alert}.html.twig`)
+  Неразмещённые поля выводятся через `form_rest()`. Root-ошибки (в том числе CSRF) показываются над формой.
+- Тема `@PageRender/form/theme.html.twig` подключает `form_div_layout` через `{% use %}` и применяется в шаблонах блоков через
+  `{% form_theme form with [page_render_config.form_theme] %}`. Её разметка не ломается, если в приложении глобально включена bootstrap/tailwind/daisyui-тема.
+  - Классы дописываются к `attr.class`, help и ошибки связаны через `aria-describedby`, у невалидных полей стоит `aria-invalid`.
+  - Label чекбокса выводится один раз, compound-поля оборачиваются в `fieldset/legend`.
+  - Множественный выбор из пяти и более вариантов получает кнопки «выбрать все» и «снять все».
+- Виджеты: `switch`, `code`, `choice_buttons`, `collection`, а также свои из `page_render.form.widgets`.
+  Шаблон виджета получает `field, config, block, label, help, vars` (см. PHPDoc `WidgetRegistry`).
+- Twig: `page_render_form_layout`, `page_render_form_pending_errors`, `page_render_form_reset`, `page_render_form_query_fields`,
+  `page_render_form_active_filters`, `page_render_form_next_index`, `page_render_widget`.
 
-- `DetailsBlock::create(subject)`:
+### Details (`src/Block/{DetailsBlock,TabsBlock,TabPanel,ActionBarBlock,SectionBlock,GridBlock,TemplateBlock,AlertBlock}.php`, `src/Details/*`)
+
+- `DetailsBlock::create(?subject)`:
   - `title`, `description`;
-  - `field(label, path|Closure, ...formatters)` — значение читается из subject;
-  - `row(label, value, ...formatters)` — значение передаётся явно;
+  - `field(label, path|Closure, ...formatters)`, `row(label, value, ...formatters)`, `addItem(DetailsItem ...)`;
+  - `help()` и `grantedIf()` действуют на последний элемент;
   - `actions(...)` — subject выступает строкой для `Row::path`;
   - `columns(1|2)`, `emptyMessage`.
-- `TabsBlock::create()->tab(TabPanel ...)->active(id)->syncHash(bool)` реализует `ContainerBlockInterface`.
-  `TabPanel::create(id, label)->icon()->count(?int)->add(BlockInterface ...)->lazy(url)` (lazy — `<turbo-frame src loading=lazy>`).
-- `ActionBarBlock::create()->start(...)->end(...)`, `SectionBlock::create(title)->description()->actions()->add(...)` (карточка с
-  дочерними блоками), `GridBlock::create(columns)->add(...)`, `TemplateBlock::create(template, vars)`, `AlertBlock::info|success|warning|danger(message, title)`.
+- `TabsBlock::create()->tab(TabPanel ...)->active(id)->syncHash(bool)->label(aria-label)` реализует `ContainerBlockInterface`.
+  Выбор вкладки: первая видимая вкладка с невалидной формой внутри, затем `active`, затем первая видимая.
+- `TabPanel::create(id, label)`: `icon()`, `count(?int)` (0 показывается, null — нет), `add(BlockInterface ...)`, `grantedIf()`.
+  `lazy(url, ?frameId)` выводит `<turbo-frame src loading=lazy>`. Frame id по умолчанию совпадает с id вкладки,
+  а целевая страница должна объявить `Page::turboFrame(frameId)`.
+- `ActionBarBlock::create()->start(...)->end(...)` скрывается, если после резолва действий пусто.
+- `SectionBlock::create(?title)->description()->actions()->add(...)`, `GridBlock::create(columns 1..4)->add(block, span)` (элементы — `Details\GridItem`).
+- `TemplateBlock::create(template, vars)->with(name, value)`. Шаблон приложения получает в порядке приоритета `Page::with()`, затем `vars`, затем `block`/`page`/`page_render`.
+- `AlertBlock::info|success|warning|danger(message, ?title)->dismissible()->icon()`: `role=alert` для warning и danger.
 
 ### Rendering (`src/Rendering/*`, `templates/{layout,page,frame,_page_content}.html.twig`, `templates/components/{breadcrumbs,page_header,flashes}.html.twig`, `public/page-render.js`)
 
-- `PageRenderer`:
+- `PageRenderer` (сервис `page_render.renderer`, autowiring по классу):
   - `render(Page, ?Request): string`;
-  - `renderResponse(Page, ?Request, ?Response): Response` — статус: `page.status`, иначе 422 при отправленной невалидной форме, иначе 200;
-  - `renderBlock(BlockInterface, ?Page): string`.
-- Если заголовок `Turbo-Frame` совпадает с `page.turboFrame`, отдаётся только фрейм (`frame.html.twig`).
-- `PageView` (переменная `page_render`) содержит:
-  - `title` (строка);
-  - `breadcrumbs` — список `{label, url|null, current}`;
-  - `actions` (resolved);
-  - `stylesheets`, `scripts` — с ассетами блоков и виджетов и `bundles/pagerender/page-render.js`;
-  - `layout`, `frame`.
+  - `renderResponse(Page, ?Request, ?Response): Response`. Статус: `page.status`, затем не-200 статус переданного Response,
+    затем 422 при отправленной невалидной форме, иначе 200. Для страниц с фреймом добавляется `Vary: Turbo-Frame`;
+  - `renderBlock(BlockInterface, ?Page): string`;
+  - `createView(Page, ?Request): PageView` и `isFrameRequest()`.
+- Хлебные крошки:
+  - у страницы без своих крошек их нет вовсе, корневая не выводится в одиночку;
+  - статические URL проходят через `safeUrl`;
+  - текущая крошка — `<span aria-current=page>`.
+- `frame.html.twig` — это `<turbo-frame id>` с flash-сообщениями и блоками. Шапка страницы всегда снаружи фрейма.
+- `AssetCollector::collect(Page)`:
+  - собирает ассеты страницы, блоков (`AssetAwareBlockInterface`) и виджетов;
+  - убирает дубли и отклоняет небезопасные пути;
+  - скрипт бандла ставит последним.
 - `PageViewListener` (`kernel.view`): контроллер, вернувший `Page`, получает `Response`.
 - `page.html.twig` наследует `page_render.layout` и заполняет блоки `title`, `stylesheets`, `body`, `javascripts`.
-  Минимальный `layout.html.twig` выводит flash-сообщения.
+  Минимальный `layout.html.twig` содержит skip-link, `<main id=main>` и flash-сообщения; CSS он не подключает.
+- JS сверх контракта:
+  - события `pr:tab-change`, `pr:collection-add`, `pr:collection-remove`;
+  - `window.PageRender.{init, activateTab}`;
+  - `[data-pr-collection-empty]`;
+  - `data-pr-href` принимает только http(s);
+  - меню закрывается после выбора пункта.
 
 ## Тесты
 
-- `tests/Fixtures/TestKernel`: Framework + Twig + PageRender, формы, CSRF, mock-сессия, `strict_variables`, таймзона Twig `Europe/Moscow`,
-  локаль `ru`. В `tests/KernelTestCase` есть хелперы `bootKernel(config)`, `service()`, `twig()`, `pushRequest(uri, query, attributes, server)`,
-  `renderString()`, `crawler()`.
-- Модели для тестов: `tests/Fixtures/Model/{Item,Status,Priority}`.
-- Запуск: `vendor/bin/phpunit`, `vendor/bin/phpstan analyse` (level 8).
+- `tests/Fixtures/TestKernel`:
+  - бандлы Framework, Twig и PageRender; формы, CSRF, mock-сессия;
+  - `strict_variables`, таймзона Twig `Europe/Moscow`, локаль `ru`;
+  - необязательный `TestAuthorizationChecker` с выданными атрибутами (`ATTR` или `ATTR:<id>`).
+- Хелперы `tests/KernelTestCase`: `bootKernel(config, grantedAttributes)`, `service()`, `twig()`, `pushRequest(uri, query, attributes, server)`, `renderString()`, `crawler()`.
+- `tests/Functional/ShowcasePageTest` строит страницу из всех блоков сразу и проверяет:
+  - нет вложенных `<form>`;
+  - id уникальны, ссылки `form`/`aria-*`/`for` указывают на существующие id;
+  - у каждой POST-формы есть CSRF-токен;
+  - данные экранированы;
+  - пагинация сохраняет фильтр и сортировку;
+  - невалидная форма даёт 422 и выбирает вкладку с ошибкой.
+- `tests/Integration/AllTemplatesCompileTest` компилирует каждый шаблон и запрещает `|raw`.
+- Запуск:
+  - `vendor/bin/phpunit`;
+  - `vendor/bin/phpstan analyse` (level 8);
+  - `npm install && npm test` — тесты `public/page-render.js` на jsdom.

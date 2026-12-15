@@ -28,8 +28,14 @@ final class DoctrinePaginatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $config = ORMSetup::createAttributeMetadataConfig([\dirname(__DIR__, 2).'/Fixtures/Entity'], true);
-        $config->enableNativeLazyObjects(true);
+        $paths = [\dirname(__DIR__, 2).'/Fixtures/Entity'];
+        // doctrine/orm >= 3.5 renamed the factory and supports native lazy objects (PHP 8.4); keep the lowest supported ORM working.
+        $config = method_exists(ORMSetup::class, 'createAttributeMetadataConfig')
+            ? ORMSetup::createAttributeMetadataConfig($paths, true)
+            : ORMSetup::createAttributeMetadataConfiguration($paths, true);
+        if (method_exists($config, 'enableNativeLazyObjects')) {
+            $config->enableNativeLazyObjects(true);
+        }
         $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $config);
         $this->entityManager = new EntityManager($connection, $config);
         new SchemaTool($this->entityManager)->createSchema([$this->entityManager->getClassMetadata(Product::class)]);

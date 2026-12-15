@@ -24,10 +24,16 @@ abstract class KernelTestCase extends TestCase
 {
     protected ?KernelInterface $kernel = null;
 
+    /** Error/exception handlers active before the first kernel boot (debug kernels register their own). */
+    private mixed $previousErrorHandler = null;
+    private mixed $previousExceptionHandler = null;
+    private bool $handlersRecorded = false;
+
     protected function tearDown(): void
     {
         $this->kernel?->shutdown();
         $this->kernel = null;
+        $this->restoreHandlers();
         parent::tearDown();
     }
 
@@ -37,6 +43,11 @@ abstract class KernelTestCase extends TestCase
      */
     protected function bootKernel(array $config = [], ?array $grantedAttributes = null): KernelInterface
     {
+        if (!$this->handlersRecorded) {
+            $this->previousErrorHandler = self::currentErrorHandler();
+            $this->previousExceptionHandler = self::currentExceptionHandler();
+            $this->handlersRecorded = true;
+        }
         $this->kernel?->shutdown();
         $this->kernel = new TestKernel($config, grantedAttributes: $grantedAttributes);
         $this->kernel->boot();
@@ -114,5 +125,38 @@ abstract class KernelTestCase extends TestCase
     protected function renderString(string $template, array $context = []): string
     {
         return $this->twig()->createTemplate($template)->render($context);
+    }
+
+    /**
+     * Pops the handlers registered by debug kernels (Symfony ErrorHandler), so PHPUnit does not flag the test as risky.
+     */
+    private function restoreHandlers(): void
+    {
+        if (!$this->handlersRecorded) {
+            return;
+        }
+        for ($i = 0; $i < 10 && self::currentExceptionHandler() !== $this->previousExceptionHandler && null !== self::currentExceptionHandler(); ++$i) {
+            restore_exception_handler();
+        }
+        for ($i = 0; $i < 10 && self::currentErrorHandler() !== $this->previousErrorHandler && null !== self::currentErrorHandler(); ++$i) {
+            restore_error_handler();
+        }
+        $this->handlersRecorded = false;
+    }
+
+    private static function currentExceptionHandler(): mixed
+    {
+        $handler = set_exception_handler(null);
+        restore_exception_handler();
+
+        return $handler;
+    }
+
+    private static function currentErrorHandler(): mixed
+    {
+        $handler = set_error_handler(null);
+        restore_error_handler();
+
+        return $handler;
     }
 }

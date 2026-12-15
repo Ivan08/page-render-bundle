@@ -59,6 +59,9 @@ final class FormThemeTest extends FormTestCase
     #[DataProvider('globalThemes')]
     public function testWorksOnTopOfGlobalApplicationThemes(string $globalTheme): void
     {
+        if (!$this->twig()->getLoader()->exists($globalTheme)) {
+            self::markTestSkipped(\sprintf('The installed symfony/twig-bridge does not ship "%s".', $globalTheme));
+        }
         $this->setGlobalThemes(['form_div_layout.html.twig', $globalTheme, 'form/app_theme.html.twig']);
         $form = $this->formFactory()->createNamedBuilder('item', ItemType::class)->add('stars', StarsType::class, ['data' => 4])->getForm();
         $crawler = $this->render(FormBlock::create($form));

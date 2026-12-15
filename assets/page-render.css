@@ -1,0 +1,21 @@
+/*
+ * PageRender: Tailwind CSS v4 entry.
+ *
+ * Import it from the application stylesheet AFTER Tailwind (and after the theme, see tailadmin-theme.css):
+ *
+ *     @import "tailwindcss";
+ *     @import "../../vendor/page-render/page-render-bundle/assets/tailadmin-theme.css"; // only without TailAdmin
+ *     @import "../../vendor/page-render/page-render-bundle/assets/page-render.css";
+ *
+ * It makes Tailwind scan the bundle templates, so every class used by PageRender is generated.
+ * Overridden templates in templates/bundles/PageRenderBundle/ are scanned by the application's own sources.
+ */
+@source "../templates";
+
+@layer components {
+    /* Dropdown menus and tab panels are toggled with the "hidden" attribute. */
+    [data-pr-dropdown-menu][hidden],
+    [data-pr-tab-panel][hidden] {
+        display: none !important;
+    }
+}

@@ -1,0 +1,99 @@
+{#
+    Renders a resolved action (PageRender\Action\ResolvedAction) or dropdown (ResolvedDropdown).
+
+    Variables:
+        action  ResolvedAction|ResolvedDropdown (from page_render_action() / page_render_actions())
+        mode    'button' (default) | 'row' (compact icon button in table rows) | 'menu' (item inside a dropdown)
+        size    'sm' | 'md' (default)
+        part    'all' (default)
+                'button' - POST actions render only <button form="..."> (for footers inside another <form>)
+                'form'   - POST actions render only the standalone hidden <form> (render it OUTSIDE the other form)
+    POST actions never nest forms: either a self-contained small form ('all') or a button bound with the form attribute.
+#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- import '@PageRender/components/icons.html.twig' as icons -%}
+{%- set mode = mode|default('button') -%}
+{%- set size = size|default('md') -%}
+{%- set part = part|default('all') -%}
+
+{%- if action.kind == 'dropdown' -%}
+    {%- if part == 'form' -%}
+        {%- for item in action.items -%}
+            {%- if item.isPost -%}
+                {{- include('@PageRender/components/action.html.twig', {action: item, mode: 'menu', part: 'form'}, with_context = false) -}}
+            {%- endif -%}
+        {%- endfor -%}
+    {%- else -%}
+        {%- set menu_id = action.id ~ '-menu' -%}
+        <div class="relative inline-block" data-pr-dropdown>
+            <button type="button" id="{{ action.id }}"
+                class="{{ mode == 'row' ? theme.row_action(action.variant.value) : theme.button(action.variant.value, size, action.iconOnly) }}"
+                data-pr-dropdown-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="{{ menu_id }}"
+                {%- if action.iconOnly or mode == 'row' %} aria-label="{{ action.label }}" title="{{ action.label }}"{% endif %}>
+                {%- if action.iconOnly or mode == 'row' -%}
+                    {{ icons.icon(action.icon is null or action.icon == 'chevron-down' ? 'dots' : action.icon, 'size-5') }}
+                {%- else -%}
+                    <span>{{ action.label }}</span>
+                    {{ icons.icon(action.icon ?? 'chevron-down', 'size-4') }}
+                {%- endif -%}
+            </button>
+            <div id="{{ menu_id }}" class="{{ theme.menu() }}" role="menu" aria-labelledby="{{ action.id }}" data-pr-dropdown-menu hidden>
+                {%- for item in action.items -%}
+                    {{- include('@PageRender/components/action.html.twig', {action: item, mode: 'menu', part: part == 'button' ? 'button' : 'all'}, with_context = false) -}}
+                {%- endfor -%}
+            </div>
+        </div>
+    {%- endif -%}
+{%- else -%}
+    {%- set icon_only = mode == 'row' ? (action.icon is not null) : action.iconOnly -%}
+    {%- set classes = mode == 'row'
+        ? theme.row_action(action.variant.value)
+        : (mode == 'menu' ? theme.menu_item(action.variant.value) : theme.button(action.variant.value, size, icon_only)) -%}
+    {%- set extra_class = action.attr.class ?? null -%}
+    {%- set attr = action.attr|filter((v, k) => k != 'class') -%}
+    {%- set title = action.title ?? (icon_only ? action.label : null) -%}
+    {%- set content -%}
+        {{ icons.icon(action.icon, mode == 'menu' ? 'size-4' : (icon_only ? 'size-5' : 'size-4')) }}
+        {%- if icon_only %}<span class="sr-only">{{ action.label }}</span>{% else %}<span>{{ action.label }}</span>{% endif -%}
+    {%- endset -%}
+
+    {%- if not action.isPost -%}
+        {%- if part != 'form' -%}
+            <a href="{{ action.url }}" class="{{ classes }}{{ extra_class ? ' ' ~ extra_class }}"
+                {%- if title %} title="{{ title }}"{% endif %}
+                {%- if mode == 'menu' %} role="menuitem"{% endif %}
+                {%- if action.target %} target="{{ action.target }}"{% if action.target == '_blank' %} rel="noopener noreferrer"{% endif %}{% endif %}
+                {%- if action.confirm %} data-pr-confirm="{{ action.confirm }}"{% endif %}
+                {{ page_render_attrs(attr) }}>
+                {{- content -}}
+            </a>
+        {%- endif -%}
+    {%- else -%}
+        {%- set form_attrs -%}
+            method="post" action="{{ action.url }}"{% if action.target %} target="{{ action.target }}"{% endif %}{% if action.confirm %} data-pr-confirm="{{ action.confirm }}"{% endif %}
+        {%- endset -%}
+        {%- set token_input -%}
+            {%- if action.csrfToken is not null %}<input type="hidden" name="_token" value="{{ action.csrfToken }}">{% endif -%}
+        {%- endset -%}
+        {%- set button -%}
+            <button type="submit" class="{{ classes }}{{ extra_class ? ' ' ~ extra_class }}"
+                {%- if part == 'button' %} form="{{ action.id }}"{% endif %}
+                {%- if title %} title="{{ title }}"{% endif %}
+                {%- if mode == 'menu' %} role="menuitem"{% endif %}
+                {{ page_render_attrs(attr) }}>
+                {{- content -}}
+            </button>
+        {%- endset -%}
+
+        {%- if part == 'all' -%}
+            <form id="{{ action.id }}" {{ form_attrs }} class="{{ mode == 'menu' ? 'block' : 'inline-flex' }}">
+                {{- token_input -}}
+                {{- button -}}
+            </form>
+        {%- elseif part == 'form' -%}
+            <form id="{{ action.id }}" {{ form_attrs }} hidden>{{ token_input }}</form>
+        {%- else -%}
+            {{- button -}}
+        {%- endif -%}
+    {%- endif -%}
+{%- endif -%}

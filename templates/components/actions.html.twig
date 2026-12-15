@@ -1,0 +1,17 @@
+{#
+    Renders a list of resolved actions (see components/action.html.twig for mode/size/part).
+    Variables: actions (list), mode, size, part, class (wrapper classes; no wrapper when actions is empty)
+#}
+{%- if actions|length > 0 -%}
+    {%- if part|default('all') == 'form' -%}
+        {%- for action in actions -%}
+            {{- include('@PageRender/components/action.html.twig', {action: action, mode: mode|default('button'), size: size|default('md'), part: 'form'}, with_context = false) -}}
+        {%- endfor -%}
+    {%- else -%}
+        <div class="{{ class|default('flex flex-wrap items-center gap-2') }}">
+            {%- for action in actions -%}
+                {{- include('@PageRender/components/action.html.twig', {action: action, mode: mode|default('button'), size: size|default('md'), part: part|default('all')}, with_context = false) -}}
+            {%- endfor -%}
+        </div>
+    {%- endif -%}
+{%- endif -%}

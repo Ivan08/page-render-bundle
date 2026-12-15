@@ -1,0 +1,13 @@
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+        - config
+        - tests
+    excludePaths:
+        - tests/Fixtures/var/*
+    treatPhpDocTypesAsCertain: false

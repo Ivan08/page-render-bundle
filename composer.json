@@ -1,0 +1,58 @@
+{
+    "name": "page-render/page-render-bundle",
+    "description": "Symfony bundle: build admin pages from PHP objects (tables, details, forms, actions) and render them with one set of Twig templates.",
+    "type": "symfony-bundle",
+    "license": "proprietary",
+    "keywords": ["symfony", "bundle", "twig", "admin", "page-builder", "tailwind"],
+    "require": {
+        "php": ">=8.4",
+        "symfony/asset": "^7.4|^8.0",
+        "symfony/config": "^7.4|^8.0",
+        "symfony/dependency-injection": "^7.4|^8.0",
+        "symfony/event-dispatcher": "^7.4|^8.0",
+        "symfony/framework-bundle": "^7.4|^8.0",
+        "symfony/http-foundation": "^7.4|^8.0",
+        "symfony/http-kernel": "^7.4|^8.0",
+        "symfony/property-access": "^7.4|^8.0",
+        "symfony/routing": "^7.4|^8.0",
+        "symfony/translation": "^7.4|^8.0",
+        "symfony/translation-contracts": "^3.5",
+        "symfony/twig-bridge": "^7.4|^8.0",
+        "symfony/twig-bundle": "^7.4|^8.0",
+        "twig/twig": "^3.21"
+    },
+    "require-dev": {
+        "doctrine/orm": "^3.3",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-symfony": "^2.0",
+        "phpunit/phpunit": "^12.0",
+        "symfony/browser-kit": "^7.4|^8.0",
+        "symfony/cache": "^7.4|^8.0",
+        "symfony/css-selector": "^7.4|^8.0",
+        "symfony/dom-crawler": "^7.4|^8.0",
+        "symfony/form": "^7.4|^8.0",
+        "symfony/security-core": "^7.4|^8.0",
+        "symfony/security-csrf": "^7.4|^8.0",
+        "symfony/validator": "^7.4|^8.0",
+        "symfony/yaml": "^7.4|^8.0"
+    },
+    "suggest": {
+        "symfony/form": "FormBlock and TabbedFormBlock",
+        "symfony/security-csrf": "CSRF tokens for POST actions (delete, custom POST buttons)",
+        "symfony/security-core": "Action::grantedIf() / Column::grantedIf() authorization checks",
+        "doctrine/orm": "PageRender\\Bridge\\Doctrine\\DoctrinePaginator"
+    },
+    "autoload": {
+        "psr-4": { "PageRender\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "PageRender\\Tests\\": "tests/" }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {}
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

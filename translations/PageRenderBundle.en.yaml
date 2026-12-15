@@ -1,0 +1,53 @@
+value:
+    yes: 'Yes'
+    no: 'No'
+action:
+    back: 'Back'
+    cancel: 'Cancel'
+    create: 'Create'
+    show: 'View'
+    edit: 'Edit'
+    delete: 'Delete'
+    delete_confirm: 'Delete this record? This cannot be undone.'
+    save: 'Save'
+    apply: 'Apply'
+    reset: 'Reset'
+    more: 'Actions'
+    confirm_default: 'Are you sure?'
+breadcrumbs:
+    label: 'Breadcrumb'
+table:
+    empty: 'No data'
+    actions: 'Actions'
+    total: 'Total: %count%'
+    sort_by: 'Sort by "%column%"'
+    sorted_asc: 'ascending'
+    sorted_desc: 'descending'
+    row_link: 'Open'
+pagination:
+    label: 'Pagination'
+    previous: 'Previous'
+    next: 'Next'
+    page: 'Page %page%'
+    current_page: 'Page %page%, current page'
+    summary: 'Showing %from%–%to% of %total%'
+    summary_empty: 'No records'
+form:
+    errors_title: 'The form contains errors'
+    tab_has_errors: 'Has errors'
+    required: 'required'
+    collection:
+        add: 'Add'
+        remove: 'Remove'
+        empty: 'No items'
+    choice:
+        select_all: 'Select all'
+        select_none: 'Select none'
+    filter:
+        title: 'Filter'
+tabs:
+    label: 'Tabs'
+details:
+    empty: 'No data'
+flash:
+    close: 'Close'

@@ -1,0 +1,53 @@
+value:
+    yes: 'Да'
+    no: 'Нет'
+action:
+    back: 'Назад'
+    cancel: 'Отмена'
+    create: 'Создать'
+    show: 'Просмотр'
+    edit: 'Изменить'
+    delete: 'Удалить'
+    delete_confirm: 'Удалить запись? Это действие нельзя отменить.'
+    save: 'Сохранить'
+    apply: 'Применить'
+    reset: 'Сбросить'
+    more: 'Действия'
+    confirm_default: 'Вы уверены?'
+breadcrumbs:
+    label: 'Навигационная цепочка'
+table:
+    empty: 'Нет данных'
+    actions: 'Действия'
+    total: 'Всего: %count%'
+    sort_by: 'Сортировать по «%column%»'
+    sorted_asc: 'по возрастанию'
+    sorted_desc: 'по убыванию'
+    row_link: 'Открыть'
+pagination:
+    label: 'Постраничная навигация'
+    previous: 'Назад'
+    next: 'Вперёд'
+    page: 'Страница %page%'
+    current_page: 'Страница %page%, текущая'
+    summary: 'Показано %from%–%to% из %total%'
+    summary_empty: 'Нет записей'
+form:
+    errors_title: 'Форма содержит ошибки'
+    tab_has_errors: 'Есть ошибки'
+    required: 'обязательное поле'
+    collection:
+        add: 'Добавить'
+        remove: 'Удалить'
+        empty: 'Нет элементов'
+    choice:
+        select_all: 'Выбрать все'
+        select_none: 'Снять все'
+    filter:
+        title: 'Фильтр'
+tabs:
+    label: 'Вкладки'
+details:
+    empty: 'Нет данных'
+flash:
+    close: 'Закрыть'

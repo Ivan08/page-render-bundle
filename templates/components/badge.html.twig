@@ -1,0 +1,4 @@
+{#- Variables: label (string), variant (PageRender\Action\Variant|string), title (optional tooltip) -#}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+<span class="{{ theme.badge(variant.value is defined ? variant.value : variant|default('secondary')) }}"{% if title|default(null) %} title="{{ title }}"{% endif %}>{{ label }}</span>
+{#- -#}

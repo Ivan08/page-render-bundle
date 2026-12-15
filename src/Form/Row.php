@@ -13,7 +13,7 @@ use PageRender\Value\Html;
  *     Row::create('firstName', 'lastName')                                  // two halves
  *     Row::create(Field::create('city')->width(Width::TwoThirds), 'zip')     // 2/3 + 1/3
  *
- * Wherever a layout accepts rows (FormBlock::rows(), TabbedFormBlock::header(), Tab::row(), VerticalTab::row()),
+ * Wherever a layout accepts rows (FormBlock::rows(), TabbedFormBlock::header(), Tab::rows(), VerticalTab::rows()),
  * a field name or a Field is a shortcut for a row with that single field.
  */
 final class Row

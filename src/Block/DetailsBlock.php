@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  *
  *     DetailsBlock::create($user)
  *         ->title('User')
- *         ->field('Email', 'email', Format::link()->email())
+ *         ->field('Email', 'email', Format::email())
  *         ->field('Author', 'author.name')->help('Who created the record')
  *         ->field('Roles', fn (User $u) => $u->getRoles())
  *         ->row('Generated at', new \DateTimeImmutable(), Format::date('d.m.Y'))
@@ -117,7 +117,7 @@ final class DetailsBlock extends AbstractBlock
 
     /**
      * Shows the last added item only when isGranted($attribute, $subject) is true (default subject: the details
-     * subject). Requires symfony/security-core.
+     * subject). Requires symfony/security-bundle (the "security.authorization_checker" service).
      */
     public function grantedIf(?string $attribute, mixed $subject = null): static
     {

@@ -54,6 +54,18 @@ final class LinkFormatterTest extends FormatterTestCase
         self::assertSame('Родитель &lt;i&gt;', $html);
     }
 
+    public function testStaticNullParamIsPassedToTheRouter(): void
+    {
+        $html = $this->render('s', Format::route('item_show', ['id' => 4, 'tab' => null]), null, true);
+
+        $this->assertLink($html, '/items/4', 's');
+    }
+
+    public function testDotSegmentValueRendersPlainText(): void
+    {
+        self::assertSame('..', $this->render('..', Format::url('/files/{value}')));
+    }
+
     public function testRowPathOutsideOfARowIsReported(): void
     {
         $this->expectException(LogicException::class);
@@ -125,10 +137,10 @@ final class LinkFormatterTest extends FormatterTestCase
         Format::url('');
     }
 
-    public function testUrlClosureReceivesRowAndValue(): void
+    public function testUrlClosureReceivesValueAndRow(): void
     {
         $row = new Item(9, 'name');
-        $formatter = Format::url(static fn (Item $item, mixed $value): string => '/custom/'.$item->id.'/'.$value);
+        $formatter = Format::url(static fn (mixed $value, Item $item): string => '/custom/'.$item->id.'/'.$value);
 
         $this->assertLink($this->render('abc', $formatter, $row, true), '/custom/9/abc', 'abc');
     }

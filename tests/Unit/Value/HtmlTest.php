@@ -100,6 +100,11 @@ final class HtmlTest extends TestCase
         yield 'vbscript' => ['vbscript:x', null];
         yield 'backslash' => ['\\\\evil.com', null];
         yield 'protocol relative' => ['//evil.com/x', '//evil.com/x'];
+        yield 'slash backslash' => ['/\\evil.com/x', null];
+        yield 'backslash slash' => ['\\/evil.com/x', null];
+        yield 'slash tab slash' => ["/\t/evil.com/x", null];
+        yield 'slash newline slash' => ["/\n/evil.com/x", null];
+        yield 'relative with backslash later' => ['/files\\a.txt', '/files\\a.txt'];
         yield 'empty' => ['', null];
         yield 'null' => [null, null];
     }

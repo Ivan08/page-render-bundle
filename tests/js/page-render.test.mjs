@@ -59,15 +59,15 @@ function setup(body, options = {}) {
     };
 }
 
-const tabs = (id, {hash = false, error = null, orientation = 'horizontal', selected = 'a', inner = ''} = {}) => `
+const tabs = (id, {hash = false, error = null, orientation = 'horizontal', selected = 'a', inner = '', ids = ['a', 'b', 'c']} = {}) => `
 <div data-pr-tabs id="${id}"${hash ? ' data-pr-tabs-hash' : ''}>
   <div role="tablist" aria-label="Tabs" aria-orientation="${orientation}">
-    ${['a', 'b', 'c'].map((tab) => `<button type="button" role="tab" id="${id}-tab-${tab}" aria-controls="${id}-panel-${tab}" aria-selected="${tab === selected}" tabindex="${tab === selected ? 0 : -1}" data-pr-tab="${tab}"${tab === error ? ' data-pr-tab-error' : ''}>${tab}</button>`).join('')}
+    ${ids.map((tab) => `<button type="button" role="tab" id="${id}-tab-${tab}" aria-controls="${id}-panel-${tab}" aria-selected="${tab === selected}" tabindex="${tab === selected ? 0 : -1}" data-pr-tab="${tab}"${tab === error ? ' data-pr-tab-error' : ''}>${tab}</button>`).join('')}
     <a role="tab" href="/elsewhere" id="${id}-link">Link tab</a>
   </div>
-  ${['a', 'b', 'c'].map((tab) => `<div role="tabpanel" id="${id}-panel-${tab}" aria-labelledby="${id}-tab-${tab}" data-pr-tab-panel="${tab}" tabindex="0"${tab === selected ? '' : ' hidden'}>
+  ${ids.map((tab, position) => `<div role="tabpanel" id="${id}-panel-${tab}" aria-labelledby="${id}-tab-${tab}" data-pr-tab-panel="${tab}" tabindex="0"${tab === selected ? '' : ' hidden'}>
     <a class="page-link" href="/items?page=3">next</a><a class="anchor-link" href="#top">top</a><a class="external-link" href="https://example.com/x">ext</a>
-    ${tab === 'b' ? inner : ''}<input class="field" name="${id}-${tab}" required>
+    ${position === 1 ? inner : ''}<input class="field" name="${id}-${tab}" required>
   </div>`).join('')}
 </div>`;
 
@@ -78,6 +78,9 @@ function state(env, id) {
         visible: env.$$(`#${id} > [data-pr-tab-panel]`).filter((panel) => !panel.hidden).map((panel) => panel.dataset.prTabPanel),
     };
 }
+
+/** Neither the element nor one of its ancestors is hidden. */
+const shown = (element) => element.closest('[hidden]') === null;
 
 describe('tabs', () => {
     test('click selects the tab and shows its panel', () => {
@@ -203,6 +206,69 @@ describe('tabs', () => {
         assert.equal(link.getAttribute('href'), '/items?page=3#tab=b');
     });
 
+    describe('nested hash groups', () => {
+        const nested = (options = {}, innerOptions = {}) => tabs('outer', {hash: true, ...options, inner: tabs('inner', {hash: true, ...innerOptions})});
+        const visibleInner = (env) => env.$$('#inner > [data-pr-tab-panel]').filter(shown).map((panel) => panel.dataset.prTabPanel);
+
+        test('the hash holds the path through every hash group', () => {
+            const env = setup(nested());
+            env.$('#outer-tab-b').click();
+            assert.equal(env.window.location.hash, '#tab=b');
+            env.$('#inner-tab-c').click();
+            assert.equal(env.window.location.hash, '#tab=b/c');
+
+            const innerLink = env.$('#inner-panel-c > .page-link');
+            innerLink.click();
+            assert.equal(innerLink.getAttribute('href'), '/items?page=3#tab=b/c', 'links in the inner panel keep both levels');
+            const outerLink = env.$('#outer-panel-b > .page-link');
+            outerLink.click();
+            assert.equal(outerLink.getAttribute('href'), '/items?page=3#tab=b');
+        });
+
+        test('a reload with the path restores every level', () => {
+            const env = setup(nested(), {url: 'http://localhost/items#tab=b/c'});
+
+            assert.deepEqual(state(env, 'outer').visible, ['b']);
+            assert.deepEqual(state(env, 'inner').selected, ['c']);
+            assert.deepEqual(visibleInner(env), ['c'], 'the inner tab is visible inside a visible outer panel');
+        });
+
+        test('each group reads the segment of its depth: equal ids do not clash', () => {
+            const env = setup(nested({}, {selected: 'b'}), {url: 'http://localhost/items#tab=c'});
+            assert.deepEqual(state(env, 'outer').selected, ['c']);
+            assert.deepEqual(state(env, 'inner').selected, ['b'], 'the inner group ignores the outer segment');
+
+            const both = setup(nested(), {url: 'http://localhost/items#tab=b/b'});
+            assert.deepEqual(state(both, 'outer').selected, ['b']);
+            assert.deepEqual(state(both, 'inner').selected, ['b']);
+        });
+
+        test('a plain #tab=id of a nested tab still works and activates its parent panels', () => {
+            const env = setup(nested({}, {ids: ['x', 'y', 'z'], selected: 'x'}), {url: 'http://localhost/items#tab=z'});
+
+            assert.deepEqual(state(env, 'outer').visible, ['b']);
+            assert.deepEqual(state(env, 'inner').selected, ['z']);
+            assert.deepEqual(visibleInner(env), ['z']);
+        });
+
+        test('a plain #tab=id of a nested tab keeps a parent group that shows errors', () => {
+            const env = setup(nested({error: 'c', selected: 'c'}, {ids: ['x', 'y', 'z'], selected: 'x'}), {url: 'http://localhost/items#tab=z'});
+
+            assert.deepEqual(state(env, 'outer').visible, ['c']);
+        });
+
+        test('ids are encoded per segment', () => {
+            const env = setup(tabs('outer', {hash: true, ids: ['a', 'b/1', 'c'], inner: tabs('inner', {hash: true, ids: ['x', 'y?', 'z']})}));
+            env.$('[id="outer-tab-b/1"]').click();
+            env.$('[id="inner-tab-y?"]').click();
+            assert.equal(env.window.location.hash, '#tab=b%2F1/y%3F');
+
+            const reloaded = setup(tabs('outer', {hash: true, ids: ['a', 'b/1', 'c'], inner: tabs('inner', {hash: true, ids: ['x', 'y?', 'z']})}), {url: 'http://localhost/items#tab=b%2F1/y%3F'});
+            assert.deepEqual(state(reloaded, 'outer').selected, ['b/1']);
+            assert.deepEqual(state(reloaded, 'inner').selected, ['y?']);
+        });
+    });
+
     test('an invalid field in a hidden panel activates its panel and parent panels', () => {
         const env = setup(`<form>${tabs('outer', {inner: tabs('inner')})}</form>`);
         const field = env.$('#inner-panel-c .field');
@@ -317,6 +383,133 @@ describe('dropdowns', () => {
 
         assert.ok(!isOpen(env, 'd'));
     });
+
+    describe('position', () => {
+        // jsdom has no layout: the viewport is 1024 x 768 (pretendToBeVisual), element boxes are stubbed.
+        const box = (left, top, width, height) => ({left, top, width, height, right: left + width, bottom: top + height, x: left, y: top});
+        const place = (element, left, top, width, height) => {
+            element.getBoundingClientRect = () => box(left, top, width, height);
+        };
+        /** The menu box follows its inline left/top; `origin` is where (0, 0) of its containing block is. */
+        const sizeMenu = (menu, width, height, origin = {x: 0, y: 0}) => {
+            menu.getBoundingClientRect = () => box(origin.x + (parseFloat(menu.style.left) || 0), origin.y + (parseFloat(menu.style.top) || 0), width, height);
+        };
+        const open = (env, toggle, menu = {}) => {
+            place(env.$('#d-toggle'), ...toggle);
+            sizeMenu(env.$('#d-menu'), menu.width ?? 200, menu.height ?? 120, menu.origin);
+            env.$('#d-toggle').click();
+            const style = env.$('#d-menu').style;
+
+            return {position: style.position, left: style.left, top: style.top, right: style.right, bottom: style.bottom, maxHeight: style.maxHeight, overflowY: style.overflowY};
+        };
+        // The menu sits in a table scroller and a card with overflow-hidden, like row actions.
+        const markup = `<div class="card" style="overflow: hidden"><div class="scroller" id="scroller" style="overflow-x: auto">${dropdown('d')}</div></div><button id="elsewhere">x</button>`;
+
+        test('an open menu is fixed below its toggle, right-aligned, out of the overflow containers', () => {
+            const env = setup(markup);
+            const style = open(env, [800, 100, 100, 32]);
+
+            assert.deepEqual(style, {position: 'fixed', left: '700px', top: '140px', right: 'auto', bottom: 'auto', maxHeight: '', overflowY: ''});
+            assert.equal(env.$('#d-menu').style.margin, '0px', 'the theme margin is replaced by the computed gap');
+            assert.ok(isOpen(env, 'd'));
+        });
+
+        test('near the left edge the menu is aligned with the left edge of its toggle', () => {
+            const env = setup(markup);
+            assert.equal(open(env, [20, 100, 80, 32]).left, '20px');
+        });
+
+        test('the menu is clamped into the viewport', () => {
+            const left = setup(markup);
+            assert.equal(open(left, [2, 100, 30, 32]).left, '8px');
+
+            const right = setup(markup);
+            assert.equal(open(right, [1000, 100, 60, 32], {width: 300}).left, '716px');
+        });
+
+        test('RTL prefers the left edge of the toggle', () => {
+            const env = setup(markup.replace('<div class="card"', '<div class="card" dir="rtl" style="direction: rtl"'));
+            const toggle = env.$('#d-toggle');
+            const computed = env.window.getComputedStyle;
+            env.window.getComputedStyle = (element, ...rest) => (element === toggle ? {direction: 'rtl'} : computed.call(env.window, element, ...rest));
+
+            assert.equal(open(env, [300, 100, 100, 32]).left, '300px');
+        });
+
+        test('the menu opens upwards when there is no room below', () => {
+            const env = setup(markup);
+            const style = open(env, [800, 700, 100, 32]);
+
+            assert.equal(style.top, '572px');
+            assert.equal(style.maxHeight, '');
+        });
+
+        test('a menu taller than the room scrolls', () => {
+            const env = setup(markup);
+            const style = open(env, [800, 300, 100, 32], {height: 1000});
+
+            assert.equal(style.top, '340px');
+            assert.equal(style.maxHeight, '420px');
+            assert.equal(style.overflowY, 'auto');
+        });
+
+        test('a containing block other than the viewport (transformed ancestor) is compensated', () => {
+            const env = setup(markup);
+            const style = open(env, [800, 100, 100, 32], {origin: {x: 50, y: 30}});
+
+            assert.equal(style.left, '650px');
+            assert.equal(style.top, '110px');
+        });
+
+        test('closing removes the inline position', () => {
+            const env = setup(markup);
+            open(env, [800, 100, 100, 32]);
+            env.$('#d-toggle').click();
+
+            assert.ok(!isOpen(env, 'd'));
+            assert.equal(env.$('#d-menu').style.cssText, '');
+        });
+
+        test('a scroll that moves the toggle closes the menu', () => {
+            const env = setup(markup);
+            open(env, [800, 100, 100, 32]);
+            env.$('#d-menu').dispatchEvent(new env.window.Event('scroll'));
+            assert.ok(isOpen(env, 'd'), 'the menu itself scrolls');
+            env.$('#elsewhere').dispatchEvent(new env.window.Event('scroll'));
+            assert.ok(isOpen(env, 'd'), 'a scroll that leaves the toggle in place (another container) is ignored');
+
+            place(env.$('#d-toggle'), 760, 100, 100, 32);
+            env.$('#scroller').dispatchEvent(new env.window.Event('scroll'));
+            assert.ok(!isOpen(env, 'd'), 'the table scroller scrolls');
+            assert.equal(env.$('#d-menu').style.cssText, '');
+
+            open(env, [800, 100, 100, 32]);
+            place(env.$('#d-toggle'), 800, 60, 100, 32);
+            env.document.dispatchEvent(new env.window.Event('scroll', {bubbles: true}));
+            assert.ok(!isOpen(env, 'd'), 'the page scrolls');
+        });
+
+        test('a scroll returns the focus to the toggle when it was in the menu', () => {
+            const env = setup(markup);
+            place(env.$('#d-toggle'), 800, 100, 100, 32);
+            env.$('#d-toggle').focus();
+            env.key(env.$('#d-toggle'), 'ArrowDown');
+            assert.equal(env.document.activeElement.id, 'd-one');
+            place(env.$('#d-toggle'), 800, 40, 100, 32);
+            env.window.dispatchEvent(new env.window.Event('scroll'));
+
+            assert.ok(!isOpen(env, 'd'));
+            assert.equal(env.document.activeElement.id, 'd-toggle');
+        });
+
+        test('a resize closes the menu', () => {
+            const env = setup(markup);
+            open(env, [800, 100, 100, 32]);
+            env.window.dispatchEvent(new env.window.Event('resize'));
+
+            assert.ok(!isOpen(env, 'd'));
+        });
+    });
 });
 
 describe('confirmations', () => {
@@ -371,18 +564,29 @@ describe('confirmations', () => {
         accepted.$('#link').click();
         assert.deepEqual(accepted.navigations, ['/danger']);
     });
+
+    test('Turbo does not prefetch links that need a confirmation', () => {
+        const env = setup(`${markup}<a href="/plain" id="plain-link">Plain</a>`);
+        // Turbo 8 dispatches a cancelable, bubbling turbo:before-prefetch on the hovered link before prefetching it.
+        const prefetch = (element) => element.dispatchEvent(new env.window.CustomEvent('turbo:before-prefetch', {bubbles: true, cancelable: true}));
+
+        assert.equal(prefetch(env.$('#link')), false, 'the prefetch of a[data-pr-confirm] is cancelled');
+        assert.equal(prefetch(env.$('#plain-link')), true, 'other links are prefetched');
+        assert.deepEqual(env.confirms, [], 'hovering does not ask for the confirmation');
+    });
 });
 
 describe('collections', () => {
-    const escape = (html) => html.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
     const item = (name) => `<div data-pr-collection-item><input name="tags[${name}][label]" id="tags_${name}_label"><button type="button" data-pr-collection-remove>Remove</button></div>`;
-    const collection = (prototype, {index = 2, extra = '', name = '__name__'} = {}) => `
-<div data-pr-collection id="c" data-prototype="${escape(prototype)}" data-prototype-name="${name}" data-index="${index}">
-  <p data-pr-collection-empty hidden>No items</p>
-  <div data-pr-collection-items>${item(0)}${item(1)}</div>
+    /** The theme markup: the prototype is a <template data-pr-collection-prototype> child of the collection. */
+    const collection = (prototype, {index = 2, extra = '', name = '__name__', id = 'c', add = 'add'} = {}) => `
+<div data-pr-collection id="${id}" data-prototype-name="${name}" data-index="${index}">
+  <div data-pr-collection-items><p data-pr-collection-empty hidden>No items</p>${item(0)}${item(1)}</div>
   ${extra}
-  <button type="button" data-pr-collection-add id="add">Add</button>
+  <template data-pr-collection-prototype>${prototype}</template>
+  <button type="button" data-pr-collection-add id="${add}">Add</button>
 </div>`;
+    const onAttributes = (env) => env.$$('*').flatMap((element) => element.getAttributeNames().filter((attribute) => attribute.startsWith('on')));
 
     test('add replaces every prototype name, increments the index and focuses the new item', () => {
         const env = setup(collection(item('__name__')));
@@ -397,6 +601,22 @@ describe('collections', () => {
         assert.deepEqual(added, [2]);
         env.$('#add').click();
         assert.equal(env.$$('#c [data-pr-collection-item]').at(-1).querySelector('input').name, 'tags[3][label]');
+        assert.ok(env.$('#c > template[data-pr-collection-prototype]').innerHTML.includes('tags[__name__][label]'), 'the prototype itself is not changed');
+    });
+
+    test('the "__name__label__" label placeholder becomes the index, like the labels of existing items', () => {
+        const prototype = '<div data-pr-collection-item><fieldset><legend>__name__label__<span>*</span></legend>'
+            + '<label for="tags___name__">__name__label__</label><input id="tags___name__" name="tags[__name__]" aria-label="Tag __name__label__" title="__name__"></fieldset></div>';
+        const env = setup(collection(prototype));
+        env.$('#add').click();
+
+        const added = env.$$('#c [data-pr-collection-item]').at(-1);
+        assert.equal(added.querySelector('legend').textContent, '2*');
+        assert.equal(added.querySelector('label').textContent, '2');
+        assert.equal(added.querySelector('label').getAttribute('for'), 'tags_2');
+        assert.equal(added.querySelector('input').getAttribute('aria-label'), 'Tag 2');
+        assert.equal(added.querySelector('input').title, '2');
+        assert.ok(!added.outerHTML.includes('label__'));
     });
 
     test('a prototype without an item wrapper is wrapped', () => {
@@ -408,37 +628,87 @@ describe('collections', () => {
         assert.equal(last.querySelector('input').name, 'tags[2]');
     });
 
-    test('prototype scripts are not executed', () => {
-        const env = setup(collection('<div data-pr-collection-item><script>window.pwned = true;</script><img src="x" alt=""></div>'), {runScripts: 'dangerously'});
+    test('prototype scripts are not executed, JSON data blocks are kept', () => {
+        const prototype = '<div data-pr-collection-item><script>window.pwned = true;</script><script type="module">window.pwned = true;</script>'
+            + '<script type="application/json" id="config-__name__">{"index": "__name__"}</script><img src="x" alt=""></div>';
+        const env = setup(collection(prototype), {runScripts: 'dangerously'});
         env.$('#add').click();
 
         assert.equal(env.window.pwned, undefined);
         assert.equal(env.$$('#c [data-pr-collection-item]').length, 3);
+        assert.equal(env.$$('#c [data-pr-collection-items] script').length, 1);
+        assert.equal(env.$('#config-2').textContent, '{"index": "2"}');
+    });
+
+    test('HTML is never taken from data-prototype (script gadget in sanitized markup)', () => {
+        // What an HTML sanitizer that keeps data-* attributes (DOMPurify by default) lets through.
+        const gadget = '&lt;input id=&quot;evil&quot; onfocus=&quot;window.pwned = 1&quot;&gt;';
+        const env = setup(`<div data-pr-collection id="g" data-prototype="${gadget}" data-prototype-name="__name__"><div data-pr-collection-items></div><span data-pr-collection-add id="more">Show more</span></div>`);
+        env.$('#more').click();
+
+        assert.deepEqual(onAttributes(env), []);
+        assert.equal(env.$('#evil'), null);
+        assert.equal(env.$('#g').hasAttribute('data-index'), false);
+        assert.equal(env.$$('#g [data-pr-collection-item]').length, 0);
+    });
+
+    test('only a <template> that is a direct child of the collection is a prototype', () => {
+        const env = setup(`<div data-pr-collection id="g" data-index="0"><div data-pr-collection-items><template data-pr-collection-prototype><input id="evil-__name__"></template></div>
+            <div><template data-pr-collection-prototype><input id="evil2-__name__"></template></div><button type="button" data-pr-collection-add id="more">Add</button></div>`);
+        env.$('#more').click();
+
+        assert.equal(env.$$('#g [data-pr-collection-item]').length, 0);
+        assert.equal(env.$('#g').dataset.index, '0');
     });
 
     test('remove deletes the closest item and moves the focus to the add button', () => {
         const env = setup(collection(item('__name__')));
         env.$$('#c [data-pr-collection-remove]')[0].click();
 
-        assert.deepEqual(env.$$('#c input').map((input) => input.name), ['tags[1][label]']);
+        assert.deepEqual(env.$$('#c [data-pr-collection-items] input').map((input) => input.name), ['tags[1][label]']);
         assert.equal(env.document.activeElement.id, 'add');
         env.$$('#c [data-pr-collection-remove]')[0].click();
         assert.equal(env.$('#c [data-pr-collection-empty]').hidden, false, 'the empty message is shown');
         env.$('#add').click();
         assert.equal(env.$('#c [data-pr-collection-empty]').hidden, true);
-        assert.equal(env.$('#c input').name, 'tags[2][label]', 'indexes are never reused');
+        assert.equal(env.$('#c [data-pr-collection-items] input').name, 'tags[2][label]', 'indexes are never reused');
     });
 
     test('nested collections use their own prototype and index', () => {
-        const innerItem = '<div data-pr-collection-item><input name="tags[__name__][x][__inner__]"></div>';
-        const inner = `<div data-pr-collection id="inner" data-prototype="${escape(innerItem)}" data-prototype-name="__inner__" data-index="0"><div data-pr-collection-items></div><button type="button" data-pr-collection-add id="inner-add">Add inner</button></div>`;
+        const inner = collection('<div data-pr-collection-item><input name="tags[__name__][x][__inner__]"></div>', {id: 'inner', add: 'inner-add', index: 0, name: '__inner__'});
         const env = setup(collection(item('__name__'), {extra: inner}));
         env.$('#inner-add').click();
         env.$('#inner-add').click();
 
-        assert.deepEqual(env.$$('#inner input').map((input) => input.name), ['tags[__name__][x][0]', 'tags[__name__][x][1]']);
+        assert.deepEqual(env.$$('#inner [data-pr-collection-item] input').slice(2).map((input) => input.name), ['tags[__name__][x][0]', 'tags[__name__][x][1]']);
         assert.equal(env.$('#c').dataset.index, '2', 'the outer collection is untouched');
         assert.equal(env.$$('#c > [data-pr-collection-items] > [data-pr-collection-item]').length, 2);
+    });
+
+    test('a new outer item gets a nested prototype with the outer index', () => {
+        // Nested prototype inside the outer prototype, as the theme renders TeamType "members" with "phones".
+        const phones = '<div data-pr-collection data-prototype-name="__phone__" data-index="0"><div data-pr-collection-items></div>'
+            + '<template data-pr-collection-prototype><div data-pr-collection-item><label for="m___member___phones___phone__">__phone__label__</label>'
+            + '<input id="m___member___phones___phone__" name="m[__member__][phones][__phone__]"></div></template>'
+            + '<button type="button" data-pr-collection-add class="phone-add">Add phone</button></div>';
+        const member = `<div data-pr-collection-item><fieldset><legend>__member__label__</legend><input name="m[__member__][name]">${phones}</fieldset></div>`;
+        const env = setup(`<div data-pr-collection id="members" data-prototype-name="__member__" data-index="1"><div data-pr-collection-items></div>
+            <template data-pr-collection-prototype>${member}</template><button type="button" data-pr-collection-add id="member-add">Add member</button></div>`);
+        env.$('#member-add').click();
+
+        const added = env.$$('#members > [data-pr-collection-items] > [data-pr-collection-item]').at(-1);
+        assert.equal(added.querySelector('legend').textContent, '1');
+        assert.equal(added.querySelector('input').name, 'm[1][name]');
+        const nested = added.querySelector('[data-pr-collection] > template[data-pr-collection-prototype]');
+        assert.ok(nested.innerHTML.includes('m[1][phones][__phone__]'), 'the outer name is replaced inside the nested prototype');
+        assert.ok(nested.innerHTML.includes('__phone__label__'), 'the nested name is kept for the nested collection');
+
+        added.querySelector('.phone-add').click();
+        added.querySelector('.phone-add').click();
+        const phoneItems = added.querySelector('[data-pr-collection]').querySelector('[data-pr-collection-items]');
+        assert.deepEqual(Array.from(phoneItems.querySelectorAll('input')).map((input) => input.name), ['m[1][phones][0]', 'm[1][phones][1]']);
+        assert.deepEqual(Array.from(phoneItems.querySelectorAll('label')).map((label) => label.textContent), ['0', '1']);
+        assert.equal(env.$('#members').dataset.index, '2');
     });
 });
 
@@ -552,9 +822,9 @@ describe('loading', () => {
         assert.equal(typeof env.window.PageRender.init, 'function');
     });
 
-    test('the script has no inline HTML sinks other than the collection prototype', () => {
-        const sinks = SCRIPT.match(/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write|\beval\(|new Function/g) ?? [];
+    test('the script has no HTML sinks', () => {
+        const sinks = SCRIPT.match(/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|createContextualFragment|parseFromString|setHTML|document\.write|\beval\(|new Function/g) ?? [];
 
-        assert.deepEqual(sinks, ['.innerHTML =']);
+        assert.deepEqual(sinks, []);
     });
 });

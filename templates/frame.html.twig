@@ -6,14 +6,17 @@
       - No layout, no <head>, no assets: block scripts and stylesheets are loaded by the full page that contains the frame.
       - No page header: on a full page the header (breadcrumbs, title, actions) is outside of the frame
         (see _page_content.html.twig), so frame navigation (pagination, filters, lazy tabs) only replaces the blocks.
-      - Flash messages are inside the frame: messages added by a frame request (e.g. "Saved" after a form submitted
-        inside the frame) are shown in the frame instead of being consumed and lost.
+      - target="_top", like the frame of the full page: other links of the blocks navigate the whole page; pagination,
+        sort links, the filter form and its reset link carry data-turbo-frame="{id}". Turbo copies only the children
+        of this element into the frame of the page (or into the lazy tab frame, which has target="_top" itself).
+      - Flash messages are inside the frame: messages added by a frame request (e.g. "Saved" after a form that targets
+        the frame with data-turbo-frame) are shown in the frame instead of being consumed and lost.
 
     Variables: page (Page), page_render (PageView, page_render.frame is true) and the variables of Page::with().
 -#}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- if page.turboFrame is not null -%}
-<turbo-frame id="{{ page.turboFrame }}" class="block">
+<turbo-frame id="{{ page.turboFrame }}" target="_top" class="block">
 {%- endif %}
 {{ include('@PageRender/components/flashes.html.twig', with_context = false) -}}
 {%- if page.blocks|length > 0 %}

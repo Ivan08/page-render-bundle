@@ -17,7 +17,7 @@ use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Translation\Loader\ArrayLoader;
-use Symfony\Component\Translation\Loader\YamlFileLoader;
+use Symfony\Component\Translation\Loader\PhpFileLoader;
 use Symfony\Component\Translation\Translator;
 use Twig\Environment;
 use Twig\Extension\CoreExtension;
@@ -49,10 +49,10 @@ abstract class FormatterTestCase extends TestCase
             $root = \dirname(__DIR__, 3).'/translations';
             $translator = new Translator('ru');
             $translator->setFallbackLocales(['en']);
-            $translator->addLoader('yaml', new YamlFileLoader());
+            $translator->addLoader('php', new PhpFileLoader());
             $translator->addLoader('array', new ArrayLoader());
-            $translator->addResource('yaml', $root.'/PageRenderBundle.ru.yaml', 'ru', ValueRenderer::TRANSLATION_DOMAIN);
-            $translator->addResource('yaml', $root.'/PageRenderBundle.en.yaml', 'en', ValueRenderer::TRANSLATION_DOMAIN);
+            $translator->addResource('php', $root.'/PageRenderBundle.ru.php', 'ru', ValueRenderer::TRANSLATION_DOMAIN);
+            $translator->addResource('php', $root.'/PageRenderBundle.en.php', 'en', ValueRenderer::TRANSLATION_DOMAIN);
             $translator->addResource('array', [
                 'color.red' => 'Красный',
                 'color.green' => 'Зелёный',

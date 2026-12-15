@@ -198,7 +198,7 @@ final class TableBlockTest extends TestCase
         self::assertNull($block->emptyMessage);
         self::assertFalse($block->showTotal);
         self::assertTrue($block->card);
-        self::assertMatchesRegularExpression('/^pr-table-\d+$/', $block->getId());
+        self::assertMatchesRegularExpression('/^pr-table-[0-9a-f]{10}$/', $block->getId());
     }
 
     public function testRowLinkRejectsPostActions(): void

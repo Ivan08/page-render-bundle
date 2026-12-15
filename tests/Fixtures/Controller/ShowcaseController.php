@@ -61,7 +61,7 @@ final class ShowcaseController
         return Page::create('Витрина')
             ->breadcrumb('Элементы', 'app_item_index')
             ->breadcrumb('Витрина')
-            ->action(Action::create('app_item_new'), Dropdown::more(Action::link('Экспорт', url: '/export?format=csv')))
+            ->actions(Action::create('app_item_new'), Dropdown::more(Action::link('Экспорт', url: '/export?format=csv')))
             ->add(
                 AlertBlock::info(self::XSS, 'Заметка')->dismissible(),
                 FormBlock::filter($filter)->title('Фильтр'),
@@ -98,16 +98,18 @@ final class ShowcaseController
                             TabbedFormBlock::create($edit)
                                 ->id('item_form')
                                 ->tab(
-                                    Tab::create('main', 'Основное')->row(FormRow::create(Field::create('title')->width(Width::Half), Field::create('status')->width(Width::Half)), 'description'),
-                                    Tab::create('extra', 'Дополнительно')->row('priority', Field::create('active')->widget('switch'), 'tags', 'publishedAt'),
+                                    Tab::create('main', 'Основное')->rows(FormRow::create(Field::create('title')->width(Width::Half), Field::create('status')->width(Width::Half)), 'description'),
+                                    Tab::create('extra', 'Дополнительно')->rows('priority', Field::create('active')->widget('switch'), 'tags', 'publishedAt'),
                                 )
                                 ->secondary(Action::delete('app_item_delete', ['id' => 1]))
                                 ->cancel(Action::cancel('app_item_index')),
                         ),
                         TabPanel::create('misc', 'Прочее')->count(0)->add(
                             GridBlock::create(2)
-                                ->add(SectionBlock::create('Секция')->add(ActionBarBlock::create()->start(Action::back('app_item_index'))->end(Action::delete('app_item_delete', ['id' => 2]))))
-                                ->add(AlertBlock::warning('Внимание')),
+                                ->add(
+                                    SectionBlock::create('Секция')->add(ActionBarBlock::create()->start(Action::back('app_item_index'))->end(Action::delete('app_item_delete', ['id' => 2]))),
+                                    AlertBlock::warning('Внимание'),
+                                ),
                         ),
                     ),
             );

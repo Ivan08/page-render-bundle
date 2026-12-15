@@ -48,6 +48,8 @@ final class PageRenderer
     public const string DEFAULT_TEMPLATE = '@PageRender/page.html.twig';
     public const string FRAME_TEMPLATE = '@PageRender/frame.html.twig';
     public const string TURBO_FRAME_HEADER = 'Turbo-Frame';
+    /** Blocks of the layout the default page template fills. */
+    public const array LAYOUT_BLOCKS = ['title', 'stylesheets', 'body', 'javascripts'];
 
     /** @var array<string, true> templates already checked for existence */
     private array $checkedTemplates = [];
@@ -83,6 +85,7 @@ final class PageRenderer
             if (self::DEFAULT_TEMPLATE === $template) {
                 // The bundle page template extends the layout: report a missing layout with a hint instead of a LoaderError.
                 $this->assertTemplateExists($view->layout, '"page_render.layout"');
+                $this->assertLayoutBlocks($view->layout);
             }
         }
 
@@ -194,6 +197,33 @@ final class PageRenderer
         }
 
         return false;
+    }
+
+    /**
+     * Twig silently drops child blocks the parent does not define: a layout with other block names would give an empty
+     * page or a page without the bundle script. Checked once per layout.
+     */
+    private function assertLayoutBlocks(string $layout): void
+    {
+        if (isset($this->checkedTemplates['blocks:'.$layout])) {
+            return;
+        }
+        try {
+            $template = $this->twig->load($layout);
+            $missing = array_values(array_filter(self::LAYOUT_BLOCKS, static fn (string $block): bool => !$template->hasBlock($block)));
+        } catch (\Twig\Error\Error) {
+            return; // e.g. a parent chosen from context variables: cannot be checked without rendering
+        }
+        if ([] !== $missing) {
+            throw new LogicException(\sprintf(
+                'The layout "%s" ("page_render.layout") does not define the block(s) "%s" that "%s" fills (%s). Rename the blocks of the layout, or set "page_render.template" to your own page template that extends the layout and includes "@PageRender/_page_content.html.twig" where the content goes.',
+                $layout,
+                implode('", "', $missing),
+                self::DEFAULT_TEMPLATE,
+                implode(', ', self::LAYOUT_BLOCKS),
+            ));
+        }
+        $this->checkedTemplates['blocks:'.$layout] = true;
     }
 
     private function assertTemplateExists(string $template, string $source): void

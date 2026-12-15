@@ -56,6 +56,24 @@ final class ChainingTest extends FormatterTestCase
         self::assertSame('/fish/'.rawurlencode('щука-рыба-длинное-имя'), $link->attr('href'));
     }
 
+    public function testChainAsListItemFormatter(): void
+    {
+        $html = $this->render(['ru', 'en'], Format::list(Format::chain(Format::capitalize(), Format::badge(['ru' => Variant::Info]), Format::url('https://{value}.example.com/'))));
+        $links = $this->crawler($html)->filter('a');
+
+        self::assertCount(2, $links);
+        self::assertSame('https://ru.example.com/', $links->eq(0)->attr('href'));
+        self::assertSame('Ru', trim($links->eq(0)->text()));
+        self::assertCount(1, $links->eq(0)->filter('span'), 'badge inside the link');
+        self::assertSame('https://en.example.com/', $links->eq(1)->attr('href'));
+    }
+
+    public function testEmptyChainIsRejected(): void
+    {
+        $this->expectException(\PageRender\Exception\InvalidArgumentException::class);
+        Format::chain();
+    }
+
     public function testNumberThenDefault(): void
     {
         self::assertSame('Нет данных', $this->render(null, [Format::number(2), Format::default('Нет данных')]));

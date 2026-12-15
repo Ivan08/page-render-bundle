@@ -105,7 +105,7 @@ final class Format
     }
 
     /**
-     * Link to a URL: "https://…/{value}" or Closure(row, value): ?string. See LinkFormatter::url().
+     * Link to a URL: "https://…/{value}" or Closure(value, row): ?string. See LinkFormatter::url().
      *
      * @param string|\Closure(mixed, mixed): mixed $url
      */
@@ -144,6 +144,14 @@ final class Format
     public static function truncate(int $length = 50, string $ellipsis = '…', bool $title = true): TruncateFormatter
     {
         return new TruncateFormatter($length, $ellipsis, $title);
+    }
+
+    /**
+     * Several formatters as one, e.g. as the item formatter of list()/keyValue(). See ChainFormatter.
+     */
+    public static function chain(FormatterInterface ...$formatters): ChainFormatter
+    {
+        return new ChainFormatter(...$formatters);
     }
 
     /**

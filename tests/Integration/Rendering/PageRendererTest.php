@@ -99,7 +99,7 @@ final class PageRendererTest extends KernelTestCase
         $this->pushRequest('/items');
 
         $html = $this->renderer()->render(Page::create('Items')
-            ->action(
+            ->actions(
                 Action::create('app_item_new'),
                 Action::link('Hidden', 'app_item_index')->visibleIf(static fn (): bool => false),
                 Action::delete('app_item_delete', ['id' => 3]),
@@ -255,7 +255,7 @@ final class PageRendererTest extends KernelTestCase
         self::assertInstanceOf(FlashBagAwareSessionInterface::class, $session);
         $session->getFlashBag()->add('success', 'Saved in frame');
 
-        $html = $this->renderer()->render(Page::create('Items')->breadcrumb('Items')->action(Action::create('app_item_new'))->turboFrame('items')->add(TextBlock::create('Frame body')->id('body')));
+        $html = $this->renderer()->render(Page::create('Items')->breadcrumb('Items')->actions(Action::create('app_item_new'))->turboFrame('items')->add(TextBlock::create('Frame body')->id('body')));
         $crawler = $this->crawler($html);
 
         self::assertStringStartsWith('<turbo-frame id="items"', trim($html));
@@ -343,6 +343,17 @@ final class PageRendererTest extends KernelTestCase
         $this->renderer()->render(Page::create('Items'));
     }
 
+    public function testLayoutWithOtherBlockNamesFailsWithAHint(): void
+    {
+        $this->bootKernel(['layout' => 'rendering/other_blocks_layout.html.twig']);
+        $this->pushRequest('/items');
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('does not define the block(s) "title", "stylesheets", "body", "javascripts"');
+
+        $this->renderer()->render(Page::create('Items'));
+    }
+
     public function testMissingPageTemplateFailsWithAHelpfulMessage(): void
     {
         $this->pushRequest('/items');
@@ -377,7 +388,7 @@ final class PageRendererTest extends KernelTestCase
 
         $view = $this->renderer()->createView(Page::create(new TranslatableMessage('action.edit', [], 'PageRenderBundle'))
             ->breadcrumb('Items')
-            ->action(Action::create('app_item_new'))
+            ->actions(Action::create('app_item_new'))
             ->add(new AssetBlock(['css/a.css'])));
 
         self::assertSame('Изменить', $view->title);

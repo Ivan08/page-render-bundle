@@ -10,8 +10,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * A sub-tab inside a Tab, shown as a vertical list next to its panel.
  *
  *     Tab::create('content', 'Content')->tabs(
- *         VerticalTab::create('ru', 'Russian')->row('titleRu', 'bodyRu'),
- *         VerticalTab::create('en', 'English')->row('titleEn', 'bodyEn'),
+ *         VerticalTab::create('ru', 'Russian')->rows('titleRu', 'bodyRu'),
+ *         VerticalTab::create('en', 'English')->rows('titleEn', 'bodyEn'),
  *     )
  *
  * Ids must be unique among the sub-tabs of one Tab (DOM ids are prefixed with the parent tab id).
@@ -34,7 +34,7 @@ final class VerticalTab extends AbstractTab
     /**
      * Adds rows; a field name or a Field is a single-field row.
      */
-    public function row(Row|Field|string ...$rows): static
+    public function rows(Row|Field|string ...$rows): static
     {
         foreach ($rows as $row) {
             $this->rows[] = Row::of($row);

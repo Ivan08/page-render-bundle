@@ -81,7 +81,7 @@ final class DetailsItem
 
     /**
      * Shows the item only when isGranted($attribute, $subject) is true. Without an explicit subject the details
-     * subject is used. Requires symfony/security-core.
+     * subject is used. Requires symfony/security-bundle (the "security.authorization_checker" service).
      */
     public function grantedIf(?string $attribute, mixed $subject = null): static
     {

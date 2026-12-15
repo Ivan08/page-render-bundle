@@ -1,6 +1,7 @@
 {#-
     Widget "collection": a CollectionType rendered as a list of items (data-pr-collection markup handled by
-    page-render.js): with allow_add an "Add" button and data-prototype, with allow_delete a remove button per item.
+    page-render.js): with allow_add an "Add" button and the prototype in a <template data-pr-collection-prototype>,
+    with allow_delete a remove button per item.
     The form theme renders collections with allow_add / allow_delete this way anyway; this widget also applies the
     markup to read-only collections. Nested collections need distinct "prototype_name" options (e.g. "__item__").
 

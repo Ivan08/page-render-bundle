@@ -5,15 +5,21 @@
     The method comes from the form (GET for filters). "Apply" submits; hidden inputs keep the other query parameters
     (e.g. sorting) but not the pagination parameter. "Reset" is a link (never type="reset") to the current URL without
     the parameters of this form and without the pagination parameter, unless FormBlock::reset() sets another target.
+
+    The form action is the FormType action or the current URL (page_render_form_action()), so the filter also works
+    inside a lazy Turbo frame, where the document URL is the host page. In a Turbo frame (Page::turboFrame()) the form
+    and the default reset link carry data-turbo-frame="{id}" and reload only the frame (which targets "_top"); a
+    data-turbo-frame set in the "attr" of the FormType wins.
 #}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- import '@PageRender/components/icons.html.twig' as icons -%}
 {%- set form = block.getFormView() -%}
 {%- form_theme form with [page_render_config.form_theme] -%}
+{%- set turbo_frame = (page|default(null)) is not null ? page.turboFrame : null -%}
 {%- set layout = page_render_form_layout(block) -%}
 {%- set secondary = page_render_actions(block.secondary) -%}
 {%- set cancel = page_render_action(block.cancel) -%}
-{%- set reset = page_render_form_reset(block) -%}
+{%- set reset = page_render_form_reset(block, turbo_frame) -%}
 {%- set active = page_render_form_active_filters(block) -%}
 {%- set open = active > 0 or form.vars.errors|length > 0 or not (form.vars.valid ?? true) -%}
 <details id="{{ block.getId() }}" class="group {{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if open %} open{% endif %}>
@@ -31,7 +37,7 @@
         {%- if block.description is not null -%}
             <p class="{{ theme.muted() }} mb-4">{{ page_render_text(block.description) }}</p>
         {%- endif -%}
-        {{- form_start(form) -}}
+        {{- form_start(form, {action: page_render_form_action(block), attr: turbo_frame is not null ? {'data-turbo-frame': turbo_frame}|merge(form.vars.attr) : form.vars.attr}) -}}
             {%- for field in page_render_form_query_fields(block) -%}
                 <input type="hidden" name="{{ field.name }}" value="{{ field.value }}">
             {%- endfor -%}

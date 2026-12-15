@@ -11,8 +11,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 /**
  * A tab of a TabbedFormBlock with form rows, or with vertical sub-tabs (not both).
  *
- *     Tab::create('main', 'Main')->icon(Icon::Edit)->row(Row::create('title', 'slug'), 'body')
- *     Tab::create('i18n', 'Translations')->tabs(VerticalTab::create('ru', 'RU')->row('titleRu'), ...)
+ *     Tab::create('main', 'Main')->icon(Icon::Edit)->rows(Row::create('title', 'slug'), 'body')
+ *     Tab::create('i18n', 'Translations')->tabs(VerticalTab::create('ru', 'RU')->rows('titleRu'), ...)
  */
 final class Tab extends AbstractTab
 {
@@ -36,7 +36,7 @@ final class Tab extends AbstractTab
      *
      * @throws LogicException when the tab already has vertical sub-tabs
      */
-    public function row(Row|Field|string ...$rows): static
+    public function rows(Row|Field|string ...$rows): static
     {
         if ([] !== $this->tabs && [] !== $rows) {
             throw new LogicException(\sprintf('Tab "%s" already has vertical sub-tabs: put the rows into a VerticalTab (a tab holds either rows or sub-tabs).', $this->id));

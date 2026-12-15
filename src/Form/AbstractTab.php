@@ -13,7 +13,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * Common part of the tabs of a TabbedFormBlock: id, label and icon.
  *
  * The id must match AbstractBlock::ID_PATTERN (letter first, then letters, digits, "_", "-"). It is used in DOM ids
- * ("{tabsId}-tab-{id}", "{tabsId}-panel-{id}") and in the location hash ("#tab={id}").
+ * ("{tabsId}-tab-{id}", "{tabsId}-panel-{id}") and in the location hash ("#tab={id}", or a path "#tab={outer}/{id}" for nested groups).
  */
 abstract class AbstractTab
 {

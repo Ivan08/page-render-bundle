@@ -2,7 +2,11 @@
     Icons (Heroicons v2 outline, MIT, 24x24, stroke). Usage:
         {% import '@PageRender/components/icons.html.twig' as icons %}
         {{ icons.icon('plus', 'size-4') }}  (name: string or a PageRender\Action\Icon enum case)
-    Unknown names are looked up in "@PageRender/icons/<name>.svg.twig" (add them in templates/bundles/PageRenderBundle/icons/).
+    Other names are looked up in "@PageRender/icons/<name>.svg.twig" (add them in templates/bundles/PageRenderBundle/icons/,
+    the template receives "class"). A name that is neither renders nothing; with Twig debug on it throws an exception
+    listing the built-in icons (page_render_icon_template()). Callers that would otherwise show an empty control
+    (icon-only actions) check that the output is not empty and fall back to the text label.
+    The keys of "paths" are the cases of PageRender\Action\Icon.
 #}
 {%- macro icon(name, class = 'size-5') -%}
     {%- set key = name.value is defined ? name.value : name -%}
@@ -44,8 +48,11 @@
             <svg class="{{ class }}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
                 {%- for d in paths[key] %}<path stroke-linecap="round" stroke-linejoin="round" d="{{ d }}"/>{% endfor -%}
             </svg>
-        {%- elseif key matches '/^[a-z0-9][a-z0-9-]*$/' -%}
-            {{- include('@PageRender/icons/' ~ key ~ '.svg.twig', {class: class}, with_context = false, ignore_missing = true) -}}
+        {%- else -%}
+            {%- set template = page_render_icon_template(key) -%}
+            {%- if template is not null -%}
+                {{- include(template, {class: class}, with_context = false) -}}
+            {%- endif -%}
         {%- endif -%}
     {%- endif -%}
 {%- endmacro -%}

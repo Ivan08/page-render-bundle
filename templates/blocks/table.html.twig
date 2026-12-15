@@ -7,6 +7,8 @@
     - Row actions are rendered in a last column whose header is visually hidden. POST actions (delete) render as
       small standalone forms: do not put the table inside another <form>.
     - rowLink: tr[data-pr-href] (page-render.js) plus a real link in the first cell for keyboard and screen reader users.
+    - In a Turbo frame (Page::turboFrame()) the pagination and sort links stay in the frame (data-turbo-frame), every
+      other link navigates the whole page (the frame targets "_top").
 #}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- set block_id = block.getId() -%}
@@ -17,6 +19,7 @@
 {%- set total = block.total -%}
 {%- set show_total = block.showTotal and total is not null -%}
 {%- set title_id = block_id ~ '-title' -%}
+{%- set turbo_frame = (page|default(null)) is not null ? page.turboFrame : null -%}
 <div id="{{ block_id }}" class="{{ block.card ? theme.card() ~ ' overflow-hidden' : 'min-w-0' }}{{ css_class ? ' ' ~ css_class }}">
     {%- if block.title is not null or block.description is not null or show_total or header_actions|length > 0 -%}
         <div class="{{ theme.card_header() }}">
@@ -44,7 +47,7 @@
                         <th scope="col" class="{{ theme.table_th(column.align.value, column.nowrap) }}{{ column.cssClass ? ' ' ~ column.cssClass }}"
                             {%- if sorted %} aria-sort="{{ block.sort.isDescending ? 'descending' : 'ascending' }}"{% endif %}>
                             {%- if column.sortField is not null -%}
-                                {{- include('@PageRender/components/sort_link.html.twig', {field: column.sortField, label: label, sort: block.sort, pagination: block.pagination}, with_context = false) -}}
+                                {{- include('@PageRender/components/sort_link.html.twig', {field: column.sortField, label: label, sort: block.sort, pagination: block.pagination, turbo_frame: turbo_frame}, with_context = false) -}}
                             {%- else -%}
                                 {{- label -}}
                             {%- endif -%}
@@ -90,7 +93,7 @@
         </table>
     </div>
     {%- if block.pagination is not null and block.pagination.total is not null and block.pagination.total > 0 -%}
-        {{- include('@PageRender/components/pagination.html.twig', {pagination: block.pagination}, with_context = false) -}}
+        {{- include('@PageRender/components/pagination.html.twig', {pagination: block.pagination, turbo_frame: turbo_frame}, with_context = false) -}}
     {%- endif -%}
 </div>
 {#- -#}

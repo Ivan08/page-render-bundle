@@ -7,7 +7,10 @@
           [role=tablist] > button[role=tab][id={tabsId}-tab-{tabId}][aria-controls][aria-selected][tabindex][data-pr-tab={tabId}][data-pr-tab-error?]
           [role=tabpanel][id={tabsId}-panel-{tabId}][aria-labelledby][data-pr-tab-panel={tabId}][tabindex=0][hidden?]
     The server selects the first tab with an invalid form, otherwise the active tab, otherwise the first tab.
-    Tabs hidden by grantedIf() are not rendered at all. Lazy tabs render a <turbo-frame loading="lazy"> (Hotwired Turbo).
+    Tabs hidden by grantedIf() are not rendered at all. Lazy tabs render a <turbo-frame loading="lazy" target="_top">
+    (Hotwired Turbo): links in the loaded content navigate the whole page (Turbo copies only the children of the
+    response frame, so the target must be on this frame); pagination, sort links and filters of the loaded page carry
+    data-turbo-frame="{frameId}" (Page::turboFrame() of that page) and stay in the frame.
 #}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- import '@PageRender/components/icons.html.twig' as icons -%}
@@ -15,7 +18,7 @@
 {%- set panels = block.panels|filter(panel => page_render_is_granted(panel.grantedAttribute, panel.grantedSubject)) -%}
 {%- if panels|length > 0 -%}
     {%- set selected = block.selectedId(panels|map(panel => panel.id)) -%}
-    <div id="{{ tabs_id }}" data-pr-tabs{% if block.hashSync %} data-pr-tabs-hash{% endif %}{% if block.getCssClass() %} class="{{ block.getCssClass() }}"{% endif %}>
+    <div id="{{ tabs_id }}" data-pr-tabs{% if block.syncHash %} data-pr-tabs-hash{% endif %}{% if block.getCssClass() %} class="{{ block.getCssClass() }}"{% endif %}>
         <div role="tablist" aria-orientation="horizontal" aria-label="{{ block.label is not null ? page_render_text(block.label) : 'tabs.label'|trans({}, 'PageRenderBundle') }}" class="{{ theme.tab_list() }}">
             {%- for panel in panels -%}
                 {%- set is_selected = panel.id == selected -%}
@@ -36,7 +39,7 @@
         {%- for panel in panels -%}
             <div role="tabpanel" id="{{ tabs_id }}-panel-{{ panel.id }}" aria-labelledby="{{ tabs_id }}-tab-{{ panel.id }}" data-pr-tab-panel="{{ panel.id }}" tabindex="0" class="{{ theme.details_tab_panel() }}"{% if panel.id != selected %} hidden{% endif %}>
                 {%- if panel.isLazy() -%}
-                    <turbo-frame id="{{ panel.frameId }}" src="{{ panel.lazyUrl }}" loading="lazy">
+                    <turbo-frame id="{{ panel.frameId }}" src="{{ panel.lazyUrl }}" loading="lazy" target="_top">
                         <p class="{{ theme.muted() }}" role="status">
                             <span>{{ 'tabs.loading'|trans({}, 'PageRenderBundle') }}</span>
                             <a href="{{ panel.lazyUrl }}" class="{{ theme.link() }}" data-turbo-frame="_top">{{ 'tabs.open'|trans({}, 'PageRenderBundle') }}</a>

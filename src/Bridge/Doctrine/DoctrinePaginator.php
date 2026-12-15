@@ -66,6 +66,8 @@ final class DoctrinePaginator
     /**
      * doctrine/orm >= 3.7: stateless OffsetPaginator.
      *
+     * @param Query<array-key|null, mixed> $query
+     *
      * @return array{list<mixed>, Pagination}
      */
     private function fetch(Query $query, Pagination $pagination, bool $fetchJoinCollection): array
@@ -82,6 +84,8 @@ final class DoctrinePaginator
 
     /**
      * Older doctrine/orm versions: Tools\Pagination\Paginator (counts without the limit, fetches with it).
+     *
+     * @param Query<array-key|null, mixed> $query
      *
      * @return array{list<mixed>, Pagination}
      */

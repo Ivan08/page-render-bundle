@@ -138,15 +138,25 @@ final class Values
     /**
      * Replaces "{value}" in a URL template with the percent-encoded value.
      *
+     * Returns null (the caller renders plain text) when the value would escape the template's path: a "." or ".." segment
+     * (browsers resolve them, and "%2e" is a dot too) or a value that turns the URL protocol-relative ("//host").
+     *
      * @param bool $keepSlashes encode each path segment but keep "/" (relative file paths like "2024/01/a.png")
      */
-    public static function substitute(string $template, string $value, bool $keepSlashes = false): string
+    public static function substitute(string $template, string $value, bool $keepSlashes = false): ?string
     {
-        $encoded = $keepSlashes
-            ? implode('/', array_map(rawurlencode(...), explode('/', $value)))
-            : rawurlencode($value);
+        $segments = $keepSlashes ? explode('/', $value) : [$value];
+        foreach ($segments as $segment) {
+            if ('.' === $segment || '..' === $segment) {
+                return null;
+            }
+        }
+        $url = str_replace('{value}', implode('/', array_map(rawurlencode(...), $segments)), $template);
+        if (!str_starts_with($template, '//') && str_starts_with($url, '//')) {
+            return null;
+        }
 
-        return str_replace('{value}', $encoded, $template);
+        return $url;
     }
 
     /**

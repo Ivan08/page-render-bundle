@@ -31,7 +31,7 @@ final class TabbedFormBlockTest extends TestCase
 
     public function testBuilder(): void
     {
-        $main = Tab::create('main', 'Main')->row('name');
+        $main = Tab::create('main', 'Main')->rows('name');
         $link = LinkTab::create('history', 'History', Action::link('History', url: '/history'));
         $template = TemplateTab::create('preview', 'Preview', 'preview.html.twig');
         $block = TabbedFormBlock::create($this->view())
@@ -74,8 +74,8 @@ final class TabbedFormBlockTest extends TestCase
         $block = TabbedFormBlock::create($this->view())
             ->header(Field::create('a')->widget('switch'))
             ->tab(
-                Tab::create('one', 'One')->row(Row::create(Field::create('b')->widget('code'), Field::create('c')->widget('switch'))),
-                Tab::create('two', 'Two')->tabs(VerticalTab::create('sub', 'Sub')->row(Field::create('d')->widget('rating'))),
+                Tab::create('one', 'One')->rows(Row::create(Field::create('b')->widget('code'), Field::create('c')->widget('switch'))),
+                Tab::create('two', 'Two')->tabs(VerticalTab::create('sub', 'Sub')->rows(Field::create('d')->widget('rating'))),
                 LinkTab::create('three', 'Three', '/three'),
             );
 

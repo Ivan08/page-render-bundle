@@ -45,6 +45,10 @@ final class PageRenderExtension extends AbstractExtension implements GlobalsInte
             new TwigFunction('page_render_row_action', [ActionRuntime::class, 'rowAction']),
             new TwigFunction('page_render_row_actions', [ActionRuntime::class, 'rowActions']),
             new TwigFunction('page_render_is_granted', [ActionRuntime::class, 'isGranted']),
+            // Application icon template "@PageRender/icons/<name>.svg.twig" or null (unknown names throw in debug mode)
+            new TwigFunction('page_render_icon_template', [ComponentHelper::class, 'iconTemplate'], ['needs_environment' => true]),
+            // rel of a link/form opened in another window: page_render_link_rel(target, url, attr.rel ?? null[, noreferrer = true])
+            new TwigFunction('page_render_link_rel', [ComponentHelper::class, 'linkRel']),
         ];
     }
 

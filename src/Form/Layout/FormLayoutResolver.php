@@ -34,6 +34,9 @@ use Symfony\Component\Form\FormView;
  */
 final class FormLayoutResolver
 {
+    /** Location of the fields placed by the default layout of a FormBlock (no rows()), used in error messages. */
+    private const string DEFAULT_LAYOUT = 'the form';
+
     public function __construct(
         private readonly WidgetRegistry $widgets,
         private readonly ValueRenderer $values,
@@ -91,7 +94,7 @@ final class FormLayoutResolver
             } else {
                 $layoutRows = array_map(static fn (Field $field): Row => Row::create($field), $fields);
             }
-            $rows = $this->resolveRows($view, $layoutRows, 'the form', $placed);
+            $rows = $this->resolveRows($view, $layoutRows, self::DEFAULT_LAYOUT, $placed);
         }
 
         $rest = [];
@@ -406,7 +409,11 @@ final class FormLayoutResolver
         }
         foreach ($placed as $other => $otherLocation) {
             if (str_starts_with($name, $other.'.')) {
-                throw new InvalidArgumentException(\sprintf('Form field "%s" (%s) is inside "%s", which is already placed in %s and renders all its children. Place the children of "%s" one by one instead.', $name, $location, $other, $otherLocation, $other));
+                // The default layout of a FormBlock (no rows()) places every top-level field whole.
+                $hint = self::DEFAULT_LAYOUT === $otherLocation
+                    ? \sprintf(' Without rows() every top-level field is placed whole: list the children of "%s" in FormBlock::rows() to configure one of them with field().', $other)
+                    : '';
+                throw new InvalidArgumentException(\sprintf('Form field "%s" (%s) is inside "%s", which is already placed in %s and renders all its children. Place the children of "%s" one by one instead.%s', $name, $location, $other, $otherLocation, $other, $hint));
             }
             if (str_starts_with((string) $other, $name.'.')) {
                 throw new InvalidArgumentException(\sprintf('Form field "%s" (%s) contains "%s", which is already placed in %s. Place the children of "%s" one by one instead.', $name, $location, $other, $otherLocation, $name));

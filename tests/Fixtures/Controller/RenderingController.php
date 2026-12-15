@@ -37,7 +37,7 @@ final class RenderingController
         return Page::create('Items '.self::XSS)
             ->breadcrumb('Items', 'app_item_index')
             ->breadcrumb('Item "><svg onload=alert(1)>')
-            ->action(Action::create('app_item_new'))
+            ->actions(Action::create('app_item_new'))
             ->add(TextBlock::create('First block '.self::XSS)->id('first'), TextBlock::create('Second block')->id('second'));
     }
 

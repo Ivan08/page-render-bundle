@@ -5,6 +5,9 @@
     that are not placed, form_rest() (hidden fields, CSRF token, unplaced fields), footer; then, AFTER </form>, the
     standalone forms of POST footer actions (their buttons inside the form use form="{id}": forms are never nested).
     The form theme "page_render.form_theme" is applied to the form here (on top of the global form themes).
+    The form action is the FormType action or the current URL (page_render_form_action()): inside a lazy Turbo frame
+    the document URL is the host page, not the page that rendered the form. In a Turbo frame the form navigates the
+    whole page (the frame targets "_top"); only the default reset link (same URL) stays in the frame.
 #}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- set form = block.getFormView() -%}
@@ -12,11 +15,11 @@
 {%- set layout = page_render_form_layout(block) -%}
 {%- set secondary = page_render_actions(block.secondary) -%}
 {%- set cancel = page_render_action(block.cancel) -%}
-{%- set reset = page_render_form_reset(block) -%}
+{%- set reset = page_render_form_reset(block, (page|default(null)) is not null ? page.turboFrame : null) -%}
 <section id="{{ block.getId() }}" class="{{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if block.title is not null %} aria-labelledby="{{ block.getId() }}-title"{% endif %}>
     {{- include('@PageRender/form/_header.html.twig', {block: block}, with_context = false) -}}
     <div class="{{ theme.card_body() }}">
-        {{- form_start(form) -}}
+        {{- form_start(form, {action: page_render_form_action(block)}) -}}
             <div class="{{ theme.form_body() }}">
                 {{- include('@PageRender/form/_errors.html.twig', {form: form}, with_context = false) -}}
                 {{- include('@PageRender/form/_rows.html.twig', {rows: layout.rows|merge(layout.rest), block: block}, with_context = false) -}}

@@ -31,7 +31,7 @@ final class Action
     public private(set) Variant $variant = Variant::Secondary;
     public private(set) Icon|string|null $icon = null;
     public private(set) bool $iconOnly = false;
-    /** null: the bundle default token id; false: no CSRF token; Closure(row): string */
+    /** null: the bundle default token id (same-origin targets only); false: no CSRF token; Closure(row): string|null|false */
     public private(set) string|\Closure|false|null $csrfTokenId = null;
     public private(set) string|TranslatableInterface|null $confirm = null;
     public private(set) string|TranslatableInterface|null $title = null;
@@ -113,8 +113,9 @@ final class Action
     }
 
     /**
-     * POST + CSRF + confirmation. The token id defaults to the bundle-wide "csrf_token_id" option;
-     * validate it in the controller, e.g. #[IsCsrfTokenValid('page_render_action')].
+     * POST + CSRF + confirmation. The token id defaults to the bundle-wide "csrf_token_id" option ("page_render_action").
+     * Validate it in the controller with #[IsCsrfTokenValid('page_render_action')] (this attribute needs
+     * symfony/security-bundle; without it Symfony ignores it silently) or with CsrfTokenProvider::isTokenValid($request).
      *
      * @param array<string, mixed>                  $params
      * @param string|(\Closure(mixed): ?string)|null $url
@@ -193,7 +194,11 @@ final class Action
     }
 
     /**
-     * @param string|(\Closure(mixed): string)|false|null $tokenId null = bundle default id, false = no token
+     * null (default): the bundle-wide token id, attached only when the target is same-origin (a route or a relative URL),
+     * so the shared token never leaks to another host. A string or Closure is an explicit opt-in and is attached to any
+     * target; the Closure gets the row and may return null/false to send no token for that row. false: never a token.
+     *
+     * @param string|(\Closure(mixed): (string|false|null))|false|null $tokenId
      */
     public function csrfTokenId(string|\Closure|false|null $tokenId): static
     {
@@ -234,7 +239,7 @@ final class Action
 
     /**
      * Shows the action only when isGranted($attribute, $subject) is true. Without an explicit subject,
-     * row actions use the row as subject. Requires symfony/security-core.
+     * row actions use the row as subject. Requires symfony/security-bundle (the "security.authorization_checker" service).
      */
     public function grantedIf(?string $attribute, mixed $subject = null): static
     {
@@ -246,7 +251,9 @@ final class Action
     }
 
     /**
-     * Extra HTML attributes for the link/button ("class" is appended to the theme classes).
+     * Extra HTML attributes for the link/button ("class" is appended to the theme classes). For POST actions "rel" goes to
+     * the <form>; a "rel" is merged with the noopener the bundle adds (see target()). Use ['rel' => 'opener'] to keep
+     * window.opener. On confirmed links data-turbo-prefetch is always "false".
      *
      * @param array<string, string|int|float|bool|null> $attr
      */
@@ -258,6 +265,11 @@ final class Action
         return $this;
     }
 
+    /**
+     * Browsing context of the link or POST form ("_blank", a window name). "_blank", and a named target with an absolute
+     * or protocol-relative URL, get rel="noopener noreferrer" (forms: "noopener") against reverse tabnabbing;
+     * attr(['rel' => 'opener']) keeps window.opener.
+     */
     public function target(?string $target): static
     {
         $this->target = $target;

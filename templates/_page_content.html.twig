@@ -7,13 +7,16 @@
         {% extends 'admin/base.html.twig' %}
         {% block content %}{{ include('@PageRender/_page_content.html.twig') }}{% endblock %}
 
-    With Page::turboFrame('id') the blocks are wrapped in <turbo-frame id="id">. The header stays outside of the frame:
-    a request with the header "Turbo-Frame: id" gets only frame.html.twig (the same frame, without the header).
+    With Page::turboFrame('id') the blocks are wrapped in <turbo-frame id="id" target="_top">. The header stays outside
+    of the frame: a request with the header "Turbo-Frame: id" gets only frame.html.twig (the same frame, without the
+    header). target="_top": links and forms inside the frame (row links, row and header actions, formatter links,
+    template blocks) navigate the whole page; only the navigations that reload the same page with other parameters
+    (pagination, sort links, the filter form and its reset link) carry data-turbo-frame="id" and stay in the frame.
 -#}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {{- include('@PageRender/components/page_header.html.twig', {page_render: page_render}, with_context = false) -}}
 {%- if page.turboFrame is not null %}
-<turbo-frame id="{{ page.turboFrame }}" class="block">
+<turbo-frame id="{{ page.turboFrame }}" target="_top" class="block">
 {%- endif -%}
 {%- if page.blocks|length > 0 %}
 <div class="{{ theme.page_blocks() }}">

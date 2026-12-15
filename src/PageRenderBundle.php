@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PageRender;
 
+use PageRender\DependencyInjection\RequirementsPass;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -23,6 +24,8 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
  *         csrf_token_id: page_render_action
  *         script: true                              # include bundles/pagerender/page-render.js
  *         form: { widgets: { editorjs: { template: 'admin/widgets/editorjs.html.twig', scripts: ['js/editor.js'] } } }
+ *
+ * Requires "framework.assets" and "framework.translator" (both on by default); the container build fails with a hint otherwise.
  */
 final class PageRenderBundle extends AbstractBundle
 {
@@ -80,6 +83,12 @@ final class PageRenderBundle extends AbstractBundle
                     ->end()
                 ->end()
             ->end();
+    }
+
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+        $container->addCompilerPass(new RequirementsPass());
     }
 
     /**

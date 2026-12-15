@@ -15,6 +15,7 @@ use PageRender\Form\Layout\FormLayout;
 use PageRender\Form\Layout\FormLayoutResolver;
 use PageRender\Form\WidgetDefinition;
 use PageRender\Form\WidgetRegistry;
+use PageRender\Pagination\QueryUrlGenerator;
 use PageRender\Value\ValueRenderer;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\Request;
@@ -67,8 +68,13 @@ final class FormRuntime implements RuntimeExtensionInterface
 
     /**
      * The reset link of a form block as a resolved action (null: no reset link).
+     *
+     * @param string|null $turboFrame id of the Turbo frame the block is rendered in (Page::turboFrame()): the default
+     *                                reset link (the current URL without the form parameters) then gets
+     *                                data-turbo-frame="{id}" and reloads only the frame. A reset URL or Action given to
+     *                                AbstractFormBlock::reset() is left as is (it may point to another page).
      */
-    public function reset(AbstractFormBlock $block): ?ResolvedAction
+    public function reset(AbstractFormBlock $block, ?string $turboFrame = null): ?ResolvedAction
     {
         $reset = $block->reset;
         if (false === $reset) {
@@ -80,10 +86,14 @@ final class FormRuntime implements RuntimeExtensionInterface
 
             return $resolved instanceof ResolvedAction ? $resolved : null;
         }
+        $attr = [];
         if (true === $reset) {
             $url = $this->currentUrlWithout($this->formParameters($block->getFormView()), $block instanceof FormBlock ? $block->pageParameters : []);
             if (null === $url) {
                 return null;
+            }
+            if (null !== $turboFrame && '' !== $turboFrame) {
+                $attr['data-turbo-frame'] = $turboFrame;
             }
         } else {
             $url = $reset; // validated by AbstractFormBlock::reset()
@@ -100,7 +110,47 @@ final class FormRuntime implements RuntimeExtensionInterface
             iconOnly: false,
             csrfToken: null,
             confirm: null,
+            attr: $attr,
         );
+    }
+
+    /**
+     * The "action" of the <form> of a form block: the action of the FormType when it has one, otherwise the current
+     * URL (guarded path, see QueryUrlGenerator::currentPath(); the query string is kept for POST forms only, a GET
+     * form sends its own fields and the hidden query fields instead).
+     *
+     * Without an explicit action the browser (and Turbo) would submit to the URL of the document. Inside a lazy Turbo
+     * frame (TabPanel::lazy()) the document is the host page, not the page that rendered the form: a filter would
+     * then load the host page into the frame and a POST form would post to the wrong controller.
+     * Empty string without a request (no action attribute, as before).
+     */
+    public function formAction(AbstractFormBlock $block): string
+    {
+        $view = $block->getFormView();
+        $action = $view->vars['action'] ?? '';
+        if (\is_string($action) && '' !== $action) {
+            return $action;
+        }
+        $request = $this->requestStack?->getMainRequest();
+        if (!$request instanceof Request) {
+            return '';
+        }
+        $url = QueryUrlGenerator::currentPath($request);
+        if ('GET' === strtoupper((string) ($view->vars['method'] ?? 'POST'))) {
+            return $url;
+        }
+        $requestUri = $request->getRequestUri();
+        $query = strpos($requestUri, '?');
+        if (false === $query) {
+            return $url;
+        }
+        $query = substr($requestUri, $query + 1);
+        $fragment = strpos($query, '#');
+        if (false !== $fragment) {
+            $query = substr($query, 0, $fragment);
+        }
+
+        return '' === $query ? $url : $url.'?'.$query;
     }
 
     /**
@@ -129,7 +179,12 @@ final class FormRuntime implements RuntimeExtensionInterface
     }
 
     /**
-     * Number of fields of a submitted filter form that have a value (0 when the form is not submitted).
+     * Number of top-level fields of a submitted filter form that have a value (0 when the form is not submitted).
+     *
+     * Emptiness is checked recursively: a compound field (a min/max range, a from/to period, an embedded filter type)
+     * is active only when one of its fields has a value, so a range submitted empty (['min' => null, 'max' => null])
+     * is not counted. Choices are judged by their own data (an expanded choice with nothing or the placeholder
+     * selected is empty). Hidden fields and buttons are never counted.
      */
     public function activeFilters(AbstractFormBlock $block): int
     {
@@ -139,11 +194,7 @@ final class FormRuntime implements RuntimeExtensionInterface
         }
         $count = 0;
         foreach ($view->children as $child) {
-            $prefixes = \is_array($child->vars['block_prefixes'] ?? null) ? $child->vars['block_prefixes'] : [];
-            if (\in_array('hidden', $prefixes, true) || \in_array('button', $prefixes, true)) {
-                continue;
-            }
-            if (!self::isEmpty($child->vars['data'] ?? null)) {
+            if (self::hasValue($child)) {
                 ++$count;
             }
         }
@@ -200,7 +251,8 @@ final class FormRuntime implements RuntimeExtensionInterface
             return null;
         }
         $query = $this->filterQuery($request->query->all(), $formParameters, $pageParameters);
-        $url = $request->getBaseUrl().$request->getPathInfo();
+        // Guarded like every "current URL" link: a request to "//evil.example/x" must not give a protocol-relative link.
+        $url = QueryUrlGenerator::currentPath($request);
 
         return [] === $query ? $url : $url.'?'.http_build_query($query, '', '&', \PHP_QUERY_RFC3986);
     }
@@ -238,8 +290,45 @@ final class FormRuntime implements RuntimeExtensionInterface
         }
     }
 
+    /**
+     * Whether a field of a filter has a value (see activeFilters()).
+     */
+    private static function hasValue(FormView $view): bool
+    {
+        $prefixes = \is_array($view->vars['block_prefixes'] ?? null) ? $view->vars['block_prefixes'] : [];
+        if (\in_array('hidden', $prefixes, true) || \in_array('button', $prefixes, true)) {
+            return false;
+        }
+        // Compound fields: one of their fields has a value. Choices are not inspected through their radios/checkboxes
+        // (the placeholder radio of an expanded choice is checked when nothing is selected).
+        if (true === ($view->vars['compound'] ?? false) && [] !== $view->children && !\in_array('choice', $prefixes, true)) {
+            foreach ($view->children as $child) {
+                if (self::hasValue($child)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return !self::isEmpty($view->vars['data'] ?? null);
+    }
+
+    /**
+     * Empty: null, false, '', an empty Countable, or an array whose items are all empty (recursively).
+     */
     private static function isEmpty(mixed $value): bool
     {
-        return null === $value || false === $value || '' === $value || [] === $value || ($value instanceof \Countable && 0 === \count($value));
+        if (\is_array($value)) {
+            foreach ($value as $item) {
+                if (!self::isEmpty($item)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return null === $value || false === $value || '' === $value || ($value instanceof \Countable && 0 === \count($value));
     }
 }

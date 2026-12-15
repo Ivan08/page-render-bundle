@@ -133,10 +133,13 @@ final readonly class QueryUrlGenerator
     }
 
     /**
-     * Current path without query string. Leading slashes/backslashes are collapsed so a request like "//evil.example/x"
-     * can never produce a protocol-relative link to another host.
+     * Current path (base URL + path info) without query string. Leading slashes/backslashes are collapsed so a request
+     * like "//evil.example/x" can never produce a protocol-relative link to another host.
+     *
+     * The single guarded "current path" of the bundle: every link or form action that points to the current URL
+     * without going through the router (form reset links, form actions) is built with it.
      */
-    private static function currentPath(Request $request): string
+    public static function currentPath(Request $request): string
     {
         $path = $request->getBaseUrl().$request->getPathInfo();
 

@@ -21,7 +21,7 @@ final class TabTest extends TestCase
 {
     public function testTabWithRows(): void
     {
-        $tab = Tab::create('main', 'Main')->icon(Icon::Edit)->row('title', Row::create('a', 'b'), Field::create('c')->widget('code'));
+        $tab = Tab::create('main', 'Main')->icon(Icon::Edit)->rows('title', Row::create('a', 'b'), Field::create('c')->widget('code'));
 
         self::assertSame('main', $tab->id);
         self::assertSame('Main', $tab->label);
@@ -36,8 +36,8 @@ final class TabTest extends TestCase
     public function testTabWithVerticalTabs(): void
     {
         $tab = Tab::create('i18n', 'Translations')->tabs(
-            VerticalTab::create('ru', 'RU')->row('titleRu'),
-            VerticalTab::create('en', 'EN')->icon('flag-en')->row('titleEn', 'bodyEn'),
+            VerticalTab::create('ru', 'RU')->rows('titleRu'),
+            VerticalTab::create('en', 'EN')->icon('flag-en')->rows('titleEn', 'bodyEn'),
         );
 
         self::assertCount(2, $tab->tabs);
@@ -51,12 +51,12 @@ final class TabTest extends TestCase
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('Tab "a" already has vertical sub-tabs');
-        $tab->row('title');
+        $tab->rows('title');
     }
 
     public function testSubTabsAfterRowsAreRejected(): void
     {
-        $tab = Tab::create('a', 'A')->row('title');
+        $tab = Tab::create('a', 'A')->rows('title');
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('Tab "a" already has rows');

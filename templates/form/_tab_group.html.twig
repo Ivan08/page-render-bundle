@@ -11,10 +11,16 @@
     selected tab is known: the first tab with errors, otherwise the active tab, otherwise the first tab.
     Hidden panels stay in the form: page-render.js opens the panel of an invalid field on submit.
 
-    Variables: group (PageRender\Form\Layout\TabGroupLayout), block (the form block), form (the root FormView).
+    Variables: group (PageRender\Form\Layout\TabGroupLayout), block (the form block), form (the root FormView),
+               page (Page|null) and page_render (PageView|null), both optional.
+
+    A TemplateTab template is included without the caller's context and receives, like a TemplateBlock template:
+    the page variables (Page::with()), then the tab variables, then form, block, page and page_render.
 -#}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- import '@PageRender/components/icons.html.twig' as icons -%}
+{%- set page = page|default(null) -%}
+{%- set page_render = page_render|default(null) -%}
 {%- set vertical = group.orientation == 'vertical' -%}
 {%- set contents = {} -%}
 {%- for tab in group.panels() -%}
@@ -22,10 +28,10 @@
         {%- if tab.kind == 'rows' -%}
             {{- include('@PageRender/form/_rows.html.twig', {rows: tab.rows, block: block}, with_context = false) -}}
         {%- elseif tab.kind == 'tabs' -%}
-            {{- include('@PageRender/form/_tab_group.html.twig', {group: tab.group, block: block, form: form}, with_context = false) -}}
+            {{- include('@PageRender/form/_tab_group.html.twig', {group: tab.group, block: block, form: form, page: page, page_render: page_render}, with_context = false) -}}
         {%- else -%}
             {%- set pending_errors = page_render_form_pending_errors(form) -%}
-            {{- include(tab.template, tab.vars|merge({form: form, block: block}), with_context = false) -}}
+            {{- include(tab.template, (page is not null ? page.vars : {})|merge(tab.vars)|merge({form: form, block: block, page: page, page_render: page_render}), with_context = false) -}}
             {%- do tab.markErrors(page_render_form_pending_errors(form) < pending_errors) -%}
         {%- endif -%}
     {%- endset -%}

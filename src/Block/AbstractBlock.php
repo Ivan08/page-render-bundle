@@ -14,11 +14,12 @@ abstract class AbstractBlock implements BlockInterface
     public const string ID_PATTERN = '/^[A-Za-z][A-Za-z0-9_-]*$/';
 
     /**
-     * DOM id / identity of the block; generated on first read ("pr-<type>-<n>") unless set with id().
+     * DOM id / identity of the block; generated on first read ("pr-<type>-<random hex>") unless set with id().
+     * Random, not a counter: a Turbo frame response inserted into the page must not repeat ids of the host page.
      * Readable in templates as block.id.
      */
     public private(set) string $id {
-        get => $this->id ??= \sprintf('pr-%s-%d', $this->getTypeName(), spl_object_id($this));
+        get => $this->id ??= \sprintf('pr-%s-%s', $this->getTypeName(), bin2hex(random_bytes(5)));
     }
 
     /** Extra CSS class(es) of the root element, readable in templates as block.cssClass. */

@@ -98,7 +98,7 @@ final class PageTest extends TestCase
 
     public function testActions(): void
     {
-        self::assertCount(2, Page::create('x')->action(Action::create('a'), Action::back('b'))->actions);
+        self::assertCount(2, Page::create('x')->actions(Action::create('a'), Action::back('b'))->actions);
     }
 
     public function testWalkBlocksIsDepthFirstAndFindBlockWorks(): void

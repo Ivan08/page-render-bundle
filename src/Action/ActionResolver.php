@@ -10,6 +10,7 @@ use PageRender\Security\AccessChecker;
 use PageRender\Security\CsrfTokenProvider;
 use PageRender\Value\Html;
 use PageRender\Value\RouteParameters;
+use PageRender\Value\RowPath;
 use PageRender\Value\ValueAccessor;
 use PageRender\Value\ValueRenderer;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -18,7 +19,12 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Turns Action / Dropdown definitions into view models for one rendering:
  * visibility (visibleIf, grantedIf), URL generation (route params may reference the row), CSRF token, translations.
  *
- * An action is hidden (null) when it is not visible, not granted, or when a route parameter referencing the row resolves to null.
+ * An action is hidden (null) when it is not visible, not granted, or when a route parameter referencing the row
+ * (Row::path() / Closure(row)) resolves to null. Static null parameters are passed to the router, which drops optional ones.
+ *
+ * CSRF: POST actions get a token only when their target is same-origin (a route, or a relative URL). A POST to an absolute
+ * or protocol-relative URL gets a token only with an explicit Action::csrfTokenId(), so the shared token never leaks
+ * to another host; mailto:/tel: are rejected as POST targets.
  */
 final class ActionResolver
 {
@@ -53,6 +59,12 @@ final class ActionResolver
         if (null === $url) {
             return null;
         }
+        if ($action->isPost() && 1 === preg_match('/^(mailto|tel):/i', $url)) {
+            if ($action->url instanceof \Closure) {
+                return null;
+            }
+            throw new InvalidArgumentException(\sprintf('A POST action cannot target "%s": use a route or an http(s) URL.', $url));
+        }
 
         $label = $this->valueRenderer->translate($action->label);
         $title = null !== $action->title ? $this->valueRenderer->translate($action->title) : ($action->iconOnly ? $label : null);
@@ -66,7 +78,7 @@ final class ActionResolver
             variant: $action->variant,
             icon: $action->icon instanceof Icon ? $action->icon->value : $action->icon,
             iconOnly: $action->iconOnly && null !== $action->icon,
-            csrfToken: $action->isPost() ? $this->resolveCsrfToken($action, $row) : null,
+            csrfToken: $action->isPost() ? $this->resolveCsrfToken($action, $row, null !== $action->route || self::isSameOrigin($url)) : null,
             confirm: null !== $action->confirm ? $this->valueRenderer->translate($action->confirm) : null,
             attr: $action->attr,
             target: $action->target,
@@ -132,11 +144,13 @@ final class ActionResolver
         $accessor = $this->valueRenderer->getAccessor();
 
         if (null !== $action->route) {
-            $params = $accessor->resolveAll($action->routeParams, $row, $hasRow);
-            foreach ($params as $value) {
-                if (null === $value) {
+            $params = [];
+            foreach ($action->routeParams as $name => $parameter) {
+                $value = $accessor->resolve($parameter, $row, $hasRow);
+                if (null === $value && ($parameter instanceof RowPath || $parameter instanceof \Closure)) {
                     return null; // e.g. Row::path('parent.id') on a row without parent
                 }
+                $params[$name] = $value;
             }
             $generator = $this->urlGenerator ?? throw new LogicException(\sprintf('Cannot generate the URL of route "%s": no URL generator is available.', $action->route));
 
@@ -164,20 +178,31 @@ final class ActionResolver
         return $url;
     }
 
-    private function resolveCsrfToken(Action $action, mixed $row): ?string
+    private function resolveCsrfToken(Action $action, mixed $row, bool $sameOrigin): ?string
     {
         $tokenId = $action->csrfTokenId;
-        if (false === $tokenId) {
+        if (false === $tokenId || (null === $tokenId && !$sameOrigin)) {
             return null;
         }
         if ($tokenId instanceof \Closure) {
             $tokenId = $tokenId($row);
+            if (null === $tokenId || false === $tokenId) {
+                return null;
+            }
             if (!\is_string($tokenId) || '' === $tokenId) {
-                throw new InvalidArgumentException('A CSRF token id callback must return a non-empty string.');
+                throw new InvalidArgumentException('A CSRF token id callback must return a non-empty string, null or false.');
             }
         }
 
         return $this->csrfTokenProvider->getToken($tokenId);
+    }
+
+    /**
+     * A relative URL (path, query or fragment) stays on the current origin; "//host" and "/\\host" do not.
+     */
+    private static function isSameOrigin(string $url): bool
+    {
+        return 1 !== preg_match('#^([a-z][a-z0-9+.\-]*:|[/\\\\]{2})#i', $url);
     }
 
     /**

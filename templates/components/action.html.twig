@@ -9,6 +9,12 @@
                 'button' - POST actions render only <button form="..."> (for footers inside another <form>)
                 'form'   - POST actions render only the standalone hidden <form> (render it OUTSIDE the other form)
     POST actions never nest forms: either a self-contained small form ('all') or a button bound with the form attribute.
+
+    Icons: an icon that renders nothing (an unknown name; it throws when Twig debug is on) never leaves an empty
+    icon-only control: actions fall back to the visible label, icon-only dropdowns to the "dots" icon.
+    Targets: a link or form opened in another window gets rel="noopener" (page_render_link_rel(): "_blank", or a named
+    target with an absolute URL); attr(['rel' => ...]) is merged into it and goes on the <a> / <form>.
+    Confirmation: confirmed links carry data-turbo-prefetch="false", so Turbo never requests them on hover.
 #}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- import '@PageRender/components/icons.html.twig' as icons -%}
@@ -25,16 +31,20 @@
         {%- endfor -%}
     {%- else -%}
         {%- set menu_id = action.id ~ '-menu' -%}
+        {%- set icon_only = action.iconOnly or mode == 'row' -%}
+        {#- An icon that renders nothing is treated as no icon: "dots" (icon only) or "chevron-down" after the label -#}
+        {%- set icon = action.icon is null or (icon_only and action.icon == 'chevron-down') ? '' : icons.icon(action.icon, icon_only ? 'size-5' : 'size-4') -%}
+        {%- set icon = (icon ~ '')|trim is not same as('') ? icon : icons.icon(icon_only ? 'dots' : 'chevron-down', icon_only ? 'size-5' : 'size-4') -%}
         <div class="relative inline-block" data-pr-dropdown>
             <button type="button" id="{{ action.id }}"
                 class="{{ mode == 'row' ? theme.row_action(action.variant.value) : theme.button(action.variant.value, size, action.iconOnly) }}"
                 data-pr-dropdown-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="{{ menu_id }}"
-                {%- if action.iconOnly or mode == 'row' %} aria-label="{{ action.label }}" title="{{ action.label }}"{% endif %}>
-                {%- if action.iconOnly or mode == 'row' -%}
-                    {{ icons.icon(action.icon is null or action.icon == 'chevron-down' ? 'dots' : action.icon, 'size-5') }}
+                {%- if icon_only %} aria-label="{{ action.label }}" title="{{ action.label }}"{% endif %}>
+                {%- if icon_only -%}
+                    {{ icon }}
                 {%- else -%}
                     <span>{{ action.label }}</span>
-                    {{ icons.icon(action.icon ?? 'chevron-down', 'size-4') }}
+                    {{ icon }}
                 {%- endif -%}
             </button>
             <div id="{{ menu_id }}" class="{{ theme.menu() }}" role="menu" aria-labelledby="{{ action.id }}" data-pr-dropdown-menu hidden>
@@ -45,15 +55,20 @@
         </div>
     {%- endif -%}
 {%- else -%}
-    {%- set icon_only = mode == 'row' ? (action.icon is not null) : action.iconOnly -%}
+    {%- set wants_icon_only = mode == 'row' ? (action.icon is not null) : action.iconOnly -%}
+    {%- set icon = action.icon is null ? '' : icons.icon(action.icon, mode != 'menu' and wants_icon_only ? 'size-5' : 'size-4') -%}
+    {#- Icon-only only when the icon renders: an unknown icon name shows the label instead of an empty control -#}
+    {%- set icon_only = wants_icon_only and (icon ~ '')|trim is not same as('') -%}
     {%- set classes = mode == 'row'
-        ? theme.row_action(action.variant.value)
+        ? theme.row_action(action.variant.value, icon_only)
         : (mode == 'menu' ? theme.menu_item(action.variant.value) : theme.button(action.variant.value, size, icon_only)) -%}
     {%- set extra_class = action.attr.class ?? null -%}
-    {%- set attr = action.attr|filter((v, k) => k != 'class') -%}
+    {#- rel goes on the element that opens the target (<a> or <form>), merged with noopener / noreferrer -#}
+    {%- set rel = page_render_link_rel(action.target, action.url, action.attr.rel ?? null, not action.isPost) -%}
+    {%- set attr = action.attr|filter((v, k) => k != 'class' and k != 'rel' and (action.isPost or not action.confirm or k != 'data-turbo-prefetch')) -%}
     {%- set title = action.title ?? (icon_only ? action.label : null) -%}
     {%- set content -%}
-        {{ icons.icon(action.icon, mode == 'menu' ? 'size-4' : (icon_only ? 'size-5' : 'size-4')) }}
+        {{ icon }}
         {%- if icon_only %}<span class="sr-only">{{ action.label }}</span>{% else %}<span>{{ action.label }}</span>{% endif -%}
     {%- endset -%}
 
@@ -62,15 +77,16 @@
             <a href="{{ action.url }}" class="{{ classes }}{{ extra_class ? ' ' ~ extra_class }}"
                 {%- if title %} title="{{ title }}"{% endif %}
                 {%- if mode == 'menu' %} role="menuitem"{% endif %}
-                {%- if action.target %} target="{{ action.target }}"{% if action.target == '_blank' %} rel="noopener noreferrer"{% endif %}{% endif %}
-                {%- if action.confirm %} data-pr-confirm="{{ action.confirm }}"{% endif %}
+                {%- if action.target %} target="{{ action.target }}"{% endif %}
+                {%- if rel is not null %} rel="{{ rel }}"{% endif %}
+                {%- if action.confirm %} data-pr-confirm="{{ action.confirm }}" data-turbo-prefetch="false"{% endif %}
                 {{ page_render_attrs(attr) }}>
                 {{- content -}}
             </a>
         {%- endif -%}
     {%- else -%}
         {%- set form_attrs -%}
-            method="post" action="{{ action.url }}"{% if action.target %} target="{{ action.target }}"{% endif %}{% if action.confirm %} data-pr-confirm="{{ action.confirm }}"{% endif %}
+            method="post" action="{{ action.url }}"{% if action.target %} target="{{ action.target }}"{% endif %}{% if rel is not null %} rel="{{ rel }}"{% endif %}{% if action.confirm %} data-pr-confirm="{{ action.confirm }}"{% endif %}
         {%- endset -%}
         {%- set token_input -%}
             {%- if action.csrfToken is not null %}<input type="hidden" name="_token" value="{{ action.csrfToken }}">{% endif -%}

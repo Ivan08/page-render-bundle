@@ -60,11 +60,26 @@ final class FormBlock extends AbstractFormBlock
      * pagination parameter(s). The card is collapsible (<details>), open when the form has submitted values.
      * Other query parameters (e.g. sorting) are kept by "Apply" and by "Reset".
      *
+     * Nameless filters (createNamed('', ...), clean URLs like ?q=lamp) are supported, but a nameless GET form is
+     * submitted with the WHOLE query string: the pagination, sort and other query parameters the bundle keeps in links
+     * and hidden fields reach the form as extra fields, and without 'allow_extra_fields' => true the filter becomes
+     * invalid ("This form should not contain extra fields.", HTTP 422) on every page or sort click.
+     * Such a FormInterface is rejected here; a FormView does not carry the option and cannot be checked, so make sure
+     * its FormType sets 'allow_extra_fields' => true (or give the form a name: createNamed('filter', ...)).
+     *
      * @param FormInterface<mixed>|FormView $form          the root form or its root view
      * @param string|list<string>           $pageParameter pagination query parameter(s) to drop when the filter changes
+     *
+     * @throws InvalidArgumentException for a nameless GET FormInterface without the option "allow_extra_fields"
      */
     public static function filter(FormInterface|FormView $form, string|array $pageParameter = 'page'): self
     {
+        if ($form instanceof FormInterface && $form->isRoot() && '' === $form->getName()) {
+            $config = $form->getConfig();
+            if ('GET' === strtoupper($config->getMethod()) && true !== $config->getOption('allow_extra_fields', false)) {
+                throw new InvalidArgumentException('FormBlock::filter() got a nameless GET form without the option "allow_extra_fields": such a form is submitted with the whole query string, so the pagination and sort parameters would make it invalid ("This form should not contain extra fields."). Set \'allow_extra_fields\' => true in its FormType options, or give the form a name: $formFactory->createNamed(\'filter\', ...).');
+            }
+        }
         $block = new self($form, new TranslatableMessage('action.apply', [], 'PageRenderBundle'));
         $block->isFilter = true;
         $block->pageParameters = array_values(array_filter((array) $pageParameter, static fn (string $name): bool => '' !== $name));
@@ -89,6 +104,13 @@ final class FormBlock extends AbstractFormBlock
      *
      * With rows(), the configuration applies to the rows that name the field with a string, and to the field when it is
      * not placed (it is then rendered after the rows).
+     *
+     * Nested fields (a dot path such as "address.city") need an explicit layout: without rows() every top-level field
+     * is placed whole ("address" renders all its children), so a configuration of "address.city" would place a field
+     * twice, and rendering throws an InvalidArgumentException. List the children of the compound field in rows():
+     *
+     *     ->rows('name', Row::create('address.street', 'address.city'))
+     *     ->field('address.city', Field::create('address.city')->label('City'))
      */
     public function field(Field|string $field, ?Field $config = null): static
     {

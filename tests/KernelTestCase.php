@@ -43,13 +43,21 @@ abstract class KernelTestCase extends TestCase
      */
     protected function bootKernel(array $config = [], ?array $grantedAttributes = null): KernelInterface
     {
+        return $this->bootGivenKernel(new TestKernel($config, grantedAttributes: $grantedAttributes));
+    }
+
+    /**
+     * Boots another kernel (e.g. ExampleKernel) with the same handler bookkeeping and shutdown as bootKernel().
+     */
+    protected function bootGivenKernel(KernelInterface $kernel): KernelInterface
+    {
         if (!$this->handlersRecorded) {
             $this->previousErrorHandler = self::currentErrorHandler();
             $this->previousExceptionHandler = self::currentExceptionHandler();
             $this->handlersRecorded = true;
         }
         $this->kernel?->shutdown();
-        $this->kernel = new TestKernel($config, grantedAttributes: $grantedAttributes);
+        $this->kernel = $kernel;
         $this->kernel->boot();
 
         return $this->kernel;

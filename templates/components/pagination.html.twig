@@ -5,6 +5,8 @@
         pagination  PageRender\Pagination\Pagination - renders nothing while its total is unknown (see withTotal())
         window      number of page links around the current page (optional, default: page_render_config.pagination_window)
         class       wrapper classes (optional, default: the table footer style)
+        turbo_frame id of the Turbo frame the list is rendered in (optional, Page::turboFrame()): the page links get
+                    data-turbo-frame="{id}" and stay in the frame, which itself targets "_top"
 
     The summary ("Showing 21–40 of 95") is always shown; page links only when there is more than one page.
     URLs come from page_render_pagination_url(): the current route, its parameters and the query string (filters)
@@ -13,6 +15,7 @@
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- import '@PageRender/components/icons.html.twig' as icons -%}
 {%- if pagination.total is not null -%}
+    {%- set turbo_frame = turbo_frame|default(null) -%}
     {%- set window = window|default(page_render_config.pagination_window|default(5)) -%}
     {%- set last_page = pagination.lastPage -%}
     <div class="{{ class|default(theme.table_footer()) }}">
@@ -30,7 +33,7 @@
                 <ul class="flex flex-wrap items-center gap-1">
                     <li>
                         {%- if pagination.hasPrevious -%}
-                            <a href="{{ page_render_pagination_url(pagination, pagination.page - 1) }}" rel="prev" class="{{ theme.table_pagination_item() }}">
+                            <a href="{{ page_render_pagination_url(pagination, pagination.page - 1) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} rel="prev" class="{{ theme.table_pagination_item() }}">
                                 {{- icons.icon('chevron-left', 'size-4') -}}<span class="sr-only sm:not-sr-only">{{ previous_label }}</span>
                             </a>
                         {%- else -%}
@@ -44,15 +47,15 @@
                             {%- if number is null -%}
                                 <span class="{{ theme.table_pagination_ellipsis() }}" aria-hidden="true">…</span>
                             {%- elseif number == pagination.page -%}
-                                <a href="{{ page_render_pagination_url(pagination, number) }}" aria-current="page" aria-label="{{ 'pagination.page'|trans({'%page%': number}, 'PageRenderBundle') }}" class="{{ theme.table_pagination_item('current') }}">{{ number }}</a>
+                                <a href="{{ page_render_pagination_url(pagination, number) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} aria-current="page" aria-label="{{ 'pagination.page'|trans({'%page%': number}, 'PageRenderBundle') }}" class="{{ theme.table_pagination_item('current') }}">{{ number }}</a>
                             {%- else -%}
-                                <a href="{{ page_render_pagination_url(pagination, number) }}" aria-label="{{ 'pagination.page'|trans({'%page%': number}, 'PageRenderBundle') }}" class="{{ theme.table_pagination_item() }}">{{ number }}</a>
+                                <a href="{{ page_render_pagination_url(pagination, number) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} aria-label="{{ 'pagination.page'|trans({'%page%': number}, 'PageRenderBundle') }}" class="{{ theme.table_pagination_item() }}">{{ number }}</a>
                             {%- endif -%}
                         </li>
                     {%- endfor -%}
                     <li>
                         {%- if pagination.hasNext -%}
-                            <a href="{{ page_render_pagination_url(pagination, pagination.page + 1) }}" rel="next" class="{{ theme.table_pagination_item() }}">
+                            <a href="{{ page_render_pagination_url(pagination, pagination.page + 1) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} rel="next" class="{{ theme.table_pagination_item() }}">
                                 <span class="sr-only sm:not-sr-only">{{ next_label }}</span>{{- icons.icon('chevron-right', 'size-4') -}}
                             </a>
                         {%- else -%}

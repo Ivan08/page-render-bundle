@@ -11,8 +11,8 @@ use PageRender\Exception\InvalidArgumentException;
  * Responsive grid of child blocks.
  *
  *     GridBlock::create(3)
- *         ->add(DetailsBlock::create($order)->field('Number', 'number'), span: 2)
- *         ->add(SectionBlock::create('Customer')->add(...));
+ *         ->addSpanning(DetailsBlock::create($order)->field('Number', 'number'), 2)
+ *         ->add(SectionBlock::create('Customer')->add(...), SectionBlock::create('Delivery'));
  *
  * One column on small screens, two from "md", the given number from "xl" (1 to 4). A span greater than 1 makes the
  * block wider on medium screens and up (at most the number of columns).
@@ -47,9 +47,23 @@ final class GridBlock extends AbstractBlock implements ContainerBlockInterface
     }
 
     /**
+     * Adds blocks that take one column each.
+     */
+    public function add(BlockInterface ...$blocks): static
+    {
+        foreach ($blocks as $block) {
+            $this->items[] = new GridItem($block, 1);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Adds a block that spans several columns on medium screens and up.
+     *
      * @param int $span columns the block spans, 1 to the number of grid columns
      */
-    public function add(BlockInterface $block, int $span = 1): static
+    public function addSpanning(BlockInterface $block, int $span): static
     {
         if ($span < 1 || $span > $this->columns) {
             throw new InvalidArgumentException(\sprintf('Invalid grid span %d for block "%s": use 1 to %d (the number of grid columns).', $span, $block->getId(), $this->columns));

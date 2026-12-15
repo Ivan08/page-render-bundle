@@ -7,6 +7,8 @@
         sort        PageRender\Table\Sort|null - the current sort (optional)
         pagination  PageRender\Pagination\Pagination|string|null - the list pagination (or its page parameter name);
                     its page parameter is removed so a new sort starts on page 1 (optional)
+        turbo_frame id of the Turbo frame the list is rendered in (optional, Page::turboFrame()): the link gets
+                    data-turbo-frame="{id}" and stays in the frame, which itself targets "_top"
 
     The link toggles the direction when the list is already sorted by "field" and keeps the other query parameters.
     Put aria-sort on the enclosing <th> (blocks/table.html.twig does it).
@@ -15,8 +17,9 @@
 {%- import '@PageRender/components/icons.html.twig' as icons -%}
 {%- set sort = sort|default(null) -%}
 {%- set pagination = pagination|default(null) -%}
+{%- set turbo_frame = turbo_frame|default(null) -%}
 {%- set sorted = sort is not null and sort.isSortedBy(field) -%}
-<a href="{{ page_render_sort_url(sort, field, pagination) }}" class="{{ theme.table_sort_link(sorted) }}" title="{{ 'table.sort_by'|trans({'%column%': label}, 'PageRenderBundle') }}">
+<a href="{{ page_render_sort_url(sort, field, pagination) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} class="{{ theme.table_sort_link(sorted) }}" title="{{ 'table.sort_by'|trans({'%column%': label}, 'PageRenderBundle') }}">
     {{- '' -}}
     <span>{{ label }}</span>
     {%- if sorted -%}

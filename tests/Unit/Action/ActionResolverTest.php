@@ -55,6 +55,59 @@ final class ActionResolverTest extends TestCase
         self::assertNull($this->resolver()->resolve(Action::show('item_edit', ['id' => Row::path('parent.id')]), new Item(1, 'x'), true));
     }
 
+    public function testStaticNullParametersArePassedToTheRouter(): void
+    {
+        $resolved = $this->resolver()->resolve(Action::link('x', 'item_edit', ['id' => 1, 'status' => null]));
+        self::assertInstanceOf(ResolvedAction::class, $resolved, 'a static null must not hide the action');
+        self::assertSame('/items/1/edit', $resolved->url);
+
+        $closure = Action::link('x', 'item_edit', ['id' => static fn (Item $i): ?int => $i->active ? $i->id : null]);
+        self::assertNull($this->resolver()->resolve($closure, new Item(1, 'x', active: false), true));
+        self::assertNotNull($this->resolver()->resolve($closure, new Item(1, 'x', active: true), true));
+    }
+
+    public function testDefaultTokenIsOnlySentToTheSameOrigin(): void
+    {
+        $resolver = $this->resolver();
+        self::assertNull($resolver->resolve(Action::post('Retry', url: static fn (): string => '/\\attacker.example/x'), null, true), 'obfuscated protocol-relative URL is rejected');
+        foreach (['https://attacker.example/collect', '//attacker.example/collect'] as $url) {
+            $resolved = $resolver->resolve(Action::post('Retry', url: static fn (): string => $url), null, true);
+            self::assertInstanceOf(ResolvedAction::class, $resolved, $url);
+            self::assertNull($resolved->csrfToken, $url);
+        }
+        $static = $resolver->resolve(Action::post('Retry', url: 'https://hooks.example/retry'));
+        self::assertInstanceOf(ResolvedAction::class, $static);
+        self::assertNull($static->csrfToken);
+
+        foreach (['/items/1/delete', 'retry?x=1', '?a=1'] as $url) {
+            $relative = $resolver->resolve(Action::post('Go', url: $url));
+            self::assertInstanceOf(ResolvedAction::class, $relative);
+            self::assertSame('token:page_render_action', $relative->csrfToken, $url);
+        }
+
+        $optIn = $resolver->resolve(Action::post('Retry', url: 'https://hooks.example/retry')->csrfTokenId('hooks'));
+        self::assertInstanceOf(ResolvedAction::class, $optIn);
+        self::assertSame('token:hooks', $optIn->csrfToken);
+    }
+
+    public function testTokenIdClosureMaySkipARow(): void
+    {
+        $action = Action::delete('item_delete', ['id' => Row::path('id')])->csrfTokenId(static fn (Item $i): ?string => $i->active ? 'delete'.$i->id : null);
+        $active = $this->resolver()->resolve($action, new Item(3, 'x', active: true), true);
+        $inactive = $this->resolver()->resolve($action, new Item(4, 'x', active: false), true);
+        self::assertInstanceOf(ResolvedAction::class, $active);
+        self::assertInstanceOf(ResolvedAction::class, $inactive);
+        self::assertSame('token:delete3', $active->csrfToken);
+        self::assertNull($inactive->csrfToken);
+    }
+
+    public function testPostToMailtoIsRejected(): void
+    {
+        self::assertNull($this->resolver()->resolve(Action::post('x', url: static fn (): string => 'mailto:a@b.c'), null, true));
+        $this->expectException(InvalidArgumentException::class);
+        $this->resolver()->resolve(Action::post('x', url: 'mailto:a@b.c'));
+    }
+
     public function testPostActionsGetTheDefaultTokenId(): void
     {
         $resolved = $this->resolver()->resolve(Action::delete('item_delete', ['id' => Row::path('id')]), new Item(1, 'x'), true);

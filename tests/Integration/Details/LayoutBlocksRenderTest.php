@@ -140,9 +140,9 @@ final class LayoutBlocksRenderTest extends DetailsTestCase
     {
         $crawler = $this->renderCrawler(GridBlock::create(4)->id('g')
             ->add(new TextBlock('one'))
-            ->add(new TextBlock('two'), 2)
-            ->add(new TextBlock('three'), 3)
-            ->add(new TextBlock('four'), 4));
+            ->addSpanning(new TextBlock('two'), 2)
+            ->addSpanning(new TextBlock('three'), 3)
+            ->addSpanning(new TextBlock('four'), 4));
 
         $cells = $crawler->filter('#g > div');
         self::assertCount(4, $cells);
@@ -240,7 +240,7 @@ final class LayoutBlocksRenderTest extends DetailsTestCase
 
     public function testGridInsideSectionInsideGrid(): void
     {
-        $crawler = $this->renderCrawler(GridBlock::create(2)->id('outer')->add(
+        $crawler = $this->renderCrawler(GridBlock::create(2)->id('outer')->addSpanning(
             SectionBlock::create('S')->add(GridBlock::create(3)->id('inner')->add(new TextBlock('deep'))),
             2,
         ));

@@ -46,7 +46,7 @@ final class TabPanel
 
     /**
      * @param string $id tab id (letters, digits, "_" and "-", starting with a letter), unique within the TabsBlock;
-     *                   used in DOM ids and in the location hash ("#tab={id}")
+     *                   used in DOM ids and in the location hash ("#tab={id}", a path for nested groups)
      */
     public static function create(string $id, string|TranslatableInterface $label): self
     {
@@ -108,6 +108,10 @@ final class TabPanel
      * the response contains the frame. Frame ids are DOM ids (unique per page): pass $frameId when several tab groups
      * on one page use the same tab id. Without Turbo the panel shows a loading text and a link to $url.
      *
+     * The frame has target="_top": links inside it (row links, actions) open the whole page; only the pagination, sort
+     * links and the filter form of the loaded page stay in the frame. To keep another link in the frame, give it
+     * data-turbo-frame="{frameId}", e.g. Action::attr(['data-turbo-frame' => $frameId]).
+     *
      * @param string      $url     relative URL or http(s) URL (javascript:, data:, ... are rejected)
      * @param string|null $frameId Turbo frame id; defaults to the tab id
      */
@@ -129,7 +133,7 @@ final class TabPanel
     }
 
     /**
-     * Shows the tab only when isGranted($attribute, $subject) is true. Requires symfony/security-core.
+     * Shows the tab only when isGranted($attribute, $subject) is true. Requires symfony/security-bundle (the "security.authorization_checker" service).
      */
     public function grantedIf(?string $attribute, mixed $subject = null): static
     {

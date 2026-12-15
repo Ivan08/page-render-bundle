@@ -20,16 +20,17 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * The tab selected by the server is: the first visible tab containing an invalid submitted form, otherwise the active
  * one (if visible), otherwise the first visible tab. DOM ids: "{blockId}-tab-{tabId}" and "{blockId}-panel-{tabId}";
  * set a stable block id with id(). With syncHash (on by default) the selected tab is kept in the location hash
- * ("#tab={tabId}"), so reloads and pagination links inside a panel stay on the same tab.
+ * ("#tab={tabId}", "#tab={outerTabId}/{tabId}" for nested hash-synced groups), so reloads and pagination links inside
+ * a panel stay on the same tab at every level.
  */
 final class TabsBlock extends AbstractBlock implements ContainerBlockInterface
 {
     /** @var list<TabPanel> */
     public private(set) array $panels = [];
-    /** Id of the tab selected by default (null: the first one). */
-    public private(set) ?string $activeId = null;
+    /** Id of the tab selected by default (null: the first one); checked when the block is rendered. */
+    public private(set) ?string $activeTab = null;
     /** Whether the selected tab is synchronized with location.hash (data-pr-tabs-hash). */
-    public private(set) bool $hashSync = true;
+    public private(set) bool $syncHash = true;
     /** Accessible name of the tab list (aria-label); null: the translated default "tabs.label". */
     public private(set) string|TranslatableInterface|null $label = null;
 
@@ -63,24 +64,24 @@ final class TabsBlock extends AbstractBlock implements ContainerBlockInterface
     }
 
     /**
-     * Selects a tab by default. The tab must already be added with tab().
+     * Selects a tab by default; may be called before or after tab(). The id must exist when the block is rendered.
      */
     public function active(?string $id): static
     {
-        if (null !== $id && null === $this->getPanel($id)) {
-            throw new InvalidArgumentException(\sprintf('Unknown tab "%s": add it with tab() before calling active(). Known tabs: %s.', $id, [] === $this->panels ? 'none' : '"'.implode('", "', $this->getPanelIds()).'"'));
+        if (null !== $id) {
+            self::assertValidId($id);
         }
-        $this->activeId = $id;
+        $this->activeTab = $id;
 
         return $this;
     }
 
     /**
-     * Keeps the selected tab in location.hash ("#tab={tabId}"). On by default.
+     * Keeps the selected tab in location.hash ("#tab={tabId}", a path for nested groups). On by default.
      */
     public function syncHash(bool $sync = true): static
     {
-        $this->hashSync = $sync;
+        $this->syncHash = $sync;
 
         return $this;
     }
@@ -119,9 +120,14 @@ final class TabsBlock extends AbstractBlock implements ContainerBlockInterface
      * otherwise the first tab. Only tabs listed in $visibleIds are considered (all tabs when null).
      *
      * @param iterable<string>|null $visibleIds ids of the tabs that are rendered (e.g. after grantedIf checks)
+     *
+     * @throws InvalidArgumentException when active() names a tab that was never added
      */
     public function selectedId(?iterable $visibleIds = null): ?string
     {
+        if (null !== $this->activeTab && null === $this->getPanel($this->activeTab)) {
+            throw new InvalidArgumentException(\sprintf('TabsBlock::active("%s") in tabs "%s": there is no such tab. Known tabs: %s.', $this->activeTab, $this->getId(), [] === $this->panels ? 'none' : '"'.implode('", "', $this->getPanelIds()).'"'));
+        }
         $visible = [];
         foreach ($this->panels as $panel) {
             $visible[$panel->id] = $panel;
@@ -141,8 +147,8 @@ final class TabsBlock extends AbstractBlock implements ContainerBlockInterface
                 return (string) $id;
             }
         }
-        if (null !== $this->activeId && isset($visible[$this->activeId])) {
-            return $this->activeId;
+        if (null !== $this->activeTab && isset($visible[$this->activeTab])) {
+            return $this->activeTab;
         }
 
         return (string) array_key_first($visible);

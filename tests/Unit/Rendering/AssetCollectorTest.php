@@ -81,6 +81,17 @@ final class AssetCollectorTest extends TestCase
         self::assertSame([AssetCollector::SCRIPT_PATH], new AssetCollector($registry)->collect(Page::create('X')->add(new AssetBlock()))['scripts']);
     }
 
+    public function testTemplateBlockDeclaresItsOwnAssets(): void
+    {
+        $chart = \PageRender\Block\TemplateBlock::create('admin/_chart.html.twig')->script('js/chart.js', 'js/chart.js')->stylesheet('css/chart.css');
+        $page = Page::create('X')->add($chart, \PageRender\Block\TemplateBlock::create('admin/_chart.html.twig')->script('js/chart.js'));
+        $assets = new AssetCollector()->collect($page);
+
+        self::assertSame(['css/chart.css'], $assets['stylesheets']);
+        self::assertSame(['js/chart.js', AssetCollector::SCRIPT_PATH], $assets['scripts']);
+        self::assertSame([AssetCollector::SCRIPT_PATH], new AssetCollector()->collect(Page::create('Y'))['scripts'], 'only when the block is on the page');
+    }
+
     public function testBundleScriptIsAlwaysLast(): void
     {
         $page = Page::create('X')->script(AssetCollector::SCRIPT_PATH, 'js/after.js');

@@ -408,7 +408,7 @@ v1 ещё хуже: он зависит от `AccessService`, `Navbar`, сущн
 - **`PageRenderer`.** Методы `render()`, `renderResponse()` и `renderBlock()`. Статус ответа — `page.status`, иначе 422 при отправленной невалидной форме в блоке `FormAwareBlockInterface`, иначе 200.
 - **Turbo.** Если заголовок `Turbo-Frame` совпадает с `page.turboFrame`, отдаётся только фрейм (`frame.html.twig`).
 - **Хлебные крошки.** `Page::breadcrumb(label, route, params, url)` хранит список. `PageView.breadcrumbs` — `{label, url|null, current}`, корневая крошка отключается `withoutRootBreadcrumb()`.
-- **Действия шапки.** `Page::action()` вместо частного случая audit log.
+- **Действия шапки.** `Page::actions()` вместо частного случая audit log.
 - **Контекст блока изолирован:** `block`, `page`, `page_render` и переменные `Page::with()`, имена `page, block, page_render, layout, app, _self, _context, _charset` зарезервированы. Вложенные блоки рендерятся `page_render_block(child)`.
 - **Идентичность и контейнеры.** У каждого блока стабильный id (`AbstractBlock::id()`, регулярное выражение, авто-id `pr-<type>-<n>`), поиск — `Page::findBlock()`. Контейнеры: `ContainerBlockInterface`, `GridBlock`, `SectionBlock`, `TabsBlock`, `ActionBarBlock`.
 
@@ -433,7 +433,7 @@ v1 ещё хуже: он зависит от `AccessService`, `Navbar`, сущн
 
 - **Блоки форм.**
     - `FormBlock::create()` (вертикальная форма) и `FormBlock::filter()` с `reset(Action|string url)` — сброс как ссылка;
-    - `TabbedFormBlock` с `Tab`/`VerticalTab` (смешивать `row()` и `tabs()` нельзя), `LinkTab`, `TemplateTab`;
+    - `TabbedFormBlock` с `Tab`/`VerticalTab` (смешивать `rows()` и `tabs()` нельзя), `LinkTab`, `TemplateTab`;
     - `Row::create(Field|string ...)`, `Field::create(name)->widget()->label()->help()->width(Width)->template()->attr()->rowAttr()`.
 - **Проверки при сборке.** Неизвестное поле → `InvalidArgumentException` со списком доступных полей, повтор поля → исключение, id вкладок проверяются регулярным выражением и на уникальность. Поля, не размещённые явно, выводятся `form_rest()`.
 - **Ошибки и вкладки.** Root-ошибки выводятся над формой. Вкладки с ошибками получают `data-pr-tab-error`, и показ формы начинается с первой из них. JS на событие `invalid` открывает скрытую панель с полем.
@@ -598,7 +598,7 @@ GAP-13 (политика паролей в форме примера) относ
 
     Базовый шаблон v2 не читает `auditLogButton` и `turboFrameId`, поэтому `activeAuditLogButton()` молча ничего не делает, а страницы с `setTurboFrameId()` больше не выводят `<turbo-frame>` (Turbo показывает «Content missing»). `BlockTable::asCard(false)`, `Panel::$name`, `addLeftPanelRow()` игнорируются; `FormTab::getLabel()/getId()` никогда не вызываются, потому что Twig сначала находит одноимённые public readonly свойства.
 
-    Решение: мёртвый API не перенесён — `Page::turboFrame(id)` с отдачей только фрейма по заголовку `Turbo-Frame`, `Page::action()` для действий в шапке вместо частного случая audit log; Twig читает свойства напрямую (`public private(set)`).
+    Решение: мёртвый API не перенесён — `Page::turboFrame(id)` с отдачей только фрейма по заголовку `Turbo-Frame`, `Page::actions()` для действий в шапке вместо частного случая audit log; Twig читает свойства напрямую (`public private(set)`).
 
 - **PHP-CORE-14** · major · v1+v2 · `v2/PageRender/Block/Field/ArrayField.php:10` — `ArrayField` сменил результат со строки (v1) на массив (v2) при том же нетипизированном `StyleInterface`, стили v1 падают
 
@@ -864,7 +864,7 @@ GAP-13 (политика паролей в форме примера) относ
 
     В v1 `page.turboFrameId` оборачивал контент в `<turbo-frame>`, а `page.auditLogButton` задавал кнопку журнала; v2 `TwigPage` по-прежнему имеет `setTurboFrameId()` и `activeAuditLogButton()`, но базовый шаблон их не читает, и ответ без нужного `<turbo-frame>` даёт в Turbo «Content missing». Вердикт «uncertain»: со стороны бандла подтверждено, но layout хоста `admin/base.html.twig` получает `page` и может читать эти поля сам, поэтому сбой в приложении без layout не подтверждён.
 
-    Решение: `Page::turboFrame(id)` и отдача только фрейма (`frame.html.twig`) при совпадающем заголовке `Turbo-Frame`; кнопка журнала заменена общими действиями шапки `Page::action()`.
+    Решение: `Page::turboFrame(id)` и отдача только фрейма (`frame.html.twig`) при совпадающем заголовке `Turbo-Frame`; кнопка журнала заменена общими действиями шапки `Page::actions()`.
 
 - **TEMPLATES-26** · minor · v2 · `v2/PageRender/Resources/views/block/form/tab.html.twig:413` — Поля, не размещённые ни в одной вкладке, выводятся без оформления через `form_end` под панелью действий
 
@@ -956,7 +956,7 @@ GAP-13 (политика паролей в форме примера) относ
 
     Блок `<script>` с прототипом всегда читает `translationsForm.vars.prototype`, а Symfony задаёт его только при `allow_add && prototype`. Режим `fixed` скрывает добавление, то есть именно там разработчик ставит `allow_add=false`, и строка 103 падает с `RuntimeError` (или `TypeError` в prod). Строка 160 того же файла проверку делает; в `post_form.html.twig:106,115` та же проблема, а в `fixed` всё равно выводятся кнопки удаления.
 
-    Решение: удалено из ядра, подключается как виджет/шаблон приложения; встроенный виджет `collection` использует `data-prototype` и разметку `data-pr-collection`.
+    Решение: удалено из ядра, подключается как виджет/шаблон приложения; встроенный виджет `collection` использует разметку `data-pr-collection`: прототип лежит в `<template data-pr-collection-prototype>`, а не в атрибуте.
 
 - **COMPLEX-FORMS-7** · major · v2 · `v2/PageRender/Resources/views/block/form/translations_selector.html.twig:3` — У `translations_selector` скрытый контракт: имена дочерних полей, источник языков, флаги ru/en и JS, которого нет в бандле
 
@@ -1064,7 +1064,7 @@ GAP-13 (политика паролей в форме примера) относ
 
     `FormField::$options` читается в шаблонах более чем по 20 магическим ключам (`hidden`, `placeholder`, `row_template`, `panel_rows`, `glossary_best_materials_row`, …), опечатка молча игнорируется. `RowInterface` пуст, шаблоны угадывают тип через `row.row is defined`, своя реализация падает; `FormVerticalTab` принимает `array $rows` без проверки, `FormTab` с rows и verticalTabs одновременно молча теряет rows. `FormTab::getLabel()/getId()` мертвы, шаблон повторяет запасные значения иначе.
 
-    Решение: типизированные `Row::create(Field|string ...)`, `Field` с явными методами (`widget`, `label`, `help`, `width`, `template`, `attr`, `rowAttr`); смешивать `row()` и `tabs()` в `Tab` нельзя.
+    Решение: типизированные `Row::create(Field|string ...)`, `Field` с явными методами (`widget`, `label`, `help`, `width`, `template`, `attr`, `rowAttr`); смешивать `rows()` и `tabs()` в `Tab` нельзя.
 
 - **COMPLEX-FORMS-28** · minor · v1 · `v1/base/block/form/tab.html.twig:21` — Форма с вкладками v1: контейнер ошибки дублирует id поля, метки не связаны, якоря ломаются на пробелах
 
@@ -1114,7 +1114,7 @@ GAP-13 (политика паролей в форме примера) относ
 
     `activeMenuItem` — понятие бокового меню хоста без значения по умолчанию: `is defined` всегда истинно, и для страницы без `setActiveMenuItem()` геттер бросает Error, то есть подсказка навигации становится обязательной; то же с `$title` и `$breadcrumb`. `activeAuditLogButton()` и `$turboFrameId` — остатки контракта layout v1, которые v2 принимает и молча игнорирует.
 
-    Решение: `Page::create(title)`, `activeMenu` необязателен; действия шапки — `Page::action()`, произвольные переменные layout — `Page::with()`; Turbo-фрейм — `Page::turboFrame(id)`.
+    Решение: `Page::create(title)`, `activeMenu` необязателен; действия шапки — `Page::actions()`, произвольные переменные layout — `Page::with()`; Turbo-фрейм — `Page::turboFrame(id)`.
 
 - **COUPLING-INFRA-07** · major · v2 · `v2/PageRender/Resources/views/base/index.html.twig:52` — Модалки предпросмотра компании и поста встроены в общий layout
 
@@ -1356,7 +1356,7 @@ GAP-13 (политика паролей в форме примера) относ
 
     Шапка показывает только заголовок и крошки, «Добавить»/«Назад» добавляются как блоки контента в разных местах. В v2 `setTurboFrameId()` и `activeAuditLogButton()` не читаются, и разработчик думает, что частичный рендер работает; в v1 turbo-frame рендерится внутри полного layout. Ни один шаблон не выводит flash-сообщения, нельзя перерендерить один блок или вернуть страницу как JSON, а `addContext('block', ...)` молча подменяет все блоки.
 
-    Решение: `Page::action()` в шапке, `layout.html.twig` выводит flash-сообщения, `Page::turboFrame(id)` + заголовок `Turbo-Frame`, `PageRenderer::renderBlock()`, изолированный контекст блока; audit log удалён из ядра; JSON-рендер в ARCHITECTURE.md не предусмотрен.
+    Решение: `Page::actions()` в шапке, `layout.html.twig` выводит flash-сообщения, `Page::turboFrame(id)` + заголовок `Turbo-Frame`, `PageRenderer::renderBlock()`, изолированный контекст блока; audit log удалён из ядра; JSON-рендер в ARCHITECTURE.md не предусмотрен.
 
 - **USAGE-DX-21** · minor · v1+v2 · `v2/PageRender/Block/Button/ButtonBack.php:11` — Захардкоженные строки UI (русские вперемешку с английскими) без домена переводов
 
@@ -1522,7 +1522,7 @@ GAP-13 (политика паролей в форме примера) относ
 
     Только docblock предупреждает, что при непустых `verticalTabs` строки не выводятся: `tab.html.twig:235` идёт в вертикальную ветку, а поля этих строк попадают в `form_end` под панелью действий (TEMPLATES-26 описывает симптом). `FormVerticalTab` принимает строки только в конструкторе и не проверяет id, который попадает в `x-data` с `e('html_attr')` (та же проблема, что SECURITY-6) и в DOM id; дубли id не обнаруживаются.
 
-    Решение: `Tab::create()->row(...)` или `->tabs(VerticalTab ...)`, смешивать нельзя; у `Tab` и `VerticalTab` одинаковый API `row()`, id проверяются регулярным выражением и на уникальность.
+    Решение: `Tab::create()->rows(...)` или `->tabs(VerticalTab ...)`, смешивать нельзя; у `Tab` и `VerticalTab` одинаковый API `rows()`, id проверяются регулярным выражением и на уникальность.
 
 - **GAP-11** · minor · v1+v2 · `v2/PageRender/Resources/views/block/panel/index.html.twig:1` — Состояние вкладок панели просмотра живёт только в памяти Alpine: пагинация таблицы в непервой панели возвращает пользователя на панель 0
 
@@ -1552,7 +1552,7 @@ GAP-13 (политика паролей в форме примера) относ
 
     `TwigPage::addBlock()` добавляет в плоский список, и шаблон подключает блоки подряд: колонки, карточку с заголовком и действиями, секции и боковую колонку выразить нельзя. Двухколоночный `leftPanelRow` из v1 потерян, дочерние блоки (как вкладки) может держать только `Panel`. Раскладкой управляет порядок `addBlock()`, а всё остальное требует своего шаблона, что противоречит цели «без шаблона на роут».
 
-    Решение: `ContainerBlockInterface` и контейнеры `GridBlock`, `SectionBlock` (карточка с заголовком и действиями), `TabsBlock`, `ActionBarBlock`; действия шапки — `Page::action()`.
+    Решение: `ContainerBlockInterface` и контейнеры `GridBlock`, `SectionBlock` (карточка с заголовком и действиями), `TabsBlock`, `ActionBarBlock`; действия шапки — `Page::actions()`.
 
 - **GAP-16** · minor · v1+v2 · `v2/PageRender/PageRenderBundle.php:7` — Нет решения «делать или взять готовое» (EasyAdmin, Symfony UX TwigComponent) и решения, как обслужить потребителей Bootstrap (v1) и Tailwind (v2)
 

@@ -22,8 +22,10 @@
         "twig/twig": "^3.21"
     },
     "require-dev": {
-        "doctrine/orm": "^3.3",
+        "doctrine/doctrine-bundle": "^2.13|^3.0",
+        "doctrine/orm": "^3.5",
         "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-doctrine": "^2.1",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-symfony": "^2.0",
         "phpunit/phpunit": "^12.0",
@@ -32,6 +34,7 @@
         "symfony/css-selector": "^7.4|^8.0",
         "symfony/dom-crawler": "^7.4|^8.0",
         "symfony/form": "^7.4|^8.0",
+        "symfony/security-bundle": "^7.4|^8.0",
         "symfony/security-core": "^7.4|^8.0",
         "symfony/security-csrf": "^7.4|^8.0",
         "symfony/validator": "^7.4|^8.0",
@@ -40,14 +43,17 @@
     "suggest": {
         "symfony/form": "FormBlock and TabbedFormBlock",
         "symfony/security-csrf": "CSRF tokens for POST actions (delete, custom POST buttons)",
-        "symfony/security-core": "Action::grantedIf() / Column::grantedIf() authorization checks",
+        "symfony/security-bundle": "grantedIf() of actions, columns, details fields and tabs, page_render_is_granted() (the security.authorization_checker service) and the #[IsCsrfTokenValid] attribute",
         "doctrine/orm": "PageRender\\Bridge\\Doctrine\\DoctrinePaginator"
     },
     "autoload": {
         "psr-4": { "PageRender\\": "src/" }
     },
     "autoload-dev": {
-        "psr-4": { "PageRender\\Tests\\": "tests/" }
+        "psr-4": {
+            "PageRender\\Tests\\": "tests/",
+            "App\\Admin\\": "examples/Admin/"
+        }
     },
     "config": {
         "sort-packages": true,

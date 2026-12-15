@@ -34,11 +34,11 @@ final class TabbedFormBlockRenderingTest extends FormTestCase
             ->title('Profile')
             ->header('name')
             ->tab(
-                Tab::create('main', 'Main')->icon(Icon::User)->row(Row::create('email', 'active'), 'bio'),
-                Tab::create('address', 'Address')->row('address'),
+                Tab::create('main', 'Main')->icon(Icon::User)->rows(Row::create('email', 'active'), 'bio'),
+                Tab::create('address', 'Address')->rows('address'),
                 Tab::create('seo', 'SEO')->tabs(
-                    VerticalTab::create('meta', 'Meta')->row('seoTitle'),
-                    VerticalTab::create('text', 'Text')->row(Field::create('seoDescription')->widget('code')),
+                    VerticalTab::create('meta', 'Meta')->rows('seoTitle'),
+                    VerticalTab::create('text', 'Text')->rows(Field::create('seoDescription')->widget('code')),
                 ),
                 TemplateTab::create('preview', 'Preview', 'form/preview_tab.html.twig', ['greeting' => 'Hello <b>world</b>']),
                 LinkTab::create('history', 'History', Action::link('History', 'test_form_history', ['id' => 7])),
@@ -201,7 +201,7 @@ final class TabbedFormBlockRenderingTest extends FormTestCase
     {
         $block = TabbedFormBlock::create($this->createForm(ProfileType::class))
             ->id('p')
-            ->tab(Tab::create('main', 'Main')->row('name'));
+            ->tab(Tab::create('main', 'Main')->rows('name'));
         $html = $this->renderBlock($block);
         $crawler = $this->crawler($html);
 

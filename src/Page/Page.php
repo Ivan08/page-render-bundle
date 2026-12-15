@@ -18,7 +18,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  *
  *     return Page::create('Users')
  *         ->breadcrumb('Users')
- *         ->action(Action::create('app_user_new'))
+ *         ->actions(Action::create('app_user_new'))
  *         ->add(TableBlock::create($users)->column('Name', 'name'));
  */
 final class Page
@@ -95,7 +95,7 @@ final class Page
     /**
      * Buttons in the page header (next to the title).
      */
-    public function action(Action|Dropdown ...$actions): static
+    public function actions(Action|Dropdown ...$actions): static
     {
         foreach ($actions as $action) {
             $this->actions[] = $action;
@@ -136,7 +136,9 @@ final class Page
     }
 
     /**
-     * Wraps the page content in <turbo-frame id="...">. A request with a matching "Turbo-Frame" header gets only the frame.
+     * Wraps the page content in <turbo-frame id="..." target="_top">. A request with a matching "Turbo-Frame" header gets
+     * only the frame. Pagination, sort links and filter forms navigate inside the frame (data-turbo-frame); every other
+     * link opens the whole page. Add data-turbo-frame="{id}" to keep another link in the frame.
      */
     public function turboFrame(?string $id): static
     {

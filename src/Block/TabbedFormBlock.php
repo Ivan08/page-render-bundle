@@ -21,8 +21,8 @@ use Symfony\Component\Translation\TranslatableMessage;
  *     TabbedFormBlock::create($form)
  *         ->header(Row::create('title', 'status'))
  *         ->tab(
- *             Tab::create('main', 'Main')->row('body', Row::create('publishedAt', 'author')),
- *             Tab::create('i18n', 'Translations')->tabs(VerticalTab::create('ru', 'RU')->row('titleRu')),
+ *             Tab::create('main', 'Main')->rows('body', Row::create('publishedAt', 'author')),
+ *             Tab::create('i18n', 'Translations')->tabs(VerticalTab::create('ru', 'RU')->rows('titleRu')),
  *             TemplateTab::create('preview', 'Preview', 'admin/item/_preview.html.twig'),
  *             LinkTab::create('history', 'History', Action::link('History', 'app_item_history', ['id' => $id])),
  *         )
@@ -31,7 +31,7 @@ use Symfony\Component\Translation\TranslatableMessage;
  *
  * The tab shown first is the first one containing a field with errors, otherwise active(), otherwise the first tab.
  * Tabs with errors are marked (data-pr-tab-error and a red dot). The selected tab is kept in the location hash
- * ("#tab=main") unless syncHash(false). Fields that are not placed are rendered after the tabs (form_rest()).
+ * ("#tab=main", "#tab={outer}/{inner}" inside another hash-synced tab group) unless syncHash(false). Fields that are not placed are rendered after the tabs (form_rest()).
  */
 final class TabbedFormBlock extends AbstractFormBlock
 {
@@ -108,7 +108,8 @@ final class TabbedFormBlock extends AbstractFormBlock
     }
 
     /**
-     * Keeps the selected tab in the location hash ("#tab={id}"), so a reload or a redirect back shows the same tab.
+     * Keeps the selected tab in the location hash ("#tab={id}", a path through enclosing hash-synced groups), so a reload
+     * or a redirect back shows the same tab.
      */
     public function syncHash(bool $sync = true): static
     {

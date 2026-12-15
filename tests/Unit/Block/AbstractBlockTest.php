@@ -13,7 +13,7 @@ final class AbstractBlockTest extends TestCase
     public function testGeneratedIdIsStableAndTyped(): void
     {
         $block = new SampleTableBlock();
-        self::assertMatchesRegularExpression('/^pr-sample-table-\d+$/', $block->getId());
+        self::assertMatchesRegularExpression('/^pr-sample-table-[0-9a-f]{10}$/', $block->getId());
         self::assertSame($block->getId(), $block->getId());
         self::assertNotSame($block->getId(), new SampleTableBlock()->getId());
         self::assertMatchesRegularExpression(AbstractBlock::ID_PATTERN, $block->getId());

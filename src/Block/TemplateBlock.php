@@ -15,13 +15,21 @@ use PageRender\Page\Page;
  * The application template is included without the caller's context and receives exactly: the page variables
  * (Page::with()), the variables given here, "block" (this block: block.id, block.cssClass), "page" (Page|null) and
  * "page_render" (page view or null). It renders its own root element. Twig autoescaping applies as usual.
+ *
+ * Assets the template needs are declared on the block and added to the page once, only when the block is on it:
+ *
+ *     TemplateBlock::create('admin/stats/_chart.html.twig', ['data' => $data])->script('js/chart.js')->stylesheet('css/chart.css');
  */
-final class TemplateBlock extends AbstractBlock
+final class TemplateBlock extends AbstractBlock implements AssetAwareBlockInterface
 {
     /** The application template rendered by this block (getTemplate() is the bundle wrapper template). */
     public private(set) string $templateName;
     /** @var array<string, mixed> */
     public private(set) array $vars = [];
+    /** @var list<string> */
+    private array $stylesheets = [];
+    /** @var list<string> */
+    private array $scripts = [];
 
     /**
      * @param array<string, mixed> $vars
@@ -62,5 +70,43 @@ final class TemplateBlock extends AbstractBlock
         $this->vars[$name] = $value;
 
         return $this;
+    }
+
+    /**
+     * Stylesheets the template needs (paths for asset() or absolute URLs); duplicates are ignored.
+     */
+    public function stylesheet(string ...$paths): static
+    {
+        foreach ($paths as $path) {
+            if (!\in_array($path, $this->stylesheets, true)) {
+                $this->stylesheets[] = $path;
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * Scripts the template needs (paths for asset() or absolute URLs); duplicates are ignored.
+     */
+    public function script(string ...$paths): static
+    {
+        foreach ($paths as $path) {
+            if (!\in_array($path, $this->scripts, true)) {
+                $this->scripts[] = $path;
+            }
+        }
+
+        return $this;
+    }
+
+    public function getStylesheets(): array
+    {
+        return $this->stylesheets;
+    }
+
+    public function getScripts(): array
+    {
+        return $this->scripts;
     }
 }

@@ -37,6 +37,33 @@ final class ImageFormatterTest extends FormatterTestCase
         self::assertSame('Фото', $img->attr('alt'));
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function dotSegments(): iterable
+    {
+        yield 'parent' => ['../../logout'];
+        yield 'bare parent' => ['..'];
+        yield 'current' => ['./x.png'];
+        yield 'inner' => ['a/../../b'];
+        yield 'trailing' => ['a/..'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('dotSegments')]
+    public function testDotSegmentsCannotLeaveTheTemplatePath(string $value): void
+    {
+        $html = $this->render($value, Format::image('/uploads/avatars/{value}'));
+        self::assertStringNotContainsString('<img', $html);
+    }
+
+    public function testLeadingSlashCannotMakeTheUrlProtocolRelative(): void
+    {
+        self::assertStringNotContainsString('<img', $this->render('/evil.example/x.png', Format::image('/{value}')));
+        self::assertStringNotContainsString('<img', $this->render('//evil.example/x.png', Format::image('{value}?w=40')));
+        // percent-encoded dots in the value are encoded again and stay inside the path
+        $this->assertImage($this->render('%2e%2e/x', Format::image('/u/{value}')), '/u/%252e%252e/x');
+    }
+
     public function testValueCannotChangeTheSchemeThroughTheTemplate(): void
     {
         $this->assertImage($this->render('javascript:alert(1)', Format::image('/img/{value}')), '/img/javascript%3Aalert%281%29');

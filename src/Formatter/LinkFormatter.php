@@ -7,6 +7,7 @@ namespace PageRender\Formatter;
 use PageRender\Exception\InvalidArgumentException;
 use PageRender\Formatter\Internal\Values;
 use PageRender\Value\Html;
+use PageRender\Value\RowPath;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Twig\Markup;
 
@@ -16,7 +17,7 @@ use Twig\Markup;
  *     Format::route('app_user_show', ['id' => Row::path('id')])          // route params may reference the row
  *     Format::route('app_user_show', ['id' => Row::path('author.id')])->label('Открыть')
  *     Format::url('https://github.com/{value}')->external()               // {value} is replaced with rawurlencode(value)
- *     Format::url(fn (User $row): ?string => $row->getProfileUrl())       // Closure(row, value): ?string (value: see below)
+ *     Format::url(fn ($value, User $row): ?string => $row->getProfileUrl()) // Closure(value, row): ?string (value: see below)
  *     Format::linkValue()                                                  // the value is the URL
  *     Format::email()                                                      // mailto:
  *     Format::tel()                                                        // tel: (digits and a leading "+")
@@ -49,7 +50,7 @@ final class LinkFormatter implements FormatterInterface
 
     /**
      * @param array<array-key, mixed>                     $params
-     * @param string|\Closure(mixed, mixed): mixed|null $url
+     * @param string|\Closure(mixed, mixed): mixed|null $url Closure(value, row)
      */
     private function __construct(
         private readonly string $mode,
@@ -61,7 +62,8 @@ final class LinkFormatter implements FormatterInterface
 
     /**
      * Link to a route. Parameters may be Row::path('...') or Closure(row) (resolved against the current row) or plain values;
-     * BackedEnum and \Stringable parameters are converted to strings. A parameter resolving to null renders plain text.
+     * BackedEnum and \Stringable parameters are converted to strings. A row parameter (Row::path / Closure) resolving to null
+     * renders plain text; a static null is passed to the router, which drops optional parameters.
      *
      * @param array<array-key, mixed> $params
      */
@@ -76,7 +78,7 @@ final class LinkFormatter implements FormatterInterface
 
     /**
      * Link to a URL: a string (with an optional "{value}" placeholder, replaced with rawurlencode() of the value) or
-     * Closure(row, value): ?string (null or an unsafe URL renders plain text).
+     * Closure(value, row): ?string (null or an unsafe URL renders plain text), the same argument order as Format::image().
      *
      * @param string|\Closure(mixed, mixed): mixed $url
      */
@@ -189,7 +191,7 @@ final class LinkFormatter implements FormatterInterface
         $params = [];
         foreach ($this->params as $name => $parameter) {
             $resolved = $context->resolve($parameter);
-            if (null === $resolved) {
+            if (null === $resolved && ($parameter instanceof RowPath || $parameter instanceof \Closure)) {
                 return null; // e.g. Row::path('parent.id') on a row without a parent
             }
             $params[$name] = $resolved; // normalized (enums, Stringable) by FormatContext::generateUrl()
@@ -201,7 +203,7 @@ final class LinkFormatter implements FormatterInterface
     private function templateUrl(mixed $value, FormatContext $context): ?string
     {
         if ($this->url instanceof \Closure) {
-            $url = ($this->url)($context->row, Values::source($value, $context) ?? $value);
+            $url = ($this->url)(Values::source($value, $context) ?? $value, $context->row);
             if (null === $url) {
                 return null;
             }

@@ -25,8 +25,10 @@ final class FormExtension extends AbstractExtension
             new TwigFunction('page_render_form_layout', [FormRuntime::class, 'layout']),
             // Number of unrendered form views with errors (detects errors rendered by template tabs): page_render_form_pending_errors(form)
             new TwigFunction('page_render_form_pending_errors', [FormRuntime::class, 'pendingErrors']),
-            // Reset link of a form block as a ResolvedAction, or null: page_render_form_reset(block)
+            // Reset link of a form block as a ResolvedAction, or null: page_render_form_reset(block, turbo_frame = null)
             new TwigFunction('page_render_form_reset', [FormRuntime::class, 'reset']),
+            // Action of the <form>: the FormType action, otherwise the current URL (works inside lazy Turbo frames): page_render_form_action(block)
+            new TwigFunction('page_render_form_action', [FormRuntime::class, 'formAction']),
             // Hidden inputs ({name, value}) keeping other query parameters when a GET filter is applied: page_render_form_query_fields(block)
             new TwigFunction('page_render_form_query_fields', [FormRuntime::class, 'queryFields']),
             // Number of filled fields of a submitted filter: page_render_form_active_filters(block)

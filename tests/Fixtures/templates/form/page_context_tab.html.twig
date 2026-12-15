@@ -1,0 +1,7 @@
+{#- TemplateTab used by the context tests: page variables, tab variables, form, block, page and page_render -#}
+<p class="ctx-domain">{{ preview_domain }}</p>
+<p class="ctx-greeting">{{ greeting }}</p>
+<p class="ctx-block">{{ block.getId() }}</p>
+<p class="ctx-page">{{ page is not null ? page.title : 'no page' }}</p>
+<p class="ctx-page-render">{{ page_render is not null ? page_render.title : 'no page view' }}</p>
+{{ form_row(form.notes) }}

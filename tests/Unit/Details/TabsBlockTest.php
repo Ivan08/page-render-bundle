@@ -22,12 +22,12 @@ final class TabsBlockTest extends TestCase
 
         self::assertContains(ContainerBlockInterface::class, class_implements(TabsBlock::class));
         self::assertSame('@PageRender/blocks/tabs.html.twig', $tabs->getTemplate());
-        self::assertTrue($tabs->hashSync, 'Hash synchronization is on by default.');
-        self::assertNull($tabs->activeId);
+        self::assertTrue($tabs->syncHash, 'Hash synchronization is on by default.');
+        self::assertNull($tabs->activeTab);
         self::assertNull($tabs->label);
         self::assertSame([], $tabs->panels);
         self::assertNull($tabs->selectedId());
-        self::assertMatchesRegularExpression('/^pr-tabs-\d+$/', $tabs->getId());
+        self::assertMatchesRegularExpression('/^pr-tabs-[0-9a-f]{10}$/', $tabs->getId());
     }
 
     public function testTabsAreAppendedInOrder(): void
@@ -56,29 +56,34 @@ final class TabsBlockTest extends TestCase
         TabsBlock::create()->tab(TabPanel::create('x', 'X'), TabPanel::create('x', 'Y'));
     }
 
-    public function testActiveMustExist(): void
+    public function testActiveMustExistWhenRendered(): void
     {
-        $tabs = TabsBlock::create()->tab(TabPanel::create('info', 'Info'), TabPanel::create('log', 'Log'));
+        $tabs = TabsBlock::create()->id('t')->tab(TabPanel::create('info', 'Info'), TabPanel::create('log', 'Log'))->active('missing');
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unknown tab "missing": add it with tab() before calling active(). Known tabs: "info", "log".');
-        $tabs->active('missing');
+        $this->expectExceptionMessage('TabsBlock::active("missing") in tabs "t": there is no such tab. Known tabs: "info", "log".');
+        $tabs->selectedId();
     }
 
-    public function testActiveBeforeTabsIsRejected(): void
+    public function testActiveMayBeSetBeforeTheTabs(): void
+    {
+        $tabs = TabsBlock::create()->active('log')->tab(TabPanel::create('info', 'Info'), TabPanel::create('log', 'Log'));
+        self::assertSame('log', $tabs->selectedId());
+    }
+
+    public function testActiveIdFormatIsCheckedEarly(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Known tabs: none');
-        TabsBlock::create()->active('info');
+        TabsBlock::create()->active('1 bad');
     }
 
     public function testActiveCanBeReset(): void
     {
         $tabs = TabsBlock::create()->tab(TabPanel::create('a', 'A'), TabPanel::create('b', 'B'))->active('b');
-        self::assertSame('b', $tabs->activeId);
+        self::assertSame('b', $tabs->activeTab);
 
         $tabs->active(null);
-        self::assertNull($tabs->activeId);
+        self::assertNull($tabs->activeTab);
         self::assertSame('a', $tabs->selectedId());
     }
 
@@ -116,10 +121,10 @@ final class TabsBlockTest extends TestCase
     public function testSyncHashAndLabel(): void
     {
         $tabs = TabsBlock::create()->syncHash(false)->label('Sections');
-        self::assertFalse($tabs->hashSync);
+        self::assertFalse($tabs->syncHash);
         self::assertSame('Sections', $tabs->label);
 
-        self::assertTrue($tabs->syncHash()->hashSync);
+        self::assertTrue($tabs->syncHash()->syncHash);
     }
 
     public function testChildrenOfAllPanelsInOrder(): void

@@ -65,10 +65,18 @@ final class GridBlockTest extends TestCase
         $a = new TextBlock('a');
         $b = new TextBlock('b');
         $c = new TextBlock('c');
-        $grid = GridBlock::create(3)->add($a)->add($b, 3)->add($c, span: 2);
+        $grid = GridBlock::create(3)->add($a)->addSpanning($b, 3)->addSpanning($c, 2);
 
         self::assertSame([1, 3, 2], array_map(static fn (GridItem $item): int => $item->span, $grid->items));
         self::assertSame([$a, $b, $c], iterator_to_array($grid->getChildren(), false));
+    }
+
+    public function testAddTakesSeveralBlocks(): void
+    {
+        $a = new TextBlock('a');
+        $b = new TextBlock('b');
+
+        self::assertSame([$a, $b], iterator_to_array(GridBlock::create()->add($a, $b)->getChildren(), false));
     }
 
     #[DataProvider('invalidSpans')]
@@ -76,7 +84,7 @@ final class GridBlockTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage(\sprintf('Invalid grid span %d', $span));
-        GridBlock::create($columns)->add(new TextBlock('x'), $span);
+        GridBlock::create($columns)->addSpanning(new TextBlock('x'), $span);
     }
 
     /**

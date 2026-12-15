@@ -115,8 +115,10 @@ final class Html
         if (1 === preg_match('/^([a-z][a-z0-9+.\-]*):/', $normalized, $m)) {
             return \in_array($m[1], $allowedSchemes, true) ? $trimmed : null;
         }
-        // Scheme-relative "//host" is fine, "\\host" is treated like "//" by browsers: keep it relative-safe by rejecting.
-        if (str_starts_with($normalized, '\\')) {
+        // Scheme-relative "//host" is fine. Browsers also read "\host", "/\host" and "/<tab>/host" as "//host":
+        // such obfuscated forms have no legitimate use, so they are rejected instead of passing as relative URLs.
+        if (str_starts_with($normalized, '\\') || str_starts_with($normalized, '/\\')
+            || (str_starts_with($normalized, '//') && !str_starts_with($trimmed, '//'))) {
             return null;
         }
 

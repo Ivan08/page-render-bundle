@@ -181,7 +181,12 @@
     {{- parent() -}}
 {%- endblock form_widget_compound -%}
 
-{#- Collections: items with a remove button, an "Add" button and the prototype for page-render.js -#}
+{#-
+    Collections: items with a remove button, an "Add" button and the prototype for page-render.js.
+    The prototype is a <template data-pr-collection-prototype> that is a direct child of the collection, never an
+    attribute: page-render.js clones its content and replaces the prototype name in attribute values and text nodes.
+    The template content is the theme's own markup (every value in it is escaped by form_row), so it is printed as is.
+-#}
 {%- block collection_widget -%}
     {%- if allow_add|default(false) or allow_delete|default(false) or (pr_widget ?? null) == 'collection' -%}
         {%- import '@PageRender/components/_theme.html.twig' as theme -%}
@@ -193,11 +198,11 @@
             'data-index': page_render_form_next_index(form),
         }) -%}
         {%- if has_prototype -%}
+            {#- The captured block is a Twig Markup made by the theme itself: it is printed as is, no raw filter -#}
             {%- set prototype_html -%}
                 {%- with {pr_entry: prototype, pr_removable: true} -%}{{- block('page_render_collection_item') -}}{%- endwith -%}
             {%- endset -%}
-            {#- "~ ''" turns the captured Markup into a plain string: the attributes block must escape it -#}
-            {%- set attr = attr|merge({'data-prototype': prototype_html ~ '', 'data-prototype-name': prototype.vars.name}) -%}
+            {%- set attr = attr|merge({'data-prototype-name': prototype.vars.name}) -%}
         {%- endif -%}
         <div {{ block('widget_container_attributes') }}>
             <div class="{{ theme.form_collection_items() }}" data-pr-collection-items>
@@ -207,6 +212,7 @@
                 {%- endfor -%}
             </div>
             {%- if has_prototype -%}
+                <template data-pr-collection-prototype>{{ prototype_html }}</template>
                 <button type="button" class="{{ theme.button('secondary', 'sm') }}" data-pr-collection-add>
                     {{- icons.icon('plus', 'size-4') -}}
                     <span>{{ 'form.collection.add'|trans({}, 'PageRenderBundle') }}</span>

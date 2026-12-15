@@ -134,7 +134,7 @@ final class Column
 
     /**
      * Shows the column only when the current user is granted $attribute (no subject). The whole column (header
-     * and cells) is hidden otherwise. Requires symfony/security-core. This is a UI rule only: still check access
+     * and cells) is hidden otherwise. Requires symfony/security-bundle (the "security.authorization_checker" service). This is a UI rule only: still check access
      * in the controller.
      */
     public function grantedIf(?string $attribute): static

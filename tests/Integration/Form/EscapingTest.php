@@ -108,11 +108,15 @@ final class EscapingTest extends FormTestCase
         self::assertSame(self::ATTRIBUTE, $crawler->filter('button[type="submit"]:not([form])')->text());
         self::assertCount(0, $crawler->filter('[onload], script, a[href^="javascript"]'));
 
-        // The prototype is escaped once more inside the attribute and stays safe when parsed by the browser.
-        $prototype = (string) $crawler->filter('#hostile_tags')->attr('data-prototype');
-        self::assertStringNotContainsStringIgnoringCase('<script', $prototype);
-        self::assertStringNotContainsStringIgnoringCase('<svg onload', $prototype);
-        self::assertCount(0, $this->crawler($prototype)->filter('script, svg[onload], [onload]'));
+        // The prototype is markup of the theme in a <template> (no HTML in an attribute): its data is escaped like
+        // the rest of the page (assertSafe() above covers it) and comes back as text.
+        $collection = $crawler->filter('#hostile_tags');
+        self::assertNull($collection->attr('data-prototype'));
+        $prototype = $collection->children('template[data-pr-collection-prototype]');
+        self::assertCount(1, $prototype);
+        self::assertStringContainsString(self::SCRIPT, $prototype->filter('label')->text());
+        self::assertSame(self::ATTRIBUTE, $prototype->filter('input')->attr('placeholder'));
+        self::assertCount(0, $prototype->filter('script, svg[onload], [onload]'));
     }
 
     public function testTabbedFormBlock(): void
@@ -121,7 +125,7 @@ final class EscapingTest extends FormTestCase
         $block = TabbedFormBlock::create($this->hostileForm())
             ->title(self::ATTRIBUTE)
             ->tab(
-                Tab::create('main', self::SCRIPT)->row('title', 'choice'),
+                Tab::create('main', self::SCRIPT)->rows('title', 'choice'),
                 TemplateTab::create('preview', self::ATTRIBUTE, 'form/greeting_tab.html.twig', ['greeting' => self::SCRIPT.self::COMMENT]),
                 LinkTab::create('history', self::COMMENT, Action::link('History', url: '/test-form?x='.rawurlencode(self::ATTRIBUTE))),
             );
@@ -184,7 +188,7 @@ final class EscapingTest extends FormTestCase
     {
         $this->boot();
         $block = TabbedFormBlock::create($this->createForm(FilterType::class))
-            ->tab(Tab::create('main', 'Main')->row('q'), LinkTab::create('x', 'X', Action::link('X', url: self::URL)));
+            ->tab(Tab::create('main', 'Main')->rows('q'), LinkTab::create('x', 'X', Action::link('X', url: self::URL)));
 
         $this->expectException(\Twig\Error\RuntimeError::class);
         $this->expectExceptionMessage('Unsafe action URL');

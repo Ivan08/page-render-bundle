@@ -10,6 +10,9 @@
  * Installed by "assets:install" as public/bundles/pagerender/page-render.js and added (deferred) to every page by the
  * bundle page template unless "page_render.script: false".
  *
+ * No HTML string is ever parsed: collection prototypes are cloned from a <template> element, never read from an
+ * attribute.
+ *
  * Custom events (bubbling, on the affected element):
  *   pr:tab-change         on [data-pr-tabs]         detail: {tab, panel, id}
  *   pr:collection-add     on the new item           detail: {collection, index}
@@ -104,15 +107,73 @@
         return null;
     }
 
-    function selectedTab(group) {
+    /** The activatable tab of `group` that controls `panel`. */
+    function tabForPanel(group, panel) {
         var tabs = tabsOf(group);
         for (var i = 0; i < tabs.length; i++) {
-            if (tabs[i].getAttribute('aria-selected') === 'true') {
+            if (isActivatable(tabs[i]) && panelFor(group, tabs[i]) === panel) {
                 return tabs[i];
             }
         }
 
         return null;
+    }
+
+    function hasTabErrors(group) {
+        return tabsOf(group).some(function (tab) {
+            return tab.hasAttribute('data-pr-tab-error');
+        });
+    }
+
+    function isHashGroup(group) {
+        return group.hasAttribute('data-pr-tabs-hash');
+    }
+
+    /** Tab panels around `node` (the node itself included when it is a panel), innermost first. */
+    function ancestorPanels(node) {
+        var panels = [];
+        var panel = closest(node, '[data-pr-tab-panel]');
+        while (panel) {
+            var group = tabGroupOf(panel);
+            if (!group) {
+                break;
+            }
+            panels.push(panel);
+            panel = closest(group.parentElement, '[data-pr-tab-panel]');
+        }
+
+        return panels;
+    }
+
+    /**
+     * Tab ids of the panels of hash-synced groups around `node`, outermost first: the location of `node` in the
+     * "#tab=outer/inner" path. Its length is the nesting depth of a hash group among hash groups.
+     */
+    function hashPath(node) {
+        return ancestorPanels(node).filter(function (panel) {
+            return isHashGroup(tabGroupOf(panel));
+        }).map(function (panel) {
+            var tab = tabForPanel(tabGroupOf(panel), panel);
+
+            return tab ? tab.getAttribute('data-pr-tab') : panel.getAttribute('data-pr-tab-panel');
+        }).reverse();
+    }
+
+    function hashFor(path) {
+        return HASH_PREFIX + path.map(encodeURIComponent).join('/');
+    }
+
+    /** Activates the tabs of the hidden panels around `node`, outermost first (inner panels end up in visible parents). */
+    function revealPanels(node) {
+        ancestorPanels(node).reverse().forEach(function (panel) {
+            if (!panel.hidden) {
+                return;
+            }
+            var tab = tabForPanel(tabGroupOf(panel), panel);
+            if (tab) {
+                activateTab(tab, {focus: false, updateHash: false});
+            }
+        });
     }
 
     /**
@@ -143,8 +204,9 @@
         if (options.focus) {
             tab.focus();
         }
-        if (options.updateHash && group.hasAttribute('data-pr-tabs-hash') && window.history && window.history.replaceState) {
-            var url = window.location.pathname + window.location.search + HASH_PREFIX + encodeURIComponent(id);
+        if (options.updateHash && isHashGroup(group) && window.history && window.history.replaceState) {
+            // The whole path through the enclosing hash groups: "#tab=outer/inner" restores every level.
+            var url = window.location.pathname + window.location.search + hashFor(hashPath(group).concat([id]));
             // Keep history.state: Turbo stores its restoration data there.
             window.history.replaceState(window.history.state, '', url);
         }
@@ -153,37 +215,70 @@
         }
     }
 
-    function hashTabId() {
+    /** The tab ids of "#tab=outer/inner" (each segment URI-encoded), or null without a tab hash. */
+    function hashTabPath() {
         var hash = window.location.hash || '';
         if (hash.indexOf(HASH_PREFIX) !== 0) {
             return null;
         }
         try {
-            return decodeURIComponent(hash.slice(HASH_PREFIX.length));
+            return hash.slice(HASH_PREFIX.length).split('/').map(decodeURIComponent);
         } catch (e) {
             return null;
         }
     }
 
-    /** Activates the tab named in location.hash in every hash-synced group (unless the group shows a tab with errors). */
-    function syncTabsWithHash(root) {
-        var id = hashTabId();
-        if (id === null) {
-            return;
-        }
-        var groups = Array.prototype.slice.call((root || document).querySelectorAll('[data-pr-tabs][data-pr-tabs-hash]'));
-        if (root && root.nodeType === 1 && root.matches('[data-pr-tabs][data-pr-tabs-hash]')) {
+    function hashGroupsIn(root) {
+        var groups = Array.prototype.slice.call(root.querySelectorAll('[data-pr-tabs][data-pr-tabs-hash]'));
+        if (root.nodeType === 1 && root.matches('[data-pr-tabs][data-pr-tabs-hash]')) {
             groups.unshift(root);
         }
+
+        return groups;
+    }
+
+    /**
+     * Activates the tabs named in location.hash ("#tab=outer/inner"): every hash-synced group takes the segment at its
+     * nesting depth among hash groups, unless the group has a tab with errors (the server shows that one).
+     * A single "#tab=id" that names no top-level tab is looked up in the nested hash groups, and the panels around
+     * the found tab are activated too.
+     */
+    function syncTabsWithHash(root) {
+        var path = hashTabPath();
+        if (path === null) {
+            return;
+        }
+        var groups = hashGroupsIn(root || document);
         groups.forEach(function (group) {
-            var hasError = tabsOf(group).some(function (tab) {
-                return tab.hasAttribute('data-pr-tab-error');
-            });
-            if (hasError) {
+            var depth = hashPath(group).length;
+            if (depth >= path.length || hasTabErrors(group)) {
                 return;
             }
-            var tab = findTab(group, id);
+            var tab = findTab(group, path[depth]);
             if (tab) {
+                activateTab(tab, {focus: false, updateHash: false});
+            }
+        });
+
+        if (path.length !== 1) {
+            return;
+        }
+        var topLevel = hashGroupsIn(document).some(function (group) {
+            return hashPath(group).length === 0 && findTab(group, path[0]) !== null;
+        });
+        if (topLevel) {
+            return;
+        }
+        groups.forEach(function (group) {
+            if (hashPath(group).length === 0) {
+                return;
+            }
+            var blocked = hasTabErrors(group) || ancestorPanels(group).some(function (panel) {
+                return panel.hidden && hasTabErrors(tabGroupOf(panel));
+            });
+            var tab = blocked ? null : findTab(group, path[0]);
+            if (tab) {
+                revealPanels(group);
                 activateTab(tab, {focus: false, updateHash: false});
             }
         });
@@ -260,22 +355,11 @@
         if (link.origin !== window.location.origin) {
             return;
         }
-        var panel = closest(link, '[data-pr-tab-panel]');
-        while (panel) {
-            var group = tabGroupOf(panel);
-            if (!group) {
-                return;
-            }
-            if (group.hasAttribute('data-pr-tabs-hash')) {
-                var tab = selectedTab(group);
-                if (tab && tab.hasAttribute('data-pr-tab')) {
-                    link.setAttribute('data-pr-hash-base', base);
-                    link.setAttribute('href', base + HASH_PREFIX + encodeURIComponent(tab.getAttribute('data-pr-tab')));
-                }
-
-                return;
-            }
-            panel = closest(group.parentElement, '[data-pr-tab-panel]');
+        // The path through every enclosing hash group ("#tab=outer/inner"), so nested tabs survive the navigation.
+        var path = hashPath(link);
+        if (path.length > 0) {
+            link.setAttribute('data-pr-hash-base', base);
+            link.setAttribute('href', base + hashFor(path));
         }
     }
 
@@ -292,35 +376,14 @@
             invalidHandled = false;
         }, 0);
 
-        var panels = [];
-        var panel = closest(event.target, '[data-pr-tab-panel]');
-        while (panel) {
-            panels.push(panel);
-            var group = tabGroupOf(panel);
-            panel = group ? closest(group.parentElement, '[data-pr-tab-panel]') : null;
-        }
-        // Outermost first, so that inner panels become visible inside visible parents.
-        panels.reverse().forEach(function (item) {
-            if (!item.hidden) {
-                return;
-            }
-            var group = tabGroupOf(item);
-            if (!group) {
-                return;
-            }
-            var tabs = tabsOf(group);
-            for (var i = 0; i < tabs.length; i++) {
-                if (isActivatable(tabs[i]) && panelFor(group, tabs[i]) === item) {
-                    activateTab(tabs[i], {focus: false, updateHash: false});
-                    break;
-                }
-            }
-        });
+        revealPanels(event.target);
     }
 
     /* ------------------------------------------------------------------ dropdowns */
 
     var openDropdown = null;
+    /** Viewport position of the toggle of the open menu when the menu was placed. */
+    var openAnchor = null;
 
     function dropdownParts(dropdown) {
         var toggle = own(dropdown, '[data-pr-dropdown-toggle]', '[data-pr-dropdown]')[0] || null;
@@ -347,6 +410,80 @@
         return items.length > 0 ? items : Array.prototype.filter.call(menu.querySelectorAll('a[href], button'), usableItem);
     }
 
+    /** Minimal distance between an open menu and the viewport edges, and between the menu and its toggle (px). */
+    var MENU_MARGIN = 8;
+    var MENU_GAP = 8;
+    /** Inline styles set by positionMenu() and removed when the menu closes. */
+    var MENU_STYLES = ['position', 'top', 'left', 'right', 'bottom', 'margin', 'max-width', 'max-height', 'overflow-y'];
+
+    /**
+     * Places an open menu with position: fixed next to its toggle, so that overflow containers (table scrollers,
+     * cards with overflow-hidden) do not clip it. The menu is right-aligned with the toggle (left-aligned in RTL),
+     * aligned with the other edge when that does not fit, clamped into the viewport, and opens upwards when there is
+     * more room above. The styles are set through CSSOM (allowed by CSP) and removed on close; the menu closes on
+     * scroll and resize instead of following its toggle.
+     */
+    function positionMenu(toggle, menu) {
+        var style = menu.style;
+        var viewWidth = document.documentElement.clientWidth || window.innerWidth;
+        var viewHeight = document.documentElement.clientHeight || window.innerHeight;
+        style.setProperty('position', 'fixed');
+        style.setProperty('right', 'auto');
+        style.setProperty('bottom', 'auto');
+        style.setProperty('margin', '0');
+        style.setProperty('left', '0px');
+        style.setProperty('top', '0px');
+        style.setProperty('max-width', Math.max(viewWidth - 2 * MENU_MARGIN, 0) + 'px');
+
+        // Measured at (0, 0): the size of the menu, and where (0, 0) is in the viewport (not at the viewport origin
+        // when an ancestor with a transform or a filter is the containing block of fixed elements).
+        var origin = menu.getBoundingClientRect();
+        var anchor = toggle.getBoundingClientRect();
+        var width = origin.width;
+        var height = origin.height;
+
+        var rtl = window.getComputedStyle(toggle).direction === 'rtl';
+        var preferred = rtl ? anchor.left : anchor.right - width;
+        var other = rtl ? anchor.right - width : anchor.left;
+        var fits = function (x) {
+            return x >= MENU_MARGIN && x + width <= viewWidth - MENU_MARGIN;
+        };
+        var left = fits(preferred) || !fits(other) ? preferred : other;
+        left = Math.max(MENU_MARGIN, Math.min(left, viewWidth - MENU_MARGIN - width));
+
+        var below = viewHeight - anchor.bottom - MENU_GAP - MENU_MARGIN;
+        var above = anchor.top - MENU_GAP - MENU_MARGIN;
+        var top;
+        if (height <= below || below >= above) {
+            if (height > below) {
+                height = Math.max(below, 0);
+                style.setProperty('max-height', height + 'px');
+                style.setProperty('overflow-y', 'auto');
+            }
+            top = anchor.bottom + MENU_GAP;
+        } else {
+            if (height > above) {
+                height = Math.max(above, 0);
+                style.setProperty('max-height', height + 'px');
+                style.setProperty('overflow-y', 'auto');
+            }
+            top = anchor.top - MENU_GAP - height;
+        }
+        // A toggle outside the viewport (focused, then scrolled away): keep the menu visible anyway.
+        top = Math.max(MENU_MARGIN, Math.min(top, viewHeight - MENU_MARGIN - height));
+
+        style.setProperty('left', (left - origin.left) + 'px');
+        style.setProperty('top', (top - origin.top) + 'px');
+
+        return anchor;
+    }
+
+    function resetMenuPosition(menu) {
+        MENU_STYLES.forEach(function (property) {
+            menu.style.removeProperty(property);
+        });
+    }
+
     function openMenu(dropdown) {
         if (openDropdown && openDropdown !== dropdown) {
             closeMenu(openDropdown, false);
@@ -355,7 +492,10 @@
         if (!parts.toggle || !parts.menu) {
             return null;
         }
+        // Fixed before it is shown: the menu never enlarges (or scrolls) the overflow container of its toggle.
+        parts.menu.style.setProperty('position', 'fixed');
         parts.menu.hidden = false;
+        openAnchor = positionMenu(parts.toggle, parts.menu);
         parts.toggle.setAttribute('aria-expanded', 'true');
         openDropdown = dropdown;
 
@@ -366,15 +506,18 @@
         var parts = dropdownParts(dropdown);
         if (parts.menu) {
             parts.menu.hidden = true;
+            resetMenuPosition(parts.menu);
         }
         if (parts.toggle) {
             parts.toggle.setAttribute('aria-expanded', 'false');
             if (returnFocus) {
-                parts.toggle.focus();
+                // The toggle may be scrolled out of view (closing on scroll): do not jump back to it.
+                parts.toggle.focus({preventScroll: true});
             }
         }
         if (openDropdown === dropdown) {
             openDropdown = null;
+            openAnchor = null;
         }
     }
 
@@ -485,6 +628,29 @@
         }
     }
 
+    /**
+     * The fixed menu does not follow its toggle: close it on resize, and on a scroll that moves the toggle (the page,
+     * a table scroller). Scrolling the menu itself or an unrelated container keeps it open.
+     */
+    function onViewportChange(event) {
+        var current = currentOpenDropdown();
+        if (!current) {
+            return;
+        }
+        var parts = dropdownParts(current);
+        if (event.type === 'scroll') {
+            if (parts.menu && event.target && event.target.nodeType === 1 && parts.menu.contains(event.target)) {
+                return;
+            }
+            var rect = parts.toggle ? parts.toggle.getBoundingClientRect() : null;
+            if (rect && openAnchor && Math.abs(rect.left - openAnchor.left) < 1 && Math.abs(rect.top - openAnchor.top) < 1) {
+                return;
+            }
+        }
+        // Keep keyboard users on the toggle when the focused item disappears.
+        closeMenu(current, !!parts.menu && parts.menu.contains(document.activeElement));
+    }
+
     /* ------------------------------------------------------------------ confirmations */
 
     function confirmText(element) {
@@ -521,6 +687,17 @@
         }
     }
 
+    /**
+     * Turbo 8 prefetches links on hover: a link that needs a confirmation must not be requested before the user
+     * confirms (Turbo dispatches the cancelable turbo:before-prefetch on the link). The bundle templates also render
+     * data-turbo-prefetch="false" on such links, this covers application markup and pages without that attribute.
+     */
+    function onBeforePrefetch(event) {
+        if (closest(event.target, 'a[data-pr-confirm]')) {
+            event.preventDefault();
+        }
+    }
+
     /* ------------------------------------------------------------------ form collections */
 
     function collectionItemsContainer(collection) {
@@ -539,14 +716,72 @@
         });
     }
 
+    /** The prototype of a collection: a <template data-pr-collection-prototype> that is a direct child of it. */
+    function collectionPrototype(collection) {
+        var children = collection.children;
+        for (var i = 0; i < children.length; i++) {
+            if (children[i].tagName === 'TEMPLATE' && children[i].hasAttribute('data-pr-collection-prototype')) {
+                return children[i];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Replaces the prototype name in attribute values and text nodes of `root`, also inside nested <template>
+     * contents (the prototypes of nested collections carry the outer name too). Symfony labels a prototype
+     * "{name}label__" unless entry_options sets a label: it becomes the index, like the labels of existing items.
+     * Works on nodes only: no HTML string is ever parsed.
+     */
+    function replacePrototypeName(root, name, index) {
+        var label = name + 'label__';
+        var replace = function (value) {
+            return value.split(label).join(index).split(name).join(index);
+        };
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+        var templates = [];
+        var node;
+        while ((node = walker.nextNode())) {
+            if (node.nodeType === 3) {
+                if (node.nodeValue.indexOf(name) !== -1) {
+                    node.nodeValue = replace(node.nodeValue);
+                }
+                continue;
+            }
+            for (var i = 0; i < node.attributes.length; i++) {
+                var attribute = node.attributes[i];
+                if (attribute.value.indexOf(name) !== -1) {
+                    attribute.value = replace(attribute.value);
+                }
+            }
+            if (node.tagName === 'TEMPLATE' && node.content) {
+                templates.push(node.content);
+            }
+        }
+        templates.forEach(function (content) {
+            replacePrototypeName(content, name, index);
+        });
+    }
+
+    /** JSON data blocks are kept; every other <script> of a prototype is dropped, it would run when inserted. */
+    function removePrototypeScripts(root) {
+        Array.prototype.forEach.call(root.querySelectorAll('script'), function (script) {
+            if (!/json$/.test((script.getAttribute('type') || '').trim().toLowerCase())) {
+                script.remove();
+            }
+        });
+    }
+
     function onCollectionAdd(button) {
         var collection = closest(button, '[data-pr-collection]');
         if (!collection) {
             return;
         }
-        // The prototype is server-generated, escaped HTML (data-prototype); getAttribute() returns it decoded.
-        var prototype = collection.getAttribute('data-prototype');
-        if (prototype === null) {
+        // Only the server-rendered <template> child: HTML is never read from attributes (a data-prototype that an
+        // HTML sanitizer let through would turn any data-pr-collection markup into an HTML sink).
+        var prototype = collectionPrototype(collection);
+        if (!prototype || !prototype.content) {
             return;
         }
         var name = collection.getAttribute('data-prototype-name') || '__name__';
@@ -554,10 +789,9 @@
         if (isNaN(index) || index < 0) {
             index = collectionItems(collection).length;
         }
-        // Parse with a <template>: scripts stay inert, nothing is executed while parsing.
-        var template = document.createElement('template');
-        template.innerHTML = prototype.split(name).join(String(index)).trim();
-        var fragment = template.content;
+        var fragment = document.importNode(prototype.content, true);
+        removePrototypeScripts(fragment);
+        replacePrototypeName(fragment, name, String(index));
 
         var item;
         var elements = Array.prototype.filter.call(fragment.childNodes, function (node) {
@@ -743,12 +977,16 @@
     document.addEventListener('turbo:load', onTurboEvent);
     document.addEventListener('turbo:render', onTurboEvent);
     document.addEventListener('turbo:frame-load', onTurboEvent);
+    document.addEventListener('turbo:before-prefetch', onBeforePrefetch);
     document.addEventListener('turbo:before-cache', function () {
         var current = currentOpenDropdown();
         if (current) {
             closeMenu(current, false);
         }
     });
+    // Capture: scroll events do not bubble, scrolling any container (a table scroller) closes the open menu.
+    window.addEventListener('scroll', onViewportChange, {capture: true, passive: true});
+    window.addEventListener('resize', onViewportChange, {passive: true});
     window.addEventListener('hashchange', function () {
         init(document);
     });

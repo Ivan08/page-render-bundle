@@ -94,7 +94,7 @@ final class WidgetsTest extends FormTestCase
         self::assertSame('__name__', $collection->attr('data-prototype-name'));
         self::assertSame('4', $collection->attr('data-index'));
         self::assertCount(1, $collection->filter('[data-pr-collection-items]'));
-        $items = $collection->filter('[data-pr-collection-item]');
+        $items = $collection->filter('[data-pr-collection-items] > [data-pr-collection-item]');
         self::assertCount(2, $items);
         self::assertSame('twig<script>alert(1)</script>', $items->eq(1)->filter('input#team_tags_3')->attr('value'));
         self::assertCount(0, $crawler->filter('script'));
@@ -107,13 +107,26 @@ final class WidgetsTest extends FormTestCase
         self::assertCount(1, $empty);
         self::assertNotNull($empty->attr('hidden'));
 
-        // The prototype is an escaped attribute that parses into one item.
-        $prototype = (string) $collection->attr('data-prototype');
-        $item = new Crawler($prototype);
+        // The prototype is a <template> child of the collection holding one item, never an attribute (page-render.js
+        // reads no HTML from attributes); the add button follows it.
+        self::assertNull($collection->attr('data-prototype'));
+        $item = self::prototypeOf($collection);
         self::assertCount(1, $item->filter('[data-pr-collection-item]'));
         self::assertCount(1, $item->filter('input[name="team[tags][__name__]"]'));
         self::assertCount(1, $item->filter('[data-pr-collection-remove]'));
         self::assertStringContainsString('Tag', $item->filter('label')->text());
+        self::assertSame('template', $collection->filter('[data-pr-collection-add]')->previousAll()->first()->nodeName());
+    }
+
+    /**
+     * The content of the <template data-pr-collection-prototype> that is a direct child of the collection.
+     */
+    private static function prototypeOf(Crawler $collection): Crawler
+    {
+        $template = $collection->children('template[data-pr-collection-prototype]');
+        self::assertCount(1, $template);
+
+        return new Crawler($template->html());
     }
 
     public function testReadOnlyCollectionKeepsTheDefaultMarkupUnlessTheWidgetIsUsed(): void
@@ -129,6 +142,7 @@ final class WidgetsTest extends FormTestCase
         $collection = $crawler->filter('#team_labels');
         self::assertNotNull($collection->attr('data-pr-collection'));
         self::assertNull($collection->attr('data-prototype'));
+        self::assertCount(0, $collection->filter('template'));
         self::assertCount(2, $collection->filter('[data-pr-collection-item]'));
         self::assertCount(0, $collection->filter('[data-pr-collection-add], [data-pr-collection-remove]'));
 
@@ -137,7 +151,7 @@ final class WidgetsTest extends FormTestCase
         $empty = $crawler->filter('#team_tags [data-pr-collection-empty]');
         self::assertCount(1, $empty);
         self::assertNull($empty->attr('hidden'));
-        self::assertCount(0, $crawler->filter('#team_tags [data-pr-collection-item]'));
+        self::assertCount(0, $crawler->filter('#team_tags [data-pr-collection-items] > [data-pr-collection-item]'));
     }
 
     public function testNestedCollectionPrototypes(): void
@@ -153,14 +167,18 @@ final class WidgetsTest extends FormTestCase
         self::assertNotNull($phones->attr('data-pr-collection'));
         self::assertSame('__phone__', $phones->attr('data-prototype-name'));
         self::assertSame('2', $phones->attr('data-index'));
-        self::assertCount(2, $phones->filter('[data-pr-collection-item]'));
+        self::assertCount(2, $phones->filter('[data-pr-collection-items] > [data-pr-collection-item]'));
 
-        $memberPrototype = new Crawler((string) $members->attr('data-prototype'));
+        // The nested prototype is a <template> inside the outer one: page-render.js replaces the outer name in it.
+        $memberPrototype = self::prototypeOf($members);
         $nested = $memberPrototype->filter('#team_members___member___phones');
         self::assertCount(1, $nested);
         self::assertSame('__phone__', $nested->attr('data-prototype-name'));
-        $phonePrototype = new Crawler((string) $nested->attr('data-prototype'));
+        $phonePrototype = self::prototypeOf($nested);
         self::assertCount(1, $phonePrototype->filter('input[name="team[members][__member__][phones][__phone__]"]'));
+        // Without an entry label Symfony labels prototypes "{name}label__": page-render.js turns it into the index.
+        self::assertStringContainsString('__member__label__', $memberPrototype->filter('legend')->first()->text());
+        self::assertStringContainsString('__phone__label__', $phonePrototype->filter('label')->first()->text());
     }
 
     public function testApplicationWidgetFromConfiguration(): void
@@ -192,7 +210,7 @@ final class WidgetsTest extends FormTestCase
     public function testUnknownWidgetListsTheKnownOnes(): void
     {
         $this->boot();
-        $block = TabbedFormBlock::create($this->createForm(ItemType::class))->tab(Tab::create('main', 'Main')->row(Field::create('title')->widget('rating')));
+        $block = TabbedFormBlock::create($this->createForm(ItemType::class))->tab(Tab::create('main', 'Main')->rows(Field::create('title')->widget('rating')));
 
         try {
             $this->renderBlock($block);

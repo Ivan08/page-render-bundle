@@ -137,7 +137,7 @@ final class FormLayoutResolverTest extends TestCase
 
     public function testUnknownNestedFieldListsChildrenOfItsParent(): void
     {
-        $block = TabbedFormBlock::create($this->form())->tab(Tab::create('main', 'Main')->row('address.zip'));
+        $block = TabbedFormBlock::create($this->form())->tab(Tab::create('main', 'Main')->rows('address.zip'));
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Unknown form field "address.zip" in tab "main": field "address" has no child "zip". Available fields: "street", "city".');
@@ -157,7 +157,7 @@ final class FormLayoutResolverTest extends TestCase
     {
         $block = TabbedFormBlock::create($this->form())
             ->header('title')
-            ->tab(Tab::create('main', 'Main')->row('body'), Tab::create('other', 'Other')->row(Row::create('kind', 'title')));
+            ->tab(Tab::create('main', 'Main')->rows('body'), Tab::create('other', 'Other')->rows(Row::create('kind', 'title')));
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Form field "title" is placed twice: in the header and in tab "other"');
@@ -167,7 +167,7 @@ final class FormLayoutResolverTest extends TestCase
     public function testFieldPlacedTwiceInVerticalTabsIsRejected(): void
     {
         $block = TabbedFormBlock::create($this->form())->tab(
-            Tab::create('main', 'Main')->tabs(VerticalTab::create('a', 'A')->row('title'), VerticalTab::create('b', 'B')->row('title')),
+            Tab::create('main', 'Main')->tabs(VerticalTab::create('a', 'A')->rows('title'), VerticalTab::create('b', 'B')->rows('title')),
         );
 
         $this->expectException(InvalidArgumentException::class);
@@ -326,10 +326,10 @@ final class FormLayoutResolverTest extends TestCase
             ->title('Profile')
             ->header('title')
             ->tab(
-                Tab::create('main', 'Main')->row('body'),
+                Tab::create('main', 'Main')->rows('body'),
                 Tab::create('more', 'More')->tabs(
-                    VerticalTab::create('a', 'A')->row('kind'),
-                    VerticalTab::create('b', 'B')->row('address.city'),
+                    VerticalTab::create('a', 'A')->rows('kind'),
+                    VerticalTab::create('b', 'B')->rows('address.city'),
                 ),
                 TemplateTab::create('preview', 'Preview', 'preview.html.twig', ['x' => 1]),
                 LinkTab::create('history', 'History', '/history'),

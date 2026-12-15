@@ -409,6 +409,7 @@ npm install                  # jsdom для тестов JS
 vendor/bin/phpunit           # unit, integration, functional
 vendor/bin/phpstan analyse   # level 8
 npm test                     # public/page-render.js
+php tests/bin/render-demo.php /tmp/page-render-demo   # витрина и пример CRUD в статическом HTML (Tailwind CDN) для просмотра в браузере
 ```
 
 Тестовое ядро — `tests/Fixtures/TestKernel.php`, витрина со всеми блоками — `tests/Fixtures/Controller/ShowcaseController.php`.

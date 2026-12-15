@@ -41,6 +41,9 @@ final class Breadcrumbs implements \IteratorAggregate, \Countable
         return $this->items;
     }
 
+    /**
+     * @return \ArrayIterator<int, BreadcrumbItem>
+     */
     public function getIterator(): \ArrayIterator
     {
         return new \ArrayIterator($this->items);

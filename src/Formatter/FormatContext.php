@@ -10,7 +10,6 @@ use PageRender\Value\ValueAccessor;
 use PageRender\Value\ValueRenderer;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use Twig\Markup;
 
@@ -42,6 +41,9 @@ final readonly class FormatContext
         return $this->renderer->toText($value, $this->path, $this->timezone);
     }
 
+    /**
+     * @param array<string, mixed> $parameters
+     */
     public function translate(string|TranslatableInterface|null $message, array $parameters = [], ?string $domain = null): string
     {
         return $this->renderer->translate($message, $parameters, $domain);

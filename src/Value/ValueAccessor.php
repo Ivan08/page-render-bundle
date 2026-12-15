@@ -46,13 +46,15 @@ final class ValueAccessor
             throw new InvalidArgumentException('A value path cannot be empty.');
         }
 
+        $segments = explode('.', $path);
+        if (\in_array('', $segments, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid value path "%s": empty segment.', $path));
+        }
+
         $current = $source;
-        foreach (explode('.', $path) as $segment) {
+        foreach ($segments as $segment) {
             if (null === $current) {
                 return null;
-            }
-            if ('' === $segment) {
-                throw new InvalidArgumentException(\sprintf('Invalid value path "%s": empty segment.', $path));
             }
             if (\is_array($current)) {
                 $current = $current[$segment] ?? null;

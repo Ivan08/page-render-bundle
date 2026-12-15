@@ -40,7 +40,7 @@ final class BlockRuntime implements RuntimeExtensionInterface
      */
     public static function variables(BlockInterface $block, ?Page $page, mixed $pageView = null, array $variables = []): array
     {
-        return array_replace($page?->vars ?? [], $variables, [
+        return array_replace(null !== $page ? $page->vars : [], $variables, [
             'block' => $block,
             'page' => $page,
             'page_render' => $pageView,

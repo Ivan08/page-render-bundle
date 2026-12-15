@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RouterInterface;
 use Twig\Environment;
 
 /**
@@ -44,11 +45,11 @@ abstract class KernelTestCase extends TestCase
 
     protected function container(): ContainerInterface
     {
-        if (null === $this->kernel) {
-            $this->bootKernel();
-        }
+        $kernel = $this->kernel ?? $this->bootKernel();
+        $container = $kernel->getContainer()->get('test.service_container');
+        \assert($container instanceof ContainerInterface);
 
-        return $this->kernel->getContainer()->get('test.service_container');
+        return $container;
     }
 
     /**
@@ -60,12 +61,18 @@ abstract class KernelTestCase extends TestCase
      */
     protected function service(string $id): object
     {
-        return $this->container()->get($id);
+        $service = $this->container()->get($id);
+        \assert(null !== $service);
+
+        return $service;
     }
 
     protected function twig(): Environment
     {
-        return $this->service('twig');
+        $twig = $this->service('twig');
+        \assert($twig instanceof Environment);
+
+        return $twig;
     }
 
     /**
@@ -74,6 +81,7 @@ abstract class KernelTestCase extends TestCase
      *
      * @param array<string, mixed> $query
      * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $server
      */
     protected function pushRequest(string $uri = '/', array $query = [], array $attributes = [], array $server = []): Request
     {
@@ -81,12 +89,12 @@ abstract class KernelTestCase extends TestCase
         $request->attributes->add($attributes);
         $request->setSession(new Session(new MockArraySessionStorage()));
 
-        /** @var RequestStack $stack */
         $stack = $this->service('request_stack');
+        \assert($stack instanceof RequestStack);
         $stack->push($request);
 
-        /** @var \Symfony\Component\Routing\RouterInterface $router */
         $router = $this->service('router');
+        \assert($router instanceof RouterInterface);
         $router->setContext(new RequestContext()->fromRequest($request));
 
         return $request;

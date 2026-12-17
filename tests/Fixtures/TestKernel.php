@@ -74,6 +74,9 @@ final class TestKernel extends Kernel
 
     protected function build(ContainerBuilder $container): void
     {
+        // Tests assert responses, not logs: without a logger service FrameworkBundle logs to stderr (printed output).
+        $container->register('logger', \Psr\Log\NullLogger::class);
+
         // symfony/form is a dev dependency of this package: TwigBundle skips its form integration
         // (ContainerBuilder::willBeAvailable()), applications that require symfony/form get it automatically.
         $container->addCompilerPass(new class implements CompilerPassInterface {

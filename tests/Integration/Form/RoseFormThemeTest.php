@@ -132,9 +132,9 @@ final class RoseFormThemeTest extends FormTestCase
             ->getForm();
         $crawler = $this->render(FormBlock::create($form));
 
-        $money = $crawler->filter('.field > .input-group > span.input-addon:first-child + input#price_amount.input');
-        self::assertCount(1, $money);
-        self::assertSame('€', $crawler->filter('#price_amount')->previousAll()->text());
+        // The currency goes before or after the amount depending on the locale (with ext-intl "ru" puts it after).
+        self::assertCount(1, $crawler->filter('.field > .input-group > input#price_amount.input'));
+        self::assertSame('€', $crawler->filter('#price_amount')->siblings()->filter('span.input-addon')->text());
         self::assertCount(1, $crawler->filter('.input-group > input#price_rate.input + span.input-addon:last-child'));
         self::assertSame('%', $crawler->filter('#price_rate')->nextAll()->text());
         // The input is not right after the label: the required marker comes from the label class.

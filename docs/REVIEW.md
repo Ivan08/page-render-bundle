@@ -486,8 +486,8 @@ v1 ещё хуже: он зависит от `AccessService`, `Navbar`, сущн
 
 Находки: TEMPLATES-19, TEMPLATES-20, TEMPLATES-21, TEMPLATES-31, COUPLING-INFRA-16, USAGE-DX-22.
 
-- **Тема.** Классы Tailwind собраны в макросах `@PageRender/components/_theme.html.twig` (`button`, `row_action`, `badge`, `tab`, `input`, `error`, …). Используются только токены TailAdmin v2 с тёмной темой через класс `dark`. Классы не собираются конкатенацией, чтобы Tailwind видел каждый целиком.
-- **Сборка CSS.** `assets/page-render.css` с `@source "../templates"` и `assets/tailadmin-theme.css` для приложений без TailAdmin.
+- **Тема.** Классы Tailwind собраны в макросах `@PageRender/components/_theme.html.twig` (`button`, `row_action`, `badge`, `tab`, `input`, `error`, …). Классы не собираются конкатенацией, чтобы Tailwind видел каждый целиком. Позже вместо одной темы TailAdmin появились три: Rose UI (по умолчанию), TailAdmin и Tailwind (`themes/<тема>/`), см. `docs/ARCHITECTURE.md`.
+- **Сборка CSS.** Готовый CSS каждой темы лежит в `public/themes/`; приложение со своей сборкой Tailwind импортирует `themes/<тема>/theme.css`.
 - **Иконки.** Все через `components/icons.html.twig`. Неизвестное имя ищется в `@PageRender/icons/<name>.svg.twig`, так приложение добавляет свои.
 
 ### Переводы
@@ -501,7 +501,7 @@ v1 ещё хуже: он зависит от `AccessService`, `Navbar`, сущн
 
 Находки: COUPLING-INFRA-03, COUPLING-INFRA-25, COUPLING-INFRA-26, PHP-CORE-29, USAGE-DX-15, USAGE-DX-23.
 
-- **Бандл.** `PageRenderBundle` на `AbstractBundle` с конфигурацией (`page_render_config`) и структурой `src/`, `templates/`, `translations/`, `assets/`, `public/`.
+- **Бандл.** `PageRenderBundle` на `AbstractBundle` с конфигурацией (`page_render_config`) и структурой `src/`, `templates/`, `themes/`, `translations/`, `public/`.
 - **Типы.** Типизированные VO вместо массивов.
 - **Тесты.** `tests/Fixtures/TestKernel` (Framework + Twig + PageRender, формы, CSRF, `strict_variables`, таймзона `Europe/Moscow`, локаль `ru`), тесты по областям в `tests/{Unit,Integration}/<Area>/`, `vendor/bin/phpunit` и `phpstan` level 8.
 - **Документация.** Пользовательская — `README.md`, внутренние контракты — `ARCHITECTURE.md`.

@@ -78,7 +78,7 @@ php bin/console assets:install   # public/bundles/pagerender: CSS тем, шри
 
 | Тема | Что это |
 |---|---|
-| `rose` (по умолчанию) | [Rose UI](https://github.com/Ivan08/rose-ui): компоненты на Tailwind v4, стили «Лепесток» (`petal`) и «Рельс» (`rail`), шрифты Manrope, Lora и Onest |
+| `rose` (по умолчанию) | [Rose UI](https://github.com/Ivan08/rose-ui): компоненты на Tailwind CSS v4, стили «Лепесток» (`petal`) и «Рельс» (`rail`), шрифты Manrope, Lora и Onest |
 | `tailadmin` | токены TailAdmin v2 на Tailwind v4 |
 | `tailwind` | штатная палитра Tailwind v4 без своих токенов: indigo, gray, emerald, amber, red, sky |
 
@@ -101,7 +101,8 @@ page_render:
 - `theme-head.js` — ставит `<html data-theme>` до первой отрисовки;
 - `page-render.js` — поведение компонентов.
 
-Layout бандла подключает их сам, свой layout — одной строкой (см. [Layout](#layout)).
+Layout бандла подключает их сам. В свой layout добавьте include `theme_head` и атрибуты `<html>` (см. [Layout](#layout)):
+без атрибутов `style: rail` и фиксированная `color_scheme` не действуют.
 
 **Тёмная тема** во всех темах включается атрибутом `<html data-theme="dark">`.
 - `color_scheme: auto` (по умолчанию): `theme-head.js` берёт выбор пользователя из `localStorage['rose:theme']` (`light`/`dark`),
@@ -119,7 +120,7 @@ Layout бандла подключает их сам, свой layout — одн
 ```
 
 **Своя сборка Tailwind.** Если приложение собирает Tailwind само, например чтобы использовать утилиты Tailwind или классы
-Rose UI в своих шаблонах:
+Rose UI в своих шаблонах (нужен Tailwind CSS 4.1 или новее):
 1. выключите готовый CSS (`stylesheet: false`);
 2. импортируйте исходник темы после Tailwind.
 

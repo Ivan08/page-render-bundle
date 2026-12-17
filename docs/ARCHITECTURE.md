@@ -195,7 +195,7 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 | `page_render_link_rel(target, url, rel = null, noreferrer = true)` | значение `rel`: `noopener` (+ `noreferrer` у ссылок) для `_blank` и для именованного target с абсолютным или protocol-relative URL; `rel` с `opener` отключает автоматические токены |
 | `page_render_is_granted(attribute, subject = null)` | проверка прав (без SecurityBundle, то есть без сервиса `security.authorization_checker`, бросает исключение, если attribute не null) |
 
-Глобальная переменная `page_render_config` содержит `layout, template, form_theme, date_format, empty_value, pagination_window, script, script_path`.
+Глобальная переменная `page_render_config` содержит `layout, template, form_theme, date_format, empty_value, pagination_window, script, script_path, theme`.
 
 Префиксы функций по областям:
 - таблица — `page_render_table_*`, `page_render_cell`, `page_render_pagination_*`, `page_render_sort_*`;
@@ -213,7 +213,7 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
   загрузчика TwigBundle перед каталогом бандла.
 - `@PageRenderTheme/<имя>`: та же цепочка без переопределения приложения. Через неё переопределённый шаблон наследует версию темы.
 - `@!PageRender/<имя>`: только базовый шаблон (так регистрирует TwigBundle).
-- Каталог слоя попадает в `twig.template_iterator` (lint, debug, прогрев кэша). Его появление пересобирает контейнер (`FileExistenceResource`).
+- Каталог слоя попадает в `twig.template_iterator`, поэтому шаблоны темы компилируются при прогреве кэша. Появление каталога пересобирает контейнер (`FileExistenceResource`).
 
 Настройки темы доступны шаблонам как `page_render_config.theme`:
 - `name`, `style`, `color_scheme`;
@@ -228,7 +228,7 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 - Для `rose` и `tailadmin` базовый файл макросов исключён (`@source not`), поэтому классы темы `tailwind` в их CSS не попадают.
 - `build.css` добавляет `@import 'tailwindcss' source(none)`.
 - `bin/build-themes.mjs` (Tailwind CLI 4.3.5) собирает `public/themes/<тема>.css` с лицензионным баннером,
-  копирует шрифты Rose UI (латиница и кириллица, woff2) и запускает `bin/build-rose-icons.mjs`.
+  и копирует шрифты Rose UI (латиница и кириллица, woff2). `npm run build:css` затем запускает `bin/build-rose-icons.mjs`.
 - `--check` сравнивает результат с закоммиченным. `ThemeTest` проверяет, что готовые файлы есть.
 
 **Rose UI.**
@@ -334,7 +334,9 @@ focusable="false"` или `role="img" aria-label`), `name`, `class`, `label`. Е
   поэтому `overflow` таблиц и карточек меню не обрезает.
 - Размер меню берётся из `offsetWidth`/`offsetHeight`. Начало координат fixed-блока определяется по пустому `<span aria-hidden="true">`
   со стилями `position: fixed; left: 0; top: 0` (все с `!important`): он вставляется перед меню и сразу удаляется. Поэтому анимация
-  открытия темы (в Rose `translateY(-4px) scale(.98)`) и предок с `transform` или `filter` меню не сдвигают.
+  открытия темы (в Rose `translateY(-4px) scale(.98)`) меню не сдвигает. Предок, сдвигающий начало координат (`transform`/`translate`,
+  `filter`, `contain`), учитывается. Предок с масштабом (`transform: scale`, `scale`) или `zoom` (в том числе на `<body>`) не поддерживается:
+  измеряется только начало координат (у пробника нет размера), поэтому меню окажется не на месте. Такие обёртки вокруг меню не ставят.
 - Меню выравнивается по правому краю кнопки (в RTL — по левому). Если не помещается, выравнивается по другому краю,
   затем прижимается к viewport с отступом 8px.
 - Если снизу места не хватает, а сверху больше, меню открывается вверх. Слишком высокое меню получает `max-height` и прокрутку.
@@ -536,7 +538,7 @@ HTML-форматтерам нужен Twig в `FormatContext`. Его пере�
 - `page.html.twig` наследует `page_render.layout` и заполняет блоки `title`, `stylesheets`, `body`, `javascripts`.
   `PageRenderer` один раз на каждый layout проверяет, что эти блоки в нём есть (`PageRenderer::LAYOUT_BLOCKS`), и иначе бросает исключение с подсказкой
   про `page_render.template`. Без проверки Twig молча отбросил бы блоки, и страница вышла бы пустой или без скрипта бандла.
-  Минимальный `layout.html.twig` содержит skip-link, `<main id=main>` и flash-сообщения; CSS он не подключает.
+  Минимальный `layout.html.twig` содержит ресурсы темы (`components/theme_head.html.twig`), skip-link, `<main id=main>` и flash-сообщения.
 - JS сверх контракта:
   - события `pr:tab-change`, `pr:collection-add`, `pr:collection-remove`;
   - `window.PageRender.{init, activateTab}`;

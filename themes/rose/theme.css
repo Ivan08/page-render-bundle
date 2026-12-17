@@ -17,6 +17,7 @@
 @import './vendor/rose-ui/css/src/index.css';
 @import '../core.css';
 @import './adapters.css';
+@import './forms.css';
 
 @source '../../templates';
 @source './templates';

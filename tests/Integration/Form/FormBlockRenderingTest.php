@@ -27,7 +27,7 @@ final class FormBlockRenderingTest extends FormTestCase
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<covariant mixed> $form
      */
     private function csrfToken(FormInterface $form): string
     {

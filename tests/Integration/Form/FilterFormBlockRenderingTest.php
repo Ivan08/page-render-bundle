@@ -17,7 +17,7 @@ final class FilterFormBlockRenderingTest extends FormTestCase
     /**
      * @param array<string, mixed> $query
      *
-     * @return FormInterface<mixed>
+     * @return FormInterface<covariant mixed>
      */
     private function filterForm(array $query = [], string $name = 'filter'): FormInterface
     {

@@ -61,7 +61,8 @@ final class TestKernel extends Kernel
     public function getCacheDir(): string
     {
         // PAGE_RENDER_TEST_CACHE separates caches of test runs executed in parallel.
-        $namespace = $_SERVER['PAGE_RENDER_TEST_CACHE'] ?? getenv('PAGE_RENDER_TEST_CACHE') ?: 'main';
+        $configured = $_SERVER['PAGE_RENDER_TEST_CACHE'] ?? getenv('PAGE_RENDER_TEST_CACHE');
+        $namespace = (\is_string($configured) ? $configured : '') ?: 'main';
 
         return \dirname(__DIR__, 2).'/var/cache/'.$namespace.'/'.$this->environment.'/'.$this->cacheKey.'-'.md5(serialize([$this->pageRenderConfig, $this->grantedAttributes]).('templates' === $this->appTemplates ? '' : $this->appTemplates));
     }

@@ -42,7 +42,7 @@ final class DetailsBlockTest extends TestCase
                 return $value;
             }
         };
-        $closure = static fn (Item $item): string => $item->name;
+        $closure = static fn (mixed $item): string => Item::of($item)->name;
         $block = DetailsBlock::create(new Item(1, 'One'))
             ->field('Name', 'name', $formatter)
             ->row('Explicit', 42)

@@ -40,7 +40,7 @@ final class BundleConfigurationTest extends KernelTestCase
         self::assertSame(['label' => 'Главная', 'route' => 'app_home', 'route_params' => [], 'url' => null, 'translation_domain' => null], $container->getParameter('page_render.breadcrumbs.root'));
         self::assertSame('', $container->getParameter('page_render.empty_value'));
         self::assertSame(['editor' => ['template' => 'admin/editor.html.twig', 'scripts' => ['js/editor.js'], 'stylesheets' => []]], $container->getParameter('page_render.form.widgets'));
-        self::assertSame('Y-m-d', $this->twig()->getGlobals()['page_render_config']['date_format']);
+        self::assertSame('Y-m-d', $this->pageRenderConfig()['date_format']);
     }
 
     public function testRootBreadcrumbNeedsRouteOrUrlNotBoth(): void

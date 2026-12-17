@@ -136,7 +136,7 @@ final class FormRuntime implements RuntimeExtensionInterface
             return '';
         }
         $url = QueryUrlGenerator::currentPath($request);
-        if ('GET' === strtoupper((string) ($view->vars['method'] ?? 'POST'))) {
+        if ('GET' === self::method($view)) {
             return $url;
         }
         $requestUri = $request->getRequestUri();
@@ -162,7 +162,7 @@ final class FormRuntime implements RuntimeExtensionInterface
     public function queryFields(FormBlock $block): array
     {
         $view = $block->getFormView();
-        if ('GET' !== strtoupper((string) ($view->vars['method'] ?? 'POST'))) {
+        if ('GET' !== self::method($view)) {
             return [];
         }
         $request = $this->requestStack?->getCurrentRequest();
@@ -232,8 +232,8 @@ final class FormRuntime implements RuntimeExtensionInterface
      */
     private function formParameters(FormView $view): array
     {
-        $name = (string) ($view->vars['name'] ?? '');
-        if ('' !== $name) {
+        $name = $view->vars['name'] ?? null;
+        if (\is_string($name) && '' !== $name) {
             return [$name];
         }
 
@@ -288,6 +288,16 @@ final class FormRuntime implements RuntimeExtensionInterface
         if (\is_scalar($value)) {
             $fields[] = ['name' => $name, 'value' => (string) $value];
         }
+    }
+
+    /**
+     * The HTTP method of the form in upper case (POST when the view does not say).
+     */
+    private static function method(FormView $view): string
+    {
+        $method = $view->vars['method'] ?? null;
+
+        return strtoupper(\is_string($method) ? $method : 'POST');
     }
 
     /**

@@ -27,7 +27,7 @@ final class TabbedFormBlockRenderingTest extends FormTestCase
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<covariant mixed> $form
      */
     private function block(FormInterface $form): TabbedFormBlock
     {

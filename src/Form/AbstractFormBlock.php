@@ -39,12 +39,12 @@ abstract class AbstractFormBlock extends AbstractBlock implements FormAwareBlock
     public protected(set) array $secondary = [];
     public protected(set) ?Action $cancel = null;
 
-    /** @var FormInterface<mixed>|null */
+    /** @var FormInterface<covariant mixed>|null */
     private ?FormInterface $form;
     private ?FormView $view;
 
     /**
-     * @param FormInterface<mixed>|FormView $form the root form (its view is created once) or the root view
+     * @param FormInterface<covariant mixed>|FormView $form the root form (its view is created once) or the root view
      *
      * @throws InvalidArgumentException when a child form or view is given
      */
@@ -58,7 +58,8 @@ abstract class AbstractFormBlock extends AbstractBlock implements FormAwareBlock
             $this->view = null;
         } else {
             if (null !== $form->parent) {
-                throw new InvalidArgumentException(\sprintf('Form blocks render a whole form: pass the root FormView ($form->createView()), not the view of child "%s".', (string) ($form->vars['name'] ?? '?')));
+                $childName = $form->vars['name'] ?? null;
+                throw new InvalidArgumentException(\sprintf('Form blocks render a whole form: pass the root FormView ($form->createView()), not the view of child "%s".', \is_string($childName) ? $childName : '?'));
             }
             $this->form = null;
             $this->view = $form;
@@ -82,7 +83,7 @@ abstract class AbstractFormBlock extends AbstractBlock implements FormAwareBlock
     /**
      * The form passed to create(), or null when the block was created from a FormView.
      *
-     * @return FormInterface<mixed>|null
+     * @return FormInterface<covariant mixed>|null
      */
     public function getForm(): ?FormInterface
     {

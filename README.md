@@ -33,19 +33,24 @@ public function index(Request $request, UserRepository $users, DoctrinePaginator
 [Значения и форматтеры](#значения-и-форматтеры) · [Действия](#действия) · [Таблицы](#таблицы) · [Формы](#формы) ·
 [Вкладки и Turbo](#вкладки-и-turbo) · [Расширение](#расширение) · [Безопасность](#безопасность) · [Разработка](#разработка)
 
-Полный пример CRUD лежит в [`examples/Admin`](examples/Admin). Устройство бандла описано в [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
-разбор недостатков прежних версий — в [`docs/REVIEW.md`](docs/REVIEW.md).
+Полный пример CRUD лежит в [`examples/Admin`](examples/Admin). Устройство бандла описано в [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Установка
 
-Пакет приватный (`proprietary`), поэтому подключается из своего репозитория:
+```bash
+composer require ivan08/page-render-bundle
+```
+
+Если пакет ещё не опубликован на Packagist, подключите репозиторий GitHub напрямую:
 
 ```json
 {
-    "repositories": [{ "type": "vcs", "url": "git@your-git-host:libs/page-render-bundle.git" }],
-    "require": { "page-render/page-render-bundle": "^1.0" }
+    "repositories": [{ "type": "vcs", "url": "https://github.com/Ivan08/page-render-bundle" }],
+    "require": { "ivan08/page-render-bundle": "^1.0" }
 }
 ```
+
+Бандл регистрируется в `config/bundles.php` (Symfony Flex без рецепта этого не делает):
 
 ```php
 // config/bundles.php
@@ -127,7 +132,7 @@ Rose UI в своих шаблонах (нужен Tailwind CSS 4.1 или но�
 ```css
 /* assets/styles/app.css */
 @import "tailwindcss";
-@import "../../vendor/page-render/page-render-bundle/themes/rose/theme.css";  /* или tailadmin/theme.css, tailwind/theme.css */
+@import "../../vendor/ivan08/page-render-bundle/themes/rose/theme.css";  /* или tailadmin/theme.css, tailwind/theme.css */
 ```
 
 `theme.css` подключает токены и компоненты темы и сканирует шаблоны бандла (`@source`). Шаблоны приложения,
@@ -530,7 +535,13 @@ php tests/bin/render-demo.php /tmp/page-render-demo --theme=rose --style=rail   
 
 Тестовое ядро — `tests/Fixtures/TestKernel.php`, витрина со всеми блоками — `tests/Fixtures/Controller/ShowcaseController.php`.
 
+## Лицензия
+
+MIT, см. [`LICENSE`](LICENSE).
+
 ## Сторонние компоненты
+
+В пакет входят компоненты со своими лицензиями:
 
 | Компонент | Где | Лицензия |
 |---|---|---|

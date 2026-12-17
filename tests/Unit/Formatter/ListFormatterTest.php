@@ -27,14 +27,14 @@ final class ListFormatterTest extends FormatterTestCase
 
     public function testSeparatorIsEscaped(): void
     {
-        self::assertSame('a &lt;br&gt; b', (string) $this->apply(Format::list(separator: ' <br> '), ['a', 'b']));
+        self::assertSame('a &lt;br&gt; b', $this->applyText(Format::list(separator: ' <br> '), ['a', 'b']));
     }
 
     public function testItemFormatter(): void
     {
-        $result = $this->apply(Format::list(Format::enumLabel(['Draft' => 'Черновик']), ' / '), [Status::Draft, Status::Published, LabeledStatus::Active]);
+        $result = $this->applyText(Format::list(Format::enumLabel(['Draft' => 'Черновик']), ' / '), [Status::Draft, Status::Published, LabeledStatus::Active]);
 
-        self::assertSame('Черновик / published / Активен', (string) $result);
+        self::assertSame('Черновик / published / Активен', $result);
     }
 
     public function testItemFormattersGetAPerItemContext(): void
@@ -59,14 +59,14 @@ final class ListFormatterTest extends FormatterTestCase
             yield 'x' => 'два'; // duplicate keys are not lost
         })();
 
-        self::assertSame('один, два', (string) $this->apply(Format::list(), $generator));
-        self::assertSame('Low, High', (string) $this->apply(Format::list(), new \ArrayIterator([Priority::Low, Priority::High])));
+        self::assertSame('один, два', $this->applyText(Format::list(), $generator));
+        self::assertSame('Low, High', $this->applyText(Format::list(), new \ArrayIterator([Priority::Low, Priority::High])));
     }
 
     public function testNullItemsAreSkipped(): void
     {
-        self::assertSame('a, b', (string) $this->apply(Format::list(), ['a', null, 'b']));
-        self::assertSame('a, нет, b', (string) $this->apply(Format::list(Format::default('нет')), ['a', null, 'b']));
+        self::assertSame('a, b', $this->applyText(Format::list(), ['a', null, 'b']));
+        self::assertSame('a, нет, b', $this->applyText(Format::list(Format::default('нет')), ['a', null, 'b']));
     }
 
     public function testEmptyIterableGivesNull(): void

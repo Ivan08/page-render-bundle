@@ -38,7 +38,19 @@ final class FormActionAndFilterStateTest extends FormTestCase
     /**
      * @param array<string, mixed> $options
      *
-     * @return FormInterface<mixed>
+     * @return FormInterface<covariant mixed>
+     */
+    private function namelessFilter(array $options): FormInterface
+    {
+        return $this->formFactory()->createNamedBuilder('', FormType::class, null, $options + ['csrf_protection' => false])
+            ->add('q', SearchType::class, ['required' => false])
+            ->getForm();
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return FormInterface<covariant mixed>
      */
     private function postForm(array $options = []): FormInterface
     {
@@ -150,7 +162,7 @@ final class FormActionAndFilterStateTest extends FormTestCase
     }
 
     /**
-     * @return FormInterface<mixed>
+     * @return FormInterface<covariant mixed>
      */
     private function rangeFilter(): FormInterface
     {
@@ -230,14 +242,10 @@ final class FormActionAndFilterStateTest extends FormTestCase
     public function testOtherFiltersAreNotChecked(): void
     {
         $this->boot([], '/items');
-        $nameless = fn (array $options): FormInterface => $this->formFactory()->createNamedBuilder('', FormType::class, null, $options + ['csrf_protection' => false])
-            ->add('q', SearchType::class, ['required' => false])
-            ->getForm();
-
         // POST: the query string is not submitted into the form. Named: only its own parameter is. FormView: documented.
-        self::assertTrue(FormBlock::filter($nameless(['method' => 'POST']))->isFilter);
+        self::assertTrue(FormBlock::filter($this->namelessFilter(['method' => 'POST']))->isFilter);
         self::assertTrue(FormBlock::filter($this->createForm(FilterType::class, null, ['allow_extra_fields' => false], 'filter'))->isFilter);
-        self::assertTrue(FormBlock::filter($nameless(['method' => 'GET'])->createView())->isFilter);
+        self::assertTrue(FormBlock::filter($this->namelessFilter(['method' => 'GET'])->createView())->isFilter);
     }
 
     public function testNestedFieldConfigurationWithoutRowsExplainsRows(): void

@@ -23,7 +23,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 final class FormBlockTest extends TestCase
 {
     /**
-     * @return FormInterface<mixed>
+     * @return FormInterface<covariant mixed>
      */
     private function form(): FormInterface
     {

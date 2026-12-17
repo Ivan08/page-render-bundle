@@ -102,6 +102,19 @@ abstract class KernelTestCase extends TestCase
     }
 
     /**
+     * The "page_render_config" Twig global.
+     *
+     * @return array<mixed>
+     */
+    protected function pageRenderConfig(): array
+    {
+        $config = $this->twig()->getGlobals()['page_render_config'] ?? null;
+        self::assertIsArray($config);
+
+        return $config;
+    }
+
+    /**
      * Pushes a request (with a session) on the request stack and updates the router context,
      * so URL generation, CSRF tokens and Request-based helpers work outside of HttpKernel::handle().
      *

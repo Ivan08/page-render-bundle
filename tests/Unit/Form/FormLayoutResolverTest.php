@@ -53,7 +53,7 @@ final class FormLayoutResolverTest extends TestCase
     }
 
     /**
-     * @return FormInterface<mixed>
+     * @return FormInterface<covariant mixed>
      */
     private function form(): FormInterface
     {
@@ -317,7 +317,7 @@ final class FormLayoutResolverTest extends TestCase
     }
 
     /**
-     * @param FormInterface<mixed> $form
+     * @param FormInterface<covariant mixed> $form
      */
     private function tabbedBlock(FormInterface $form): TabbedFormBlock
     {

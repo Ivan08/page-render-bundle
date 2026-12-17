@@ -144,7 +144,7 @@ final class LinkFormatterTest extends FormatterTestCase
     public function testUrlClosureReceivesValueAndRow(): void
     {
         $row = new Item(9, 'name');
-        $formatter = Format::url(static fn (mixed $value, Item $item): string => '/custom/'.$item->id.'/'.$value);
+        $formatter = Format::url(static fn (mixed $value, mixed $item): string => '/custom/'.Item::of($item)->id.'/'.(\is_string($value) ? $value : ''));
 
         $this->assertLink($this->render('abc', $formatter, $row, true), '/custom/9/abc', 'abc');
     }

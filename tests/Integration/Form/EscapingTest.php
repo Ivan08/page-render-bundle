@@ -43,7 +43,7 @@ final class EscapingTest extends FormTestCase
     }
 
     /**
-     * @return FormInterface<mixed>
+     * @return FormInterface<covariant mixed>
      */
     private function hostileForm(): FormInterface
     {

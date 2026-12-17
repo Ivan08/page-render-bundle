@@ -1,11 +1,35 @@
 {
-    "name": "page-render/page-render-bundle",
-    "description": "Symfony bundle: build admin pages from PHP objects (tables, details, forms, actions) and render them with one set of Twig templates.",
+    "name": "ivan08/page-render-bundle",
+    "description": "Symfony bundle that builds admin pages from PHP objects (tables, details, forms, tabs, actions) and renders them with ready-made themes: Rose UI, TailAdmin or plain Tailwind CSS.",
     "type": "symfony-bundle",
-    "license": "proprietary",
-    "keywords": ["symfony", "bundle", "twig", "admin", "page-builder", "tailwind"],
+    "license": "MIT",
+    "keywords": [
+        "symfony",
+        "symfony-bundle",
+        "twig",
+        "admin",
+        "admin-panel",
+        "crud",
+        "page-builder",
+        "tailwind",
+        "tailwindcss",
+        "rose-ui",
+        "tailadmin"
+    ],
+    "homepage": "https://github.com/Ivan08/page-render-bundle",
+    "authors": [
+        {
+            "name": "Perelomov Ivan",
+            "email": "support@cliai.tech",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/Ivan08/page-render-bundle/issues",
+        "source": "https://github.com/Ivan08/page-render-bundle"
+    },
     "require": {
-        "php": ">=8.4",
+        "php": "^8.4",
         "symfony/asset": "^7.4|^8.0",
         "symfony/config": "^7.4|^8.0",
         "symfony/dependency-injection": "^7.4|^8.0",
@@ -47,7 +71,9 @@
         "doctrine/orm": "PageRender\\Bridge\\Doctrine\\DoctrinePaginator"
     },
     "autoload": {
-        "psr-4": { "PageRender\\": "src/" }
+        "psr-4": {
+            "PageRender\\": "src/"
+        }
     },
     "autoload-dev": {
         "psr-4": {
@@ -55,9 +81,18 @@
             "App\\Admin\\": "examples/Admin/"
         }
     },
+    "scripts": {
+        "test": "phpunit",
+        "phpstan": "phpstan analyse --memory-limit=2G"
+    },
     "config": {
         "sort-packages": true,
         "allow-plugins": {}
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.x-dev"
+        }
     },
     "minimum-stability": "stable",
     "prefer-stable": true

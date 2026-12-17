@@ -18,10 +18,10 @@ use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
- * One form for creating and editing (v2 had two copies of it).
+ * One form for creating and editing.
  *
  * Password: required when creating; when editing an empty field keeps the current password, and a new one gets the same
- * length rules (v2 accepted any password, even one character long, when editing).
+ * length rules.
  *
  * @extends AbstractType<Admin>
  */

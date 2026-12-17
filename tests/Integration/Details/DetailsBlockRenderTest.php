@@ -38,7 +38,7 @@ final class DetailsBlockRenderTest extends DetailsTestCase
             ->field('Tags', 'tags')
             ->field('Published', 'published')
             ->field('Parent name', 'parent.name')
-            ->field('Upper', static fn (Item $i): string => strtoupper($i->name))
+            ->field('Upper', static fn (mixed $i): string => strtoupper(Item::of($i)->name))
             ->row('Explicit', 42);
 
         $crawler = $this->renderCrawler($block);
@@ -72,7 +72,7 @@ final class DetailsBlockRenderTest extends DetailsTestCase
                 ->title($vector)
                 ->description($vector)
                 ->field($vector, 'name')->help($vector)
-                ->field('Closure', static fn (Item $i): ?string => $i->email)
+                ->field('Closure', static fn (mixed $i): ?string => Item::of($i)->email)
                 ->row('Row', $vector)
                 ->row('Translatable', new TranslatableMessage($vector))
                 ->row('List', [$vector, $vector]);
@@ -104,9 +104,7 @@ final class DetailsBlockRenderTest extends DetailsTestCase
         $formatter = new class implements FormatterInterface {
             public function format(mixed $value, FormatContext $context): mixed
             {
-                \assert($context->row instanceof Item);
-
-                return \sprintf('%s#%d (%s)', $value, $context->row->id, $context->hasRow ? 'row' : 'no row');
+                return \sprintf('%s#%d (%s)', $context->text($value), Item::of($context->row)->id, $context->hasRow ? 'row' : 'no row');
             }
         };
         $crawler = $this->renderCrawler(DetailsBlock::create(new Item(5, 'Name'))
@@ -191,7 +189,7 @@ final class DetailsBlockRenderTest extends DetailsTestCase
             ->actions(
                 Action::edit('test_details_item_edit', ['id' => Row::path('id')]),
                 Action::delete('test_details_item_delete', ['id' => Row::path('id')]),
-                Action::link('Hidden', 'test_details_item_show', ['id' => Row::path('id')])->visibleIf(static fn (Item $i): bool => 99 === $i->id),
+                Action::link('Hidden', 'test_details_item_show', ['id' => Row::path('id')])->visibleIf(static fn (mixed $i): bool => 99 === Item::of($i)->id),
                 Action::link('Parent', 'test_details_item_show', ['id' => Row::path('parent.id')]),
                 Dropdown::create('More')->add(Action::show('test_details_item_show', ['id' => Row::path('id')])),
             );

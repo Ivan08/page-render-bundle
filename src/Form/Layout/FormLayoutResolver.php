@@ -381,7 +381,8 @@ final class FormLayoutResolver
         $path = [];
         foreach ($field->getPath() as $name) {
             if (!isset($view->children[$name])) {
-                $owner = [] === $path ? \sprintf('form "%s"', (string) ($root->vars['name'] ?? '')) : \sprintf('field "%s"', implode('.', $path));
+                $rootName = $root->vars['name'] ?? null;
+                $owner = [] === $path ? \sprintf('form "%s"', \is_string($rootName) ? $rootName : '') : \sprintf('field "%s"', implode('.', $path));
                 $available = array_map('strval', array_keys($view->children));
                 throw new InvalidArgumentException(\sprintf(
                     'Unknown form field "%s" in %s: %s has no child "%s". Available fields: %s. Check the name in the FormType (fields added conditionally may be missing).',
@@ -424,7 +425,8 @@ final class FormLayoutResolver
 
     private function assertWidgetFits(Field $field, FormView $view): void
     {
-        $prefixes = \is_array($view->vars['block_prefixes'] ?? null) ? $view->vars['block_prefixes'] : [];
+        $blockPrefixes = $view->vars['block_prefixes'] ?? null;
+        $prefixes = \is_array($blockPrefixes) ? array_filter($blockPrefixes, \is_string(...)) : [];
         $compound = true === ($view->vars['compound'] ?? false);
         $problem = match ($field->widget) {
             WidgetRegistry::SWITCH => \in_array('checkbox', $prefixes, true) ? null : 'needs a CheckboxType field',

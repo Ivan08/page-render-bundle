@@ -204,7 +204,7 @@ final class TableRenderingTest extends KernelTestCase
         $block = TableBlock::create([new Item(1, 'Active'), new Item(2, 'Hidden', active: false)])
             ->column('Name', 'name')
             ->rowActions(
-                Action::edit('app_item_edit', ['id' => Row::path('id')])->visibleIf(static fn (Item $item): bool => $item->active),
+                Action::edit('app_item_edit', ['id' => Row::path('id')])->visibleIf(static fn (mixed $item): bool => Item::of($item)->active),
                 Dropdown::create('More')->add(Action::show('app_item_show', ['id' => Row::path('id')])),
             );
 
@@ -258,7 +258,7 @@ final class TableRenderingTest extends KernelTestCase
     {
         $block = TableBlock::create([new Item(1, 'One'), new Item(2, 'Two', active: false)])
             ->column('Name', 'name')
-            ->rowLink(Action::show('app_item_show', ['id' => Row::path('id')])->visibleIf(static fn (Item $item): bool => $item->active));
+            ->rowLink(Action::show('app_item_show', ['id' => Row::path('id')])->visibleIf(static fn (mixed $item): bool => Item::of($item)->active));
 
         $rows = $this->crawler($this->render($block))->filter('tbody tr');
 

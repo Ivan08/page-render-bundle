@@ -11,6 +11,7 @@ use PageRender\Theme\Theme;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Twig\Node\Expression\ArrayExpression;
 use Twig\Node\MacroNode;
+use Twig\Node\Node;
 use Twig\Source;
 
 /**
@@ -271,6 +272,14 @@ final class TailwindThemeMacrosTest extends ThemeMacrosTestCase
         return null;
     }
 
+    private static function nodeName(Node $node): string
+    {
+        $name = $node->getAttribute('name');
+        self::assertIsString($name);
+
+        return $name;
+    }
+
     /**
      * Calls of every macro of the base file with every combination of its argument values.
      *
@@ -304,11 +313,14 @@ final class TailwindThemeMacrosTest extends ThemeMacrosTestCase
             self::assertInstanceOf(ArrayExpression::class, $definition);
             $combinations = [[]];
             foreach ($definition->getKeyValuePairs() as $pair) {
-                $name = (string) $pair['key']->getAttribute('name');
+                self::assertIsArray($pair);
+                $key = $pair['key'] ?? null;
+                self::assertInstanceOf(Node::class, $key);
+                $name = self::nodeName($key);
                 if (str_starts_with($name, self::RESERVED_NAME_PREFIX)) {
                     $name = substr($name, \strlen(self::RESERVED_NAME_PREFIX));
                 }
-                self::assertArrayHasKey($name, $values, \sprintf('Add the values of the argument "%s" of the macro "%s" to %s.', $name, (string) $macro->getAttribute('name'), __METHOD__));
+                self::assertArrayHasKey($name, $values, \sprintf('Add the values of the argument "%s" of the macro "%s" to %s.', $name, self::nodeName($macro), __METHOD__));
                 $next = [];
                 foreach ($combinations as $combination) {
                     foreach ($values[$name] as $value) {
@@ -318,7 +330,7 @@ final class TailwindThemeMacrosTest extends ThemeMacrosTestCase
                 $combinations = $next;
             }
             foreach ($combinations as $arguments) {
-                $calls[] = (string) $macro->getAttribute('name').'('.implode(', ', $arguments).')';
+                $calls[] = self::nodeName($macro).'('.implode(', ', $arguments).')';
             }
         }
         self::assertGreaterThan(100, \count($calls));

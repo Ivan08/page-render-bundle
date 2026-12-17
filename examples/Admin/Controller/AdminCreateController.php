@@ -28,7 +28,8 @@ final class AdminCreateController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $admin->setPassword($passwordHasher->hashPassword($admin, (string) $form->get('password')->getData()));
+            $password = $form->get('password')->getData();
+            $admin->setPassword($passwordHasher->hashPassword($admin, \is_string($password) ? $password : ''));
             $entityManager->persist($admin);
             $entityManager->flush();
             $this->addFlash('success', 'Администратор создан.');

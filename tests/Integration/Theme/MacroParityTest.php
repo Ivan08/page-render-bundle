@@ -9,6 +9,7 @@ use PageRender\Theme\Theme;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Twig\Node\Expression\ArrayExpression;
 use Twig\Node\MacroNode;
+use Twig\Node\Node;
 use Twig\Source;
 
 /**
@@ -85,24 +86,33 @@ final class MacroParityTest extends KernelTestCase
             self::assertInstanceOf(ArrayExpression::class, $definition);
             $arguments = [];
             foreach ($definition->getKeyValuePairs() as $pair) {
-                $arguments[] = self::argumentName($pair['key']->getAttribute('name'));
+                self::assertIsArray($pair);
+                $key = $pair['key'] ?? null;
+                self::assertInstanceOf(Node::class, $key);
+                $arguments[] = self::argumentName(self::nodeName($key));
             }
             // Twig before 3.29 has no variadic macro arguments and no such attribute.
             $variadic = $macro->hasAttribute('variadic_name') ? $macro->getAttribute('variadic_name') : null;
             if (\is_string($variadic)) {
                 $arguments[] = '...'.$variadic;
             }
-            $signatures[(string) $macro->getAttribute('name')] = $arguments;
+            $signatures[self::nodeName($macro)] = $arguments;
         }
         ksort($signatures);
 
         return $signatures;
     }
 
-    private static function argumentName(mixed $name): string
+    private static function nodeName(Node $node): string
     {
-        $name = (string) $name;
+        $name = $node->getAttribute('name');
+        self::assertIsString($name);
 
+        return $name;
+    }
+
+    private static function argumentName(string $name): string
+    {
         return str_starts_with($name, self::RESERVED_NAME_PREFIX) ? substr($name, \strlen(self::RESERVED_NAME_PREFIX)) : $name;
     }
 }

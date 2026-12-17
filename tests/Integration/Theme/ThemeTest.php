@@ -24,7 +24,7 @@ final class ThemeTest extends KernelTestCase
         $this->bootKernel();
 
         self::assertSame('rose', $this->container()->getParameter('page_render.theme.name'));
-        $theme = $this->twig()->getGlobals()['page_render_config']['theme'];
+        $theme = $this->pageRenderConfig()['theme'];
         self::assertIsArray($theme);
         self::assertSame([
             'name' => 'rose',
@@ -41,7 +41,7 @@ final class ThemeTest extends KernelTestCase
     {
         $this->bootKernel(['theme' => 'tailadmin']);
 
-        $theme = $this->twig()->getGlobals()['page_render_config']['theme'];
+        $theme = $this->pageRenderConfig()['theme'];
         self::assertIsArray($theme);
         self::assertSame('tailadmin', $theme['name']);
         self::assertNull($theme['style'], 'styles are a Rose UI feature');
@@ -160,7 +160,13 @@ final class ThemeTest extends KernelTestCase
 
         new ThemeTemplatesPass()->process($container);
 
-        $paths = array_map(static fn (array $call): array => [$call[1][0], $call[1][1]], $loader->getMethodCalls());
+        $paths = [];
+        foreach ($loader->getMethodCalls() as $call) {
+            self::assertIsArray($call);
+            $arguments = $call[1] ?? null;
+            self::assertIsArray($arguments);
+            $paths[] = [$arguments[0] ?? null, $arguments[1] ?? null];
+        }
         self::assertSame([
             ['/app/templates/bundles/PageRenderBundle', 'PageRender'],
             [Theme::TailAdmin->templatesDir(), 'PageRender'],

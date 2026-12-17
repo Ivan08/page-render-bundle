@@ -48,11 +48,22 @@ final class RequirementsPassTest extends TestCase
         self::assertSame([], glob($dir.'/*.{yaml,yml,xlf,xliff}', \GLOB_BRACE) ?: [], 'catalogues must load with symfony/translation alone');
         self::assertFileExists($dir.'/PageRenderBundle.ru.php');
         self::assertFileExists($dir.'/PageRenderBundle.en.php');
-        self::assertSame(array_keys(self::flatten(require $dir.'/PageRenderBundle.ru.php')), array_keys(self::flatten(require $dir.'/PageRenderBundle.en.php')), 'ru and en have the same keys');
+        self::assertSame(array_keys(self::flatten(self::catalogue($dir.'/PageRenderBundle.ru.php'))), array_keys(self::flatten(self::catalogue($dir.'/PageRenderBundle.en.php'))), 'ru and en have the same keys');
     }
 
     /**
-     * @param array<string, mixed> $messages
+     * @return array<mixed>
+     */
+    private static function catalogue(string $file): array
+    {
+        $messages = require $file;
+        self::assertIsArray($messages);
+
+        return $messages;
+    }
+
+    /**
+     * @param array<mixed> $messages
      *
      * @return array<string, mixed>
      */
@@ -61,7 +72,6 @@ final class RequirementsPassTest extends TestCase
         $flat = [];
         foreach ($messages as $key => $value) {
             if (\is_array($value)) {
-                /** @var array<string, mixed> $value */
                 $flat += self::flatten($value, $prefix.$key.'.');
             } else {
                 $flat[$prefix.$key] = $value;

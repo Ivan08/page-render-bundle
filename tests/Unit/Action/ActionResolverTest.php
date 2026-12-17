@@ -92,7 +92,7 @@ final class ActionResolverTest extends TestCase
 
     public function testTokenIdClosureMaySkipARow(): void
     {
-        $action = Action::delete('item_delete', ['id' => Row::path('id')])->csrfTokenId(static fn (Item $i): ?string => $i->active ? 'delete'.$i->id : null);
+        $action = Action::delete('item_delete', ['id' => Row::path('id')])->csrfTokenId(static fn (mixed $i): ?string => Item::of($i)->active ? 'delete'.Item::of($i)->id : null);
         $active = $this->resolver()->resolve($action, new Item(3, 'x', active: true), true);
         $inactive = $this->resolver()->resolve($action, new Item(4, 'x', active: false), true);
         self::assertInstanceOf(ResolvedAction::class, $active);
@@ -123,7 +123,7 @@ final class ActionResolverTest extends TestCase
     public function testCustomAndDisabledTokenIds(): void
     {
         $resolver = $this->resolver();
-        $custom = $resolver->resolve(Action::delete('item_delete', ['id' => 1])->csrfTokenId(static fn (Item $i): string => 'delete'.$i->id), new Item(9, 'x'), true);
+        $custom = $resolver->resolve(Action::delete('item_delete', ['id' => 1])->csrfTokenId(static fn (mixed $i): string => 'delete'.Item::of($i)->id), new Item(9, 'x'), true);
         $none = $resolver->resolve(Action::post('Go', 'item_delete', ['id' => 1])->csrfTokenId(false));
 
         self::assertInstanceOf(ResolvedAction::class, $custom);
@@ -142,7 +142,7 @@ final class ActionResolverTest extends TestCase
 
     public function testVisibleIf(): void
     {
-        $action = Action::edit('item_edit', ['id' => Row::path('id')])->visibleIf(static fn (Item $i): bool => $i->active);
+        $action = Action::edit('item_edit', ['id' => Row::path('id')])->visibleIf(static fn (mixed $i): bool => Item::of($i)->active);
         self::assertNotNull($this->resolver()->resolve($action, new Item(1, 'x', active: true), true));
         self::assertNull($this->resolver()->resolve($action, new Item(1, 'x', active: false), true));
     }

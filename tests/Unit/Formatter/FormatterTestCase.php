@@ -119,6 +119,17 @@ abstract class FormatterTestCase extends TestCase
     }
 
     /**
+     * Like apply(), for a formatter that gives text or markup: the result as a string.
+     */
+    protected function applyText(FormatterInterface $formatter, mixed $value, mixed $row = null, bool $hasRow = false): string
+    {
+        $result = $this->apply($formatter, $value, $row, $hasRow);
+        self::assertTrue(\is_string($result) || $result instanceof \Stringable, 'The formatter result is neither a string nor markup.');
+
+        return (string) $result;
+    }
+
+    /**
      * Full pipeline: formatters + ValueRenderer escaping, as the blocks do.
      *
      * @param FormatterInterface|list<FormatterInterface> $formatters

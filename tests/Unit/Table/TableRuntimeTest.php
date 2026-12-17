@@ -75,7 +75,7 @@ final class TableRuntimeTest extends TestCase
 
     public function testCellWithClosurePath(): void
     {
-        $column = Column::create('Label', static fn (Item $item): string => $item->name.' #'.$item->id);
+        $column = Column::create('Label', static fn (mixed $item): string => Item::of($item)->name.' #'.Item::of($item)->id);
 
         self::assertSame('A &amp; B #3', (string) self::runtime()->cell(self::twig(), $column, new Item(3, 'A & B')));
     }
@@ -85,13 +85,13 @@ final class TableRuntimeTest extends TestCase
         $upper = new class implements FormatterInterface {
             public function format(mixed $value, FormatContext $context): mixed
             {
-                return strtoupper((string) $value);
+                return strtoupper($context->text($value));
             }
         };
         $bold = new class implements FormatterInterface {
             public function format(mixed $value, FormatContext $context): mixed
             {
-                return Html::tag('b', [], (string) $value);
+                return Html::tag('b', [], $context->text($value));
             }
         };
 
@@ -144,7 +144,7 @@ final class TableRuntimeTest extends TestCase
 
     public function testRowLink(): void
     {
-        $block = TableBlock::create([])->rowLink(Action::show(url: static fn (Item $item): string => '/items/'.$item->id));
+        $block = TableBlock::create([])->rowLink(Action::show(url: static fn (mixed $item): string => '/items/'.Item::of($item)->id));
 
         $link = self::runtime()->rowLink($block, new Item(5, 'x'));
 
@@ -160,13 +160,13 @@ final class TableRuntimeTest extends TestCase
         self::assertNull($runtime->rowLink(TableBlock::create([]), new Item(1, 'x')));
 
         $block = TableBlock::create([])->rowLink(
-            Action::show(url: static fn (Item $item): string => '/items/'.$item->id)->visibleIf(static fn (Item $item): bool => $item->active),
+            Action::show(url: static fn (mixed $item): string => '/items/'.Item::of($item)->id)->visibleIf(static fn (mixed $item): bool => Item::of($item)->active),
         );
         self::assertNull($runtime->rowLink($block, new Item(1, 'x', active: false)));
         self::assertNotNull($runtime->rowLink($block, new Item(1, 'x', active: true)));
 
         // An unsafe data-driven URL hides the link.
-        $unsafe = TableBlock::create([])->rowLink(Action::show(url: static fn (Item $item): string => 'javascript:alert(1)'));
+        $unsafe = TableBlock::create([])->rowLink(Action::show(url: static fn (): string => 'javascript:alert(1)'));
         self::assertNull($runtime->rowLink($unsafe, new Item(1, 'x')));
     }
 

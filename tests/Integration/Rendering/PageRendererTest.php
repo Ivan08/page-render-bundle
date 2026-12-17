@@ -480,7 +480,7 @@ final class PageRendererTest extends KernelTestCase
     }
 
     /**
-     * @return FormInterface<mixed>
+     * @return FormInterface<covariant mixed>
      */
     private function form(): FormInterface
     {

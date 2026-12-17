@@ -29,7 +29,8 @@ require $root.'/vendor/autoload.php';
 $out = null;
 $theme = Theme::Rose;
 $style = 'petal';
-foreach (array_slice($_SERVER['argv'] ?? [], 1) as $arg) {
+$argv = $_SERVER['argv'] ?? [];
+foreach (array_filter(is_array($argv) ? array_slice($argv, 1) : [], is_string(...)) as $arg) {
     if (str_starts_with($arg, '--theme=')) {
         $theme = Theme::tryFrom(substr($arg, 8)) ?? throw new InvalidArgumentException('Unknown theme '.$arg.', expected one of: '.implode(', ', Theme::names()));
     } elseif (str_starts_with($arg, '--style=')) {

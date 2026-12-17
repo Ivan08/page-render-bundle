@@ -38,11 +38,11 @@ abstract class FormTestCase extends KernelTestCase
     }
 
     /**
-     * @param class-string<FormTypeInterface<mixed>> $type
-     * @param array<string, mixed>|null              $data
-     * @param array<string, mixed>                   $options
+     * @param class-string<FormTypeInterface<array<string, mixed>>> $type
+     * @param array<string, mixed>|null                             $data
+     * @param array<string, mixed>                                  $options
      *
-     * @return FormInterface<mixed>
+     * @return FormInterface<covariant array<string, mixed>|null>
      */
     protected function createForm(string $type, ?array $data = null, array $options = [], ?string $name = null): FormInterface
     {

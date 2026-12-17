@@ -48,9 +48,12 @@ final class ThemeTemplatesPass implements CompilerPassInterface
             $calls = [];
             $inserted = false;
             foreach ($loader->getMethodCalls() as $call) {
-                [$method, $arguments] = $call;
-                if (!$inserted && 'addPath' === $method && self::NAMESPACE === ($arguments[1] ?? null)
-                    && \is_string($arguments[0] ?? null) && self::samePath($bag->unescapeValue($arguments[0]), $base)) {
+                $method = \is_array($call) ? ($call[0] ?? null) : null;
+                $arguments = \is_array($call) ? ($call[1] ?? null) : null;
+                $path = \is_array($arguments) ? ($arguments[0] ?? null) : null;
+                $namespace = \is_array($arguments) ? ($arguments[1] ?? null) : null;
+                $unescaped = \is_string($path) ? $bag->unescapeValue($path) : null;
+                if (!$inserted && 'addPath' === $method && self::NAMESPACE === $namespace && \is_string($unescaped) && self::samePath($unescaped, $base)) {
                     $calls[] = ['addPath', [$overlay, self::NAMESPACE, false]];
                     $inserted = true;
                 }

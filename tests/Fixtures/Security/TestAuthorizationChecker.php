@@ -24,7 +24,7 @@ final readonly class TestAuthorizationChecker implements AuthorizationCheckerInt
         if (!\is_string($attribute)) {
             return false;
         }
-        if (\is_object($subject) && property_exists($subject, 'id') && \in_array($attribute.':'.$subject->id, $this->granted, true)) {
+        if (\is_object($subject) && property_exists($subject, 'id') && (\is_int($subject->id) || \is_string($subject->id)) && \in_array($attribute.':'.$subject->id, $this->granted, true)) {
             return true;
         }
 

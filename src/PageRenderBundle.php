@@ -122,7 +122,19 @@ final class PageRenderBundle extends AbstractBundle
     }
 
     /**
-     * @param array<string, mixed> $config
+     * @param array{
+     *     theme: array{name: string, stylesheet: bool, color_scheme: string, style: string, fonts: bool},
+     *     layout: string,
+     *     template: string,
+     *     form_theme: string,
+     *     breadcrumbs: array{root?: array{label: string, route: string|null, route_params: array<string, mixed>, url: string|null, translation_domain: string|null}},
+     *     date_format: string,
+     *     empty_value: string,
+     *     pagination: array{window: int},
+     *     csrf_token_id: string,
+     *     script: bool,
+     *     form: array{widgets: array<string, array{template: string, stylesheets: list<string>, scripts: list<string>}>},
+     * } $config
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {

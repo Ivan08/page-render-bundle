@@ -107,7 +107,7 @@ final class ChainingTest extends FormatterTestCase
     public function testCallbackExtractionThenEmail(): void
     {
         $row = new Item(1, 'x', 'ivan@example.com');
-        $html = $this->renderer()->renderPath($row, static fn (Item $item): Item => $item, [Format::callback(static fn (Item $item): ?string => $item->email), Format::email()], $this->twig());
+        $html = $this->renderer()->renderPath($row, static fn (mixed $item): Item => Item::of($item), [Format::callback(static fn (mixed $item): ?string => Item::of($item)->email), Format::email()], $this->twig());
         $link = $this->crawler((string) $html)->filter('a');
 
         // The original value is an object: the URL comes from the incoming value.

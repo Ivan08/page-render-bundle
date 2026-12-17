@@ -1,0 +1,56 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    php:
+        name: PHP ${{ matrix.php }} (${{ matrix.dependencies }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - php: '8.4'
+                      dependencies: lowest
+                    - php: '8.4'
+                      dependencies: highest
+                    - php: '8.5'
+                      dependencies: highest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: ${{ matrix.php }}
+                  extensions: pdo_sqlite
+                  coverage: none
+            - uses: ramsey/composer-install@v3
+              with:
+                  dependency-versions: ${{ matrix.dependencies }}
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - run: composer validate --strict
+            - run: vendor/bin/phpunit
+            - run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
+              if: matrix.dependencies == 'highest'
+
+    assets:
+        name: JS and prebuilt CSS
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - run: npm test
+            - run: npm run check:css

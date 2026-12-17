@@ -36,7 +36,7 @@ final class AdminShowController extends AbstractController
                     ->field('ID', 'id')
                     ->field('Email', 'email', Format::email())
                     ->field('Имя', 'name')
-                    ->field('Статус', 'status', Format::badge(static fn (AdminStatus $status): Variant => $status->variant()))
+                    ->field('Статус', 'status', Format::badge(static fn (mixed $status): ?Variant => $status instanceof AdminStatus ? $status->variant() : null))
                     ->field('Дата создания', 'createdAt', $dateTime)
                     ->field('Дата обновления', 'updatedAt', $dateTime)
                     ->field('Последний вход', 'lastLoginAt', $dateTime),

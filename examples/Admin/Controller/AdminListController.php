@@ -49,7 +49,7 @@ final class AdminListController extends AbstractController
                     ->showTotal()
                     ->column('Email', 'email')->sortable()
                     ->column('Имя', 'name')->sortable()
-                    ->column('Статус', 'status', Format::badge(static fn (AdminStatus $status): Variant => $status->variant()))
+                    ->column('Статус', 'status', Format::badge(static fn (mixed $status): ?Variant => $status instanceof AdminStatus ? $status->variant() : null))
                     ->column('Создан', 'createdAt', Format::date('d.m.Y'))->sortable()
                     ->rowLink(Action::show('app_admin_show', ['id' => Row::path('id')]))
                     ->rowActions(

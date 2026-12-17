@@ -47,7 +47,7 @@ final class FormBlock extends AbstractFormBlock
     /**
      * A form in a card: every field of the form in FormType order, unless rows() or field() say otherwise.
      *
-     * @param FormInterface<mixed>|FormView $form the root form (preferred: the view is created once) or its root view
+     * @param FormInterface<covariant mixed>|FormView $form the root form (preferred: the view is created once) or its root view
      */
     public static function create(FormInterface|FormView $form): self
     {
@@ -67,7 +67,7 @@ final class FormBlock extends AbstractFormBlock
      * Such a FormInterface is rejected here; a FormView does not carry the option and cannot be checked, so make sure
      * its FormType sets 'allow_extra_fields' => true (or give the form a name: createNamed('filter', ...)).
      *
-     * @param FormInterface<mixed>|FormView $form          the root form or its root view
+     * @param FormInterface<covariant mixed>|FormView $form          the root form or its root view
      * @param string|list<string>           $pageParameter pagination query parameter(s) to drop when the filter changes
      *
      * @throws InvalidArgumentException for a nameless GET FormInterface without the option "allow_extra_fields"

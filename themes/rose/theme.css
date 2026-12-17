@@ -5,7 +5,7 @@
  * and set "page_render.theme.stylesheet: false":
  *
  *     @import "tailwindcss";
- *     @import "../../vendor/page-render/page-render-bundle/themes/rose/theme.css";
+ *     @import "../../vendor/ivan08/page-render-bundle/themes/rose/theme.css";
  *
  * Rebrand with the Rose UI knobs in your own CSS, after the import and outside any layer:
  *

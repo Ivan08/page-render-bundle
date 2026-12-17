@@ -52,7 +52,8 @@ final class ExampleKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        $namespace = $_SERVER['PAGE_RENDER_TEST_CACHE'] ?? getenv('PAGE_RENDER_TEST_CACHE') ?: 'main';
+        $configured = $_SERVER['PAGE_RENDER_TEST_CACHE'] ?? getenv('PAGE_RENDER_TEST_CACHE');
+        $namespace = (\is_string($configured) ? $configured : '') ?: 'main';
 
         return \dirname(__DIR__, 2).'/var/cache/'.$namespace.'/'.$this->environment.'/examples'.([] === $this->pageRenderConfig ? '' : '-'.md5(serialize($this->pageRenderConfig)));
     }

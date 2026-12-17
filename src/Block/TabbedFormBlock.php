@@ -50,7 +50,7 @@ final class TabbedFormBlock extends AbstractFormBlock
      * A form split into tabs: header rows above the tabs, Tab / LinkTab / TemplateTab, fields that are not placed
      * after the tabs, the footer below.
      *
-     * @param FormInterface<mixed>|FormView $form the root form (preferred: the view is created once) or its root view
+     * @param FormInterface<covariant mixed>|FormView $form the root form (preferred: the view is created once) or its root view
      */
     public static function create(FormInterface|FormView $form): self
     {

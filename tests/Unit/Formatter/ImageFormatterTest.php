@@ -76,8 +76,8 @@ final class ImageFormatterTest extends FormatterTestCase
     {
         $row = new Item(5, 'Иван');
         $formatter = Format::image(
-            static fn (string $file, Item $item): string => '/avatars/'.$item->id.'/'.$file,
-            alt: static fn (string $file, Item $item): string => 'Аватар '.$item->name,
+            static fn (mixed $file, mixed $item): string => '/avatars/'.Item::of($item)->id.'/'.(\is_string($file) ? $file : ''),
+            alt: static fn (mixed $file, mixed $item): string => 'Аватар '.Item::of($item)->name,
         );
 
         $img = $this->assertImage($this->render('a.png', $formatter, $row, true), '/avatars/5/a.png');
@@ -174,7 +174,7 @@ final class ImageFormatterTest extends FormatterTestCase
     public function testXss(string $vector): void
     {
         $row = new Item(1, $vector);
-        foreach ([Format::image(), Format::image('/img/{value}', alt: $vector), Format::image('/x.png', alt: static fn (mixed $v, Item $i): string => $i->name)->cssClass($vector)] as $formatter) {
+        foreach ([Format::image(), Format::image('/img/{value}', alt: $vector), Format::image('/x.png', alt: static fn (mixed $v, mixed $i): string => Item::of($i)->name)->cssClass($vector)] as $formatter) {
             $html = $this->render($vector, $formatter, $row, true);
             $this->assertNoInjection($html);
             foreach ($this->crawler($html)->filter('img') as $img) {

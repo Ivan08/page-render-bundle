@@ -4,5 +4,4 @@
 /.phpunit.cache/
 /node_modules/
 /tmp/
-/docs/.review-data.json
 .phpunit.result.cache

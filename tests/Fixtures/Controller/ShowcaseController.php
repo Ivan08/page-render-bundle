@@ -76,7 +76,7 @@ final class ShowcaseController
                     ->rowActions(
                         Action::edit('app_item_edit', ['id' => Row::path('id')])->iconOnly(),
                         Action::delete('app_item_delete', ['id' => Row::path('id')])->iconOnly(),
-                        Dropdown::more(Action::link('Открыть', url: static fn (Item $i): string => 'https://example.com/items/'.$i->id)),
+                        Dropdown::more(Action::link('Открыть', url: static fn (mixed $i): string => 'https://example.com/items/'.Item::of($i)->id)),
                     )
                     ->pagination($pagination)
                     ->sort($sort)

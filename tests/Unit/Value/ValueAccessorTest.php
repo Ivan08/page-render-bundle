@@ -73,7 +73,7 @@ final class ValueAccessorTest extends TestCase
 
     public function testClosurePath(): void
     {
-        self::assertSame('X!', $this->accessor->get(new Item(1, 'X'), static fn (Item $i): string => $i->name.'!'));
+        self::assertSame('X!', $this->accessor->get(new Item(1, 'X'), static fn (mixed $i): string => Item::of($i)->name.'!'));
     }
 
     public function testEmptyPathsAreRejected(): void

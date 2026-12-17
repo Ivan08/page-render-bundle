@@ -18,7 +18,7 @@ final class BundleBootTest extends KernelTestCase
         $this->bootKernel();
         self::assertInstanceOf(ValueRenderer::class, $this->service(ValueRenderer::class));
         self::assertInstanceOf(ActionResolver::class, $this->service(ActionResolver::class));
-        self::assertSame('page_render_action', $this->twig()->getGlobals()['page_render_config']['csrf_token_id'] ?? 'page_render_action');
+        self::assertSame('page_render_action', $this->pageRenderConfig()['csrf_token_id'] ?? 'page_render_action');
     }
 
     public function testRowDeleteActionRendersStandaloneFormWithToken(): void

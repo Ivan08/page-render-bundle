@@ -28,7 +28,7 @@ final class CallbackFormatterTest extends FormatterTestCase
 
     public function testIsCalledForNull(): void
     {
-        self::assertSame('пусто', $this->render(null, Format::callback(static fn (mixed $v): string => $v ?? 'пусто')));
+        self::assertSame('пусто', $this->render(null, Format::callback(static fn (mixed $v): string => \is_string($v) ? $v : 'пусто')));
     }
 
     public function testTextResultIsEscaped(): void
@@ -38,7 +38,7 @@ final class CallbackFormatterTest extends FormatterTestCase
 
     public function testMarkupResultIsTrusted(): void
     {
-        $html = $this->render('<i>', Format::callback(static fn (string $v): \Twig\Markup => Html::tag('strong', [], $v)));
+        $html = $this->render('<i>', Format::callback(static fn (mixed $v, FormatContext $ctx): \Twig\Markup => Html::tag('strong', [], $ctx->text($v))));
 
         self::assertSame('<strong>&lt;i&gt;</strong>', $html);
     }

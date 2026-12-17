@@ -1,10 +1,22 @@
 {#
-    Design tokens of the bundle (Tailwind CSS v4 + TailAdmin v2 theme tokens: brand-*, success-*, error-*, warning-*,
-    blue-light-*, gray-*, shadow-theme-xs, text-theme-xs/sm). Every class string used by the bundle lives in templates,
-    so Tailwind only has to scan this bundle's "templates/" directory (@source).
+    Theme macros of the bundle: every visual class string of the base templates comes from here.
 
     Usage: {% import '@PageRender/components/_theme.html.twig' as theme %} ... class="{{ theme.button('primary') }}"
-    Override this file in templates/bundles/PageRenderBundle/components/_theme.html.twig to restyle everything.
+
+    Every theme provides this file with the SAME macro names and arguments (only the default values may differ;
+    tests/Integration/Theme/MacroParityTest.php): templates/components/_theme.html.twig (base, plain Tailwind),
+    themes/<theme>/templates/components/_theme.html.twig (overlay of a built-in theme), or the application override
+    templates/bundles/PageRenderBundle/components/_theme.html.twig. The base templates hold the structure, the logic,
+    the JS hooks (data-pr-*) and ARIA; a theme changes the look here and, where the markup itself differs, through
+    the Twig blocks of the base templates (see the template comments).
+
+    A macro returns a class string (an empty string: no class) unless its comment says it returns markup
+    (page_breadcrumbs_separator, table_sort_indicator, form_required). Arguments: variant = a PageRender\Action\Variant
+    value; context = where the element is drawn ('form' | 'filter' for form controls, see icon_class() for icons).
+    Class names are written out in full (Tailwind scans this file), never built from pieces.
+
+    Theme "tailadmin": Tailwind CSS v4 + the TailAdmin v2 tokens of themes/tailadmin/tokens.css (brand-*, success-*,
+    error-*, warning-*, blue-light-*, gray-*, shadow-theme-*, text-theme-*).
 
     Accessibility conventions of every macro below:
     - keyboard focus is an opaque outline (focus_ring(): brand-500, brand-400 in dark mode, >= 3:1 against the page);
@@ -20,6 +32,33 @@
     {{- inset
         ? 'focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400'
         : 'focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400' -}}
+{%- endmacro -%}
+
+{#-
+    Classes of an icon by the place it is drawn in: icons.icon(name, theme.icon_class(context)).
+    Contexts: default (no context given), button (next to the label of a button or dropdown toggle), button_icon (the
+    only content of an icon button or row action), menu_item, alert (leading icon of alerts and flashes), dismiss
+    (close button of alerts and flashes), tab (tabs and vertical tabs), pagination (previous / next), filter (title of
+    the filter card), filter_caret (open / closed indicator of the filter card), external_link (after a link text),
+    collection_remove (remove button of a collection item). Unknown contexts get the default.
+    A theme whose components size their direct svg children (Rose UI) returns '' for those contexts.
+-#}
+{%- macro icon_class(context = 'default') -%}
+    {%- set contexts = {
+        default: 'size-5',
+        button: 'size-4',
+        button_icon: 'size-5',
+        menu_item: 'size-4',
+        alert: 'mt-0.5 size-5 shrink-0',
+        dismiss: 'size-4',
+        tab: 'size-4 shrink-0',
+        pagination: 'size-4',
+        filter: 'size-4 shrink-0 text-gray-500 dark:text-gray-400',
+        filter_caret: 'size-4 shrink-0 text-gray-500 transition group-open:rotate-180 dark:text-gray-400',
+        external_link: 'ml-0.5 inline-block size-3.5 align-[-0.125em]',
+        collection_remove: 'size-4',
+    } -%}
+    {{- contexts[context] ?? contexts.default -}}
 {%- endmacro -%}
 
 {%- macro button(variant = 'secondary', size = 'md', icon_only = false) -%}
@@ -51,13 +90,29 @@
     {{- base ~ ' ' ~ (variants[variant] ?? 'hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/[0.05] dark:hover:text-white/90') -}}
 {%- endmacro -%}
 
+{#- Wrapper [data-pr-dropdown] of a dropdown: the toggle button and the menu -#}
+{%- macro dropdown() -%}
+    {{- 'relative inline-block' -}}
+{%- endmacro -%}
+
 {#- Item inside a dropdown menu -#}
 {%- macro menu_item(variant = 'secondary') -%}
     {{- 'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-theme-sm font-medium transition focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 focus-visible:bg-gray-100 dark:focus-visible:bg-white/5 ' ~ (variant == 'danger' ? 'text-error-700 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/15' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300') -}}
 {%- endmacro -%}
 
+{#- Dropdown menu [data-pr-dropdown-menu] (toggled with "hidden"; page-render.js positions it while it is open) -#}
 {%- macro menu() -%}
     {{- 'absolute right-0 z-50 mt-2 min-w-48 rounded-2xl border border-gray-200 bg-white p-2 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark' -}}
+{%- endmacro -%}
+
+{#- Small <form> around the submit button of a POST action; menu: inside a dropdown menu -#}
+{%- macro action_form(menu = false) -%}
+    {{- menu ? 'block' : 'inline-flex' -}}
+{%- endmacro -%}
+
+{#- Default wrapper of a list of actions (components/actions.html.twig) -#}
+{%- macro actions() -%}
+    {{- 'flex flex-wrap items-center gap-2' -}}
 {%- endmacro -%}
 
 {%- macro badge(variant = 'secondary') -%}
@@ -72,6 +127,11 @@
     {{- 'inline-flex items-center justify-center gap-1 rounded-full px-2.5 py-0.5 text-theme-xs font-medium whitespace-nowrap ' ~ (variants[variant] ?? variants.secondary) -}}
 {%- endmacro -%}
 
+{#-
+    Alert (AlertBlock, flash messages, root errors of a form). Its children are direct children of the alert:
+    an optional leading icon (icon_class('alert')), the content (alert_content() / page_flash_content()) and an
+    optional close button (details_dismiss() / page_dismiss()).
+-#}
 {%- macro alert(variant = 'info') -%}
     {%- set variants = {
         success: 'border-success-500 bg-success-50 text-success-700 dark:border-success-500/30 dark:bg-success-500/15 dark:text-success-400',
@@ -79,7 +139,21 @@
         warning: 'border-warning-500 bg-warning-50 text-warning-700 dark:border-warning-500/30 dark:bg-warning-500/15 dark:text-orange-400',
         info: 'border-blue-light-500 bg-blue-light-50 text-blue-light-700 dark:border-blue-light-500/30 dark:bg-blue-light-500/15 dark:text-blue-light-400',
     } -%}
-    {{- 'rounded-xl border p-4 text-sm ' ~ (variants[variant] ?? variants.info) -}}
+    {{- 'flex items-start gap-3 rounded-xl border p-4 text-sm ' ~ (variants[variant] ?? variants.info) -}}
+{%- endmacro -%}
+
+{#- Content of an alert: the title and the text (AlertBlock), the title and the error list (form errors) -#}
+{%- macro alert_content() -%}
+    {{- 'min-w-0 flex-1' -}}
+{%- endmacro -%}
+
+{%- macro alert_title() -%}
+    {{- 'font-medium' -}}
+{%- endmacro -%}
+
+{#- Message of an AlertBlock; has_title: it follows the title -#}
+{%- macro alert_text(has_title = false) -%}
+    {{- has_title ? 'mt-1' : '' -}}
 {%- endmacro -%}
 
 {%- macro card() -%}
@@ -90,6 +164,11 @@
     {{- 'flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800' -}}
 {%- endmacro -%}
 
+{#- Title and description block of a card header (next to the header actions) -#}
+{%- macro card_heading() -%}
+    {{- 'min-w-0' -}}
+{%- endmacro -%}
+
 {%- macro card_title() -%}
     {{- 'text-base font-medium text-gray-800 dark:text-white/90' -}}
 {%- endmacro -%}
@@ -98,8 +177,31 @@
     {{- 'mt-1 text-theme-sm text-gray-500 dark:text-gray-400' -}}
 {%- endmacro -%}
 
+{#- Wrapper of the actions of a card header (SectionBlock, DetailsBlock, TableBlock) -#}
+{%- macro card_actions() -%}
+    {{- 'flex flex-wrap items-center gap-2' -}}
+{%- endmacro -%}
+
 {%- macro card_body() -%}
     {{- 'p-5 sm:p-6' -}}
+{%- endmacro -%}
+
+{#- Body of a SectionBlock: its child blocks one under another -#}
+{%- macro section_body() -%}
+    {{- 'p-5 sm:p-6 space-y-6' -}}
+{%- endmacro -%}
+
+{#- ActionBarBlock: a toolbar with a start group and an end group (the end group stays on the right alone) -#}
+{%- macro action_bar() -%}
+    {{- 'flex flex-wrap items-center justify-between gap-3' -}}
+{%- endmacro -%}
+
+{%- macro action_bar_start() -%}
+    {{- 'flex flex-wrap items-center gap-2' -}}
+{%- endmacro -%}
+
+{%- macro action_bar_end() -%}
+    {{- 'ms-auto flex flex-wrap items-center justify-end gap-2' -}}
 {%- endmacro -%}
 
 {%- macro link() -%}
@@ -110,12 +212,13 @@
     {{- 'text-theme-sm text-gray-500 dark:text-gray-400' -}}
 {%- endmacro -%}
 
-{#- Form controls (used by the form theme) -#}
-{%- macro input(invalid = false) -%}
+{#- Form controls (used by the form theme); context: 'form' (form blocks) | 'filter' (fields of a filter form) -#}
+{%- macro input(invalid = false, context = 'form') -%}
     {{- 'w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-1 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-error-300 focus:border-error-500 focus:ring-error-500 dark:border-error-700 dark:focus:border-error-400 dark:focus:ring-error-400' : 'border-gray-300 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:focus:border-brand-400 dark:focus:ring-brand-400') -}}
 {%- endmacro -%}
 
-{%- macro label() -%}
+{#- Label of a field; required: the field is required (form_required('label') follows the text) -#}
+{%- macro label(required = false, context = 'form') -%}
     {{- 'mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400' -}}
 {%- endmacro -%}
 
@@ -132,6 +235,12 @@
 {%- endmacro -%}
 
 {#- Tabs: the selected tab is styled through aria-selected (JS only toggles aria-selected / hidden) -#}
+
+{#- Wrapper [data-pr-tabs] of a TabsBlock (tab list + panels) -#}
+{%- macro tabs() -%}
+    {{- '' -}}
+{%- endmacro -%}
+
 {%- macro tab_list() -%}
     {{- 'flex gap-1 overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-900' -}}
 {%- endmacro -%}
@@ -142,6 +251,11 @@
 
 {%- macro vertical_tab() -%}
     {{- 'flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-theme-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 aria-selected:bg-brand-50 aria-selected:text-brand-600 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white/90 dark:aria-selected:bg-brand-500/15 dark:aria-selected:text-brand-400' -}}
+{%- endmacro -%}
+
+{#- Text of a tab (<span> after the icon); vertical: a tab of a vertical tab list -#}
+{%- macro tab_label(vertical = false) -%}
+    {{- '' -}}
 {%- endmacro -%}
 
 {%- macro tab_error_dot() -%}
@@ -217,12 +331,37 @@
     {{- 'mb-6 flex flex-wrap items-end justify-between gap-4' -}}
 {%- endmacro -%}
 
+{#- Breadcrumbs and title block of the page header (next to the page actions) -#}
+{%- macro page_heading() -%}
+    {{- 'min-w-0 space-y-2' -}}
+{%- endmacro -%}
+
 {%- macro page_title() -%}
     {{- 'text-xl font-semibold text-gray-800 dark:text-white/90' -}}
 {%- endmacro -%}
 
+{#- Wrapper of the page header actions (Page::action()) -#}
+{%- macro page_actions() -%}
+    {{- 'flex flex-wrap items-center gap-2' -}}
+{%- endmacro -%}
+
 {%- macro page_blocks() -%}
     {{- 'space-y-6' -}}
+{%- endmacro -%}
+
+{#- Breadcrumbs: <ol> list, <li> items -#}
+{%- macro page_breadcrumbs() -%}
+    {{- 'flex flex-wrap items-center gap-1.5 text-sm' -}}
+{%- endmacro -%}
+
+{%- macro page_breadcrumbs_item() -%}
+    {{- 'inline-flex items-center gap-1.5' -}}
+{%- endmacro -%}
+
+{#- MARKUP: separator printed inside every breadcrumb item but the first, before the link / text ('' when CSS draws it) -#}
+{%- macro page_breadcrumbs_separator() -%}
+    {%- import '@PageRender/components/icons.html.twig' as icons -%}
+    {{- icons.icon('chevron-right', 'size-4 shrink-0 text-gray-400 dark:text-gray-500') -}}
 {%- endmacro -%}
 
 {%- macro page_breadcrumbs_link() -%}
@@ -233,12 +372,28 @@
     {{- current ? 'font-medium text-gray-800 dark:text-white/90' : 'text-gray-500 dark:text-gray-400' -}}
 {%- endmacro -%}
 
+{#- Container of the flash messages (each one is an alert) -#}
+{%- macro page_flashes() -%}
+    {{- 'mb-6 space-y-3' -}}
+{%- endmacro -%}
+
+{#- Message of a flash alert (between its icon and its close button) -#}
+{%- macro page_flash_content() -%}
+    {{- 'min-w-0 flex-1 self-center' -}}
+{%- endmacro -%}
+
 {#- Close button of flash messages (inherits the alert text color) -#}
 {%- macro page_dismiss() -%}
-    {{- 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:opacity-100 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:hover:bg-white/10' -}}
+    {{- 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:opacity-100 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:hover:bg-white/10 -my-1.5 -me-1.5' -}}
 {%- endmacro -%}
 
 {#- Table area: data tables (blocks/table.html.twig), sort links and the pager (components/pagination.html.twig) -#}
+
+{#- Root of a TableBlock; card: TableBlock::card() (false: the table is nested in another card) -#}
+{%- macro table_card(card = true) -%}
+    {{- card ? 'rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03] overflow-hidden' : 'min-w-0' -}}
+{%- endmacro -%}
+
 {%- macro table_container() -%}
     {{- 'max-w-full overflow-x-auto' -}}
 {%- endmacro -%}
@@ -272,6 +427,11 @@
     {{- 'w-px px-5 py-2 text-right whitespace-nowrap sm:px-6' -}}
 {%- endmacro -%}
 
+{#- Wrapper of the row actions inside the actions cell -#}
+{%- macro table_row_actions() -%}
+    {{- 'inline-flex items-center justify-end gap-1' -}}
+{%- endmacro -%}
+
 {%- macro table_row(clickable = false) -%}
     {{- clickable ? 'cursor-pointer transition hover:bg-gray-50 focus-within:bg-gray-50 dark:hover:bg-white/[0.02] dark:focus-within:bg-white/[0.02]' : 'transition hover:bg-gray-50 dark:hover:bg-white/[0.02]' -}}
 {%- endmacro -%}
@@ -287,15 +447,44 @@
         : 'inline-flex items-center gap-1 rounded-sm transition hover:text-gray-800 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:hover:text-white/90' -}}
 {%- endmacro -%}
 
+{#-
+    MARKUP: direction indicator after the text of a sort link. direction: null (sortable, not sorted), 'asc' or 'desc'.
+    The enclosing <th> carries aria-sort="ascending|descending" (a theme may draw one arrow and rotate it with CSS).
+-#}
+{%- macro table_sort_indicator(direction = null) -%}
+    {%- import '@PageRender/components/icons.html.twig' as icons -%}
+    {%- if direction is null -%}
+        {{- icons.icon('sort', 'size-4 shrink-0 opacity-50') -}}
+    {%- else -%}
+        {{- icons.icon(direction == 'desc' ? 'sort-desc' : 'sort-asc', 'size-4 shrink-0') -}}
+    {%- endif -%}
+{%- endmacro -%}
+
+{#- Cell of the empty row (colspan: every column) -#}
 {%- macro table_empty() -%}
     {{- 'px-5 py-10 text-center text-theme-sm text-gray-500 sm:px-6 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{#- Wrapper of the empty message inside the empty cell (an "empty state" box) -#}
+{%- macro table_empty_content() -%}
+    {{- '' -}}
 {%- endmacro -%}
 
 {%- macro table_footer() -%}
     {{- 'flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800' -}}
 {%- endmacro -%}
 
-{#- Pager item; state: 'default' | 'current' | 'disabled' -#}
+{#- Pager <nav>: the page links, the ellipses and previous / next are its direct children -#}
+{%- macro table_pagination() -%}
+    {{- 'flex flex-wrap items-center gap-1' -}}
+{%- endmacro -%}
+
+{#- Text "Previous" / "Next" next to the arrow of the previous / next links (sr-only: icon-only links keep their name) -#}
+{%- macro table_pagination_step_label() -%}
+    {{- 'sr-only sm:not-sr-only' -}}
+{%- endmacro -%}
+
+{#- Pager item; state: 'default' | 'current' | 'disabled' (also aria-current="page" / aria-disabled="true") -#}
 {%- macro table_pagination_item(state = 'default') -%}
     {%- set states = {
         default: 'text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.05] dark:hover:text-white/90',
@@ -309,20 +498,55 @@
     {{- 'inline-flex h-9 min-w-9 items-center justify-center text-theme-sm text-gray-500 dark:text-gray-400' -}}
 {%- endmacro -%}
 
+{#- Formatters: ListFormatter::badges(), ImageFormatter (default classes), JsonFormatter, KeyValueFormatter -#}
+{%- macro formatter_badges() -%}
+    {{- 'inline-flex flex-wrap items-center gap-1' -}}
+{%- endmacro -%}
+
+{%- macro formatter_image() -%}
+    {{- 'inline-block max-h-16 max-w-32 rounded-lg object-cover' -}}
+{%- endmacro -%}
+
+{#- <pre> of a JSON value (focusable: it scrolls); pretty: indented JSON (no wrapping) -#}
+{%- macro formatter_json(pretty = false) -%}
+    {{- (pretty ? 'max-h-96 overflow-auto whitespace-pre' : 'max-h-96 overflow-auto whitespace-pre-wrap break-all') ~ ' rounded-lg bg-gray-50 p-3 font-mono text-theme-xs text-gray-700 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:bg-gray-900 dark:text-gray-300' -}}
+{%- endmacro -%}
+
+{#- <dl> of key / value pairs: <dt> key, <dd> value -#}
+{%- macro formatter_key_value() -%}
+    {{- 'grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 text-theme-sm' -}}
+{%- endmacro -%}
+
+{%- macro formatter_key_value_term() -%}
+    {{- 'font-medium break-words text-gray-500 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{%- macro formatter_key_value_value() -%}
+    {{- 'min-w-0 break-words text-gray-800 dark:text-white/90' -}}
+{%- endmacro -%}
+
 {#- Forms (form_*): layout of FormBlock / TabbedFormBlock, the form theme (form/theme.html.twig) and the widgets -#}
+
+{#-
+    <form> element of a form block: inside the card, around the card body (form_body) and the footer (form_footer),
+    so the footer is a sibling of the body. Merged with the "class" of the FormType "attr".
+-#}
+{%- macro form_card() -%}
+    {{- '' -}}
+{%- endmacro -%}
 
 {#- Body of a form: rows, tabs and the remaining fields, one under another (hidden inputs take no space) -#}
 {%- macro form_body() -%}
     {{- 'flex flex-col gap-5' -}}
 {%- endmacro -%}
 
-{#- A row of fields: 12-column grid, cells sized with form_col() -#}
-{%- macro form_grid() -%}
+{#- A row of fields: 12-column grid, cells sized with form_col(); context: 'form' | 'filter' -#}
+{%- macro form_grid(context = 'form') -%}
     {{- 'grid grid-cols-12 gap-x-6 gap-y-5' -}}
 {%- endmacro -%}
 
-{#- Grid cell of a field by PageRender\Form\Width value; full width on small screens -#}
-{%- macro form_col(width = 'full') -%}
+{#- Grid cell of a field by PageRender\Form\Width value; full width on small screens. '': no cell (see form/_rows) -#}
+{%- macro form_col(width = 'full', context = 'form') -%}
     {%- set widths = {
         full: 'col-span-12 min-w-0',
         three_quarters: 'col-span-12 min-w-0 lg:col-span-9',
@@ -334,10 +558,24 @@
     {{- widths[width] ?? widths.full -}}
 {%- endmacro -%}
 
+{#-
+    Row of one field (label, control, errors, help) and of a checkbox / radio; merged with "row_attr".
+    width: PageRender\Form\Width value of the field (a field placed by a form block; 'full' otherwise).
+-#}
+{%- macro form_row(context = 'form', width = 'full') -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{#- Footer of a form block (a sibling of the card body inside the <form>); compact: buttons next to the filter fields -#}
 {%- macro form_footer(compact = false) -%}
     {{- compact
         ? 'flex shrink-0 flex-wrap items-center gap-2'
-        : 'mt-6 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-5 dark:border-gray-800' -}}
+        : 'mx-5 mt-1 mb-5 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-5 sm:mx-6 sm:mt-0 sm:mb-6 dark:border-gray-800' -}}
+{%- endmacro -%}
+
+{#- Secondary actions of the footer (left part) -#}
+{%- macro form_footer_actions() -%}
+    {{- 'flex flex-wrap items-center gap-2' -}}
 {%- endmacro -%}
 
 {#- Right part of the footer: reset, cancel, submit -#}
@@ -345,20 +583,25 @@
     {{- compact ? 'flex flex-wrap items-center gap-2' : 'ms-auto flex flex-wrap items-center gap-2' -}}
 {%- endmacro -%}
 
+{#- Error list inside the root errors alert (after its alert_title()) -#}
 {%- macro form_errors_summary() -%}
     {{- 'mt-2 list-disc space-y-1 ps-5' -}}
 {%- endmacro -%}
 
-{#- Required marker after a label (aria-hidden: the input itself has the required attribute) -#}
-{%- macro form_required() -%}
-    {{- 'ms-0.5 text-error-500' -}}
+{#-
+    MARKUP: required marker printed after the text of the label of a required field ('' when the label class marks it,
+    see label(required)). kind: 'label' | 'legend' | 'check' (label after a checkbox / radio / switch).
+    aria-hidden: the control itself has the required attribute.
+-#}
+{%- macro form_required(kind = 'label') -%}
+    <span class="ms-0.5 text-error-500" aria-hidden="true">*</span>
 {%- endmacro -%}
 
 {%- macro form_fieldset() -%}
     {{- 'min-w-0' -}}
 {%- endmacro -%}
 
-{%- macro form_legend() -%}
+{%- macro form_legend(required = false) -%}
     {{- 'mb-3 block text-sm font-medium text-gray-700 dark:text-gray-400' -}}
 {%- endmacro -%}
 
@@ -367,9 +610,26 @@
     {{- 'flex flex-col gap-5' -}}
 {%- endmacro -%}
 
-{#- Parts of a date/time widget rendered as several selects, money/percent with their symbol -#}
+{#- Parts of a date/time widget rendered as several selects -#}
 {%- macro form_inline_group() -%}
     {{- 'flex flex-wrap items-center gap-2 sm:flex-nowrap' -}}
+{%- endmacro -%}
+
+{#- Input with a prefix / suffix text (money with its currency, percent with its symbol): form_addon() around the input -#}
+{%- macro form_input_group() -%}
+    {{- 'flex flex-wrap items-center gap-2 sm:flex-nowrap' -}}
+{%- endmacro -%}
+
+{%- macro form_addon() -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{%- macro form_select(invalid = false, context = 'form') -%}
+    {{- 'w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-1 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-error-300 focus:border-error-500 focus:ring-error-500 dark:border-error-700 dark:focus:border-error-400 dark:focus:ring-error-400' : 'border-gray-300 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:focus:border-brand-400 dark:focus:ring-brand-400') -}}
+{%- endmacro -%}
+
+{%- macro form_textarea(invalid = false, context = 'form') -%}
+    {{- 'w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-1 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-error-300 focus:border-error-500 focus:ring-error-500 dark:border-error-700 dark:focus:border-error-400 dark:focus:ring-error-400' : 'border-gray-300 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:focus:border-brand-400 dark:focus:ring-brand-400') -}}
 {%- endmacro -%}
 
 {#- Checkbox / radio with its label on the right -#}
@@ -377,7 +637,7 @@
     {{- 'flex items-center gap-3' -}}
 {%- endmacro -%}
 
-{%- macro form_check_label() -%}
+{%- macro form_check_label(required = false) -%}
     {{- 'text-sm font-medium text-gray-700 dark:text-gray-400' -}}
 {%- endmacro -%}
 
@@ -431,6 +691,16 @@
     {{- 'flex flex-wrap gap-2' -}}
 {%- endmacro -%}
 
+{#- Wrapper of one option: its input and its label -#}
+{%- macro form_choice_button_item() -%}
+    {{- 'relative' -}}
+{%- endmacro -%}
+
+{#- The real radio / checkbox of an option: visually hidden, still focusable, before its label ("peer") -#}
+{%- macro form_choice_button_input() -%}
+    {{- 'peer sr-only' -}}
+{%- endmacro -%}
+
 {%- macro form_choice_button() -%}
     {{- 'inline-flex min-w-11 cursor-pointer select-none items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-theme-xs transition hover:bg-gray-50 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-solid peer-focus-visible:outline-brand-500 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:peer-checked:border-brand-500 dark:peer-checked:bg-brand-500/15 dark:peer-checked:text-brand-400 dark:peer-focus-visible:outline-brand-400 forced-colors:peer-checked:forced-color-adjust-none forced-colors:peer-checked:border-[Highlight]! forced-colors:peer-checked:bg-[Highlight]! forced-colors:peer-checked:text-[HighlightText]! forced-colors:peer-focus-visible:outline-[Highlight]!' -}}
 {%- endmacro -%}
@@ -469,6 +739,11 @@
     {{- 'flex items-start gap-3 rounded-xl border border-gray-200 p-4 dark:border-gray-800' -}}
 {%- endmacro -%}
 
+{#- The entry of a collection item (next to its remove button) -#}
+{%- macro form_collection_item_content() -%}
+    {{- 'min-w-0 flex-1' -}}
+{%- endmacro -%}
+
 {#- "No items" text, visible only while the list is empty -#}
 {%- macro form_collection_empty() -%}
     {{- 'hidden text-theme-sm text-gray-500 only:block dark:text-gray-400' -}}
@@ -491,13 +766,34 @@
     {{- 'flex flex-col gap-5 rounded-lg focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400' -}}
 {%- endmacro -%}
 
-{#- Filter card (<details>) -#}
+{#-
+    Filter card (<details>, FormBlock::filter()): <summary> with the heading (icon, title, active filters counter) and
+    the caret, then the body: description, <form> with the layout (fields + compact footer). The fields are rendered
+    with context 'filter' (form_grid, form_col, form_row, label, input, form_select, form_textarea).
+-#}
+{%- macro form_filter() -%}
+    {{- 'group rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]' -}}
+{%- endmacro -%}
+
 {%- macro form_filter_summary() -%}
     {{- 'flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-4 focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 sm:px-6 [&::-webkit-details-marker]:hidden' -}}
 {%- endmacro -%}
 
+{%- macro form_filter_heading() -%}
+    {{- 'inline-flex items-center gap-2' -}}
+{%- endmacro -%}
+
+{#- Number of active filters next to the title -#}
+{%- macro form_filter_counter() -%}
+    {{- 'inline-flex min-w-5 items-center justify-center rounded-full bg-gray-200 px-1.5 text-theme-xs font-medium text-gray-700 dark:bg-white/10 dark:text-gray-300' -}}
+{%- endmacro -%}
+
 {%- macro form_filter_body() -%}
     {{- 'border-t border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_description() -%}
+    {{- 'text-theme-sm text-gray-500 dark:text-gray-400 mb-4' -}}
 {%- endmacro -%}
 
 {%- macro form_filter_layout() -%}

@@ -15,6 +15,8 @@ use PageRender\Page\Page;
 use PageRender\Pagination\Pagination;
 use PageRender\Rendering\PageRenderer;
 use PageRender\Tests\Fixtures\Form\FilterType;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -168,6 +170,7 @@ final class FormActionAndFilterStateTest extends FormTestCase
         return $form;
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testEmptyCompoundFiltersAreNotActive(): void
     {
         $this->boot([], '/items', ['filter' => ['q' => '', 'price' => ['min' => '', 'max' => ''], 'status' => '']]);
@@ -178,6 +181,7 @@ final class FormActionAndFilterStateTest extends FormTestCase
         self::assertNull(self::counter($crawler));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testFilledCompoundFiltersAreCountedOnce(): void
     {
         $this->boot([], '/items', ['filter' => ['q' => '', 'price' => ['min' => '10', 'max' => '20'], 'status' => 'draft', 'tags' => ['b']]]);

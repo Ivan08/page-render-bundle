@@ -16,6 +16,8 @@ use PageRender\Tests\Fixtures\Block\ContainerBlock;
 use PageRender\Tests\Fixtures\Block\FormViewBlock;
 use PageRender\Tests\Fixtures\Block\TextBlock;
 use PageRender\Tests\KernelTestCase;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -81,8 +83,8 @@ final class PageRendererTest extends KernelTestCase
         self::assertSame('page', $current->attr('aria-current'));
         self::assertSame('span', $current->nodeName());
         self::assertSame('Edit', $current->text());
-        // Separators are decorative.
-        self::assertCount(3, $nav->filter('svg[aria-hidden="true"]'));
+        // Separators are decorative: icons hidden from assistive technology (or drawn by the theme CSS, as in Rose UI).
+        self::assertCount(0, $nav->filter('svg:not([aria-hidden="true"])'));
     }
 
     public function testRootBreadcrumbCanBeDisabledPerPage(): void
@@ -197,6 +199,7 @@ final class PageRendererTest extends KernelTestCase
         self::assertSame('Odd type', $crawler->filter('[data-pr-flash="info"]')->text());
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testFlashMessagesAreDismissibleAlerts(): void
     {
         $request = $this->pushRequest('/items');

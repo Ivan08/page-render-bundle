@@ -8,7 +8,9 @@ use PageRender\Action\Variant;
 use PageRender\Formatter\Format;
 use PageRender\Tests\Fixtures\Model\Item;
 use PageRender\Tests\Fixtures\Model\Status;
+use PageRender\Tests\PinnedTheme;
 use PageRender\Tests\Unit\Formatter\Fixture\LabeledStatus;
+use PageRender\Theme\Theme;
 use PageRender\Value\Row;
 
 /**
@@ -16,6 +18,7 @@ use PageRender\Value\Row;
  */
 final class ChainingTest extends FormatterTestCase
 {
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testTruncateThenBadge(): void
     {
         $html = $this->render(Status::Published, [Format::truncate(4), Format::badge([Status::Published->value => Variant::Success])]);
@@ -26,6 +29,7 @@ final class ChainingTest extends FormatterTestCase
         self::assertSame('published', $badge->filter('span[title]')->attr('title'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testEnumLabelThenBadgeKeepsTheVariantOfTheEnum(): void
     {
         $html = $this->render(LabeledStatus::Active, [Format::enumLabel(), Format::badge(['active' => Variant::Success])]);

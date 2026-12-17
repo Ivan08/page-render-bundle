@@ -5,8 +5,8 @@
     "type": "module",
     "scripts": {
         "test": "node --test tests/js/*.test.mjs",
-        "build:css": "node bin/build-themes.mjs",
-        "check:css": "node bin/build-themes.mjs --check"
+        "build:css": "node bin/build-rose-icons.mjs && node bin/build-themes.mjs",
+        "check:css": "node bin/build-rose-icons.mjs --check && node bin/build-themes.mjs --check"
     },
     "devDependencies": {
         "@fontsource-variable/lora": "5.3.1",

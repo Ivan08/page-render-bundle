@@ -9,7 +9,9 @@ use PageRender\Formatter\Format;
 use PageRender\Formatter\ListFormatter;
 use PageRender\Tests\Fixtures\Model\Priority;
 use PageRender\Tests\Fixtures\Model\Status;
+use PageRender\Tests\PinnedTheme;
 use PageRender\Tests\Unit\Formatter\Fixture\LabeledStatus;
+use PageRender\Theme\Theme;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Twig\Markup;
 
@@ -95,6 +97,7 @@ final class ListFormatterTest extends FormatterTestCase
         self::assertSame('ivan, петр', $this->crawler($html)->filter('body')->text());
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testBadges(): void
     {
         $html = $this->render(['php', 'symfony', Status::Draft], Format::badges(['php' => Variant::Info, 'draft' => Variant::Warning], ['symfony' => 'Symfony']));

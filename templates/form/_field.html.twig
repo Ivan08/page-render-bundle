@@ -2,7 +2,9 @@
     Renders one field of a form block. It is the single entry point for every field placed by a layout
     (rows, header, tabs, vertical sub-tabs, configured fields after the rows).
 
-    Variables: field (PageRender\Form\Layout\FieldLayout), block (the form block).
+    Variables: field (PageRender\Form\Layout\FieldLayout), block (the form block), context ('form' by default,
+    'filter' in a filter form). vars get "pr_context" (the context) and "pr_width" (the PageRender\Form\Width value)
+    for the form theme: theme.form_row(pr_context, pr_width), label(), input(), form_select(), form_textarea().
 
     - A widget (Field::widget()) or a custom template (Field::template()) is included with:
         field   the FormView
@@ -14,8 +16,10 @@
                 row_attr, label, help); widget templates usually call form_row(field, vars|merge({...}))
     - Otherwise: form_row(field, vars) through the form theme.
 -#}
+{%- set context = context|default('form') -%}
+{%- set vars = field.vars|merge({pr_context: context, pr_width: field.width.value}) -%}
 {%- if field.template is not null -%}
-    {{- include(field.template, {field: field.view, config: field.config, block: block, label: field.label, help: field.help, vars: field.vars}, with_context = false) -}}
+    {{- include(field.template, {field: field.view, config: field.config, block: block, label: field.label, help: field.help, vars: vars}, with_context = false) -}}
 {%- else -%}
-    {{- form_row(field.view, field.vars) -}}
+    {{- form_row(field.view, vars) -}}
 {%- endif -%}

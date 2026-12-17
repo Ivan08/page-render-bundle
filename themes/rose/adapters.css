@@ -1,4 +1,121 @@
 /*
  * PageRender markup on Rose UI: rules for bundle components that Rose UI has no class for, or whose markup differs
  * (filled by the theme templates in themes/rose/templates). Rose UI tokens only (--color-*, --rose-*).
+ *
+ * Classes defined here start with "pr-" (they are not Rose UI classes). Rules in @layer components can be overridden
+ * by utilities; the focus and forced-colours rules are outside the layers, so they also win over the petal / rail
+ * style rules of Rose UI (which are in @layer components with :root-scoped selectors).
  */
+@layer components {
+    /* DetailsBlock: the rows of a desc-list have their own vertical padding (Rose UI: card-body py-2 sm:py-3). */
+    .card-body:has(> .desc-list) {
+        padding-block: 0.5rem;
+
+        @variant sm {
+            padding-block: 0.75rem;
+        }
+    }
+
+    /* DetailsBlock with columns: 2 (theme.details_list(2)): two columns of stacked "label over value" items from md. */
+    .desc-list.pr-desc-list-2 {
+        column-gap: 2rem;
+
+        @variant md {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        & > div {
+            grid-template-columns: none;
+            gap: 0.25rem;
+        }
+
+        /* the last row has no line: the last item, and the one before it when it starts the row */
+        & > div:nth-last-child(2):nth-child(odd) {
+            @variant md {
+                border-bottom: 0;
+            }
+        }
+    }
+
+    /* Error marker of a tab (theme.tab_error_dot()). The transparent border shows in forced colours. */
+    .pr-tab-error-dot {
+        display: inline-block;
+        flex-shrink: 0;
+        width: 0.5rem;
+        height: 0.5rem;
+        border: 1px solid transparent;
+        border-radius: 9999px;
+        background-color: var(--rose-danger-solid);
+    }
+
+    /*
+     * Empty row of a table (theme.table_empty_content() = "empty pr-table-empty"): the message is the only child, so
+     * the Rose UI empty-state icon (an svg child) is drawn here: icons/svg/inbox.svg of Rose UI as a mask.
+     */
+    .pr-table-empty {
+        color: var(--color-fg-muted);
+
+        &::before {
+            content: '';
+            width: 2.5rem;
+            height: 2.5rem;
+            margin-bottom: 0.5rem;
+            background-color: var(--color-fg-subtle);
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13.5l2.5-8.5h13l2.5 8.5v5.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpath d='M3 13.5h4.5a4.5 4.5 0 0 0 9 0H21'/%3E%3C/svg%3E")
+                center / contain no-repeat;
+        }
+    }
+}
+
+/*
+ * Keyboard focus with a contrasting, opaque indicator (Rose UI draws a 35 % translucent ring on petal buttons and only
+ * a background on menu items): petal buttons get the two-ring shape of rail buttons, menu items an inner outline.
+ */
+:root:not([data-style='rail']) .btn:focus-visible {
+    box-shadow:
+        0 0 0 2px var(--color-surface),
+        0 0 0 4px var(--color-ring);
+}
+
+.dropdown-item:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -2px;
+}
+
+/*
+ * Forced colours (Windows High Contrast): Rose UI has no rules for it. Box shadows and backgrounds are dropped there,
+ * so focus rings, the selected tab, the current page and the decorative masks need system colours.
+ */
+@media (forced-colors: active) {
+    .btn:focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: 2px;
+    }
+
+    .tab,
+    .nav-link {
+        border-bottom-color: Canvas;
+    }
+
+    .tab[aria-selected='true'],
+    .nav-link:is([aria-selected='true'], [aria-current='page']),
+    .page-link[aria-current='page'] {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        color: HighlightText;
+    }
+
+    .page-link[aria-disabled='true'] {
+        color: GrayText;
+    }
+
+    .pr-tab-error-dot {
+        background-color: CanvasText;
+    }
+
+    .breadcrumb > li + li::before,
+    .pr-table-empty::before {
+        forced-color-adjust: none;
+        background-color: GrayText;
+    }
+}

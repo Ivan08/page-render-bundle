@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PageRender\DependencyInjection;
 
 use PageRender\Theme\Theme;
+use Symfony\Component\Config\Resource\FileExistenceResource;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -39,6 +40,8 @@ final class ThemeTemplatesPass implements CompilerPassInterface
         $base = Theme::baseTemplatesDir();
         $overlay = $theme->templatesDir();
         $bag = $container->getParameterBag();
+        // A cached container is rebuilt (debug) when the overlay directory of the theme appears or disappears.
+        $container->addResource(new FileExistenceResource(Theme::bundleDir().'/themes/'.$theme->value.'/templates'));
 
         if (null !== $overlay) {
             $calls = [];

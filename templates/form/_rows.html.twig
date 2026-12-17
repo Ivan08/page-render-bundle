@@ -1,17 +1,22 @@
 {#-
     Rows of fields in a 12-column grid (cells sized by PageRender\Form\Width, full width on small screens).
-    Variables: rows (list<PageRender\Form\Layout\RowLayout>), block (the form block).
-    Hidden fields are rendered without a grid cell.
+    Variables: rows (list<PageRender\Form\Layout\RowLayout>), block (the form block),
+               context ('form' by default, 'filter' for the fields of a filter form: passed to the theme macros
+               form_grid / form_col and, as the form_row variable "pr_context", to the form theme).
+    Hidden fields are rendered without a grid cell. A field whose theme.form_col() is '' is rendered without a cell
+    too: its row (theme.form_row(context, width)) is then a direct child of the grid (e.g. a flex filter bar).
 -#}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+{%- set context = context|default('form') -%}
 {%- for row in rows -%}
-    <div class="{{ theme.form_grid() }}{{ row.cssClass is not null ? ' ' ~ row.cssClass }}"{{ page_render_attrs(row.attr) }}>
+    <div class="{{ theme.form_grid(context) }}{{ row.cssClass is not null ? ' ' ~ row.cssClass }}"{{ page_render_attrs(row.attr) }}>
         {%- for field in row.fields -%}
-            {%- if field.hidden -%}
-                {{- include('@PageRender/form/_field.html.twig', {field: field, block: block}, with_context = false) -}}
+            {%- set col_class = field.hidden ? '' : (theme.form_col(field.width.value, context) ~ '')|trim -%}
+            {%- if col_class is same as('') -%}
+                {{- include('@PageRender/form/_field.html.twig', {field: field, block: block, context: context}, with_context = false) -}}
             {%- else -%}
-                <div class="{{ theme.form_col(field.width.value) }}">
-                    {{- include('@PageRender/form/_field.html.twig', {field: field, block: block}, with_context = false) -}}
+                <div class="{{ col_class }}">
+                    {{- include('@PageRender/form/_field.html.twig', {field: field, block: block, context: context}, with_context = false) -}}
                 </div>
             {%- endif -%}
         {%- endfor -%}

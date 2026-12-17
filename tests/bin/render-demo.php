@@ -21,6 +21,7 @@ use PageRender\Tests\Fixtures\TestKernel;
 use PageRender\Theme\Theme;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 $root = dirname(__DIR__, 2);
 require $root.'/vendor/autoload.php';
@@ -45,7 +46,13 @@ if (!is_dir($out) && !mkdir($out, 0o777, true)) {
     fwrite(STDERR, "Cannot create {$out}\n");
     exit(1);
 }
-$_SERVER['PAGE_RENDER_TEST_CACHE'] = 'demo';
+// A fresh cache for every run: the kernels run without debug, so a reused cache would serve stale compiled templates
+// and a stale container (e.g. without a theme overlay created since). Removed when the script ends.
+$cacheNamespace = 'demo-'.getmypid();
+$_SERVER['PAGE_RENDER_TEST_CACHE'] = $cacheNamespace;
+register_shutdown_function(static function () use ($root, $cacheNamespace): void {
+    new Filesystem()->remove($root.'/var/cache/'.$cacheNamespace);
+});
 $themeConfig = ['name' => $theme->value, 'style' => $style, 'color_scheme' => 'light'];
 
 $write = static function (string $name, string $html) use ($out, $root): void {

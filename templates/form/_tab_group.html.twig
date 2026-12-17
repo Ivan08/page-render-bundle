@@ -42,8 +42,8 @@
     <div role="tablist" aria-orientation="{{ group.orientation }}" aria-label="{{ group.label }}" class="{{ vertical ? theme.form_vertical_tab_list() : theme.tab_list() }}">
         {%- for tab in group.tabs -%}
             {%- set tab_label -%}
-                {{- icons.icon(tab.icon, 'size-4 shrink-0') -}}
-                <span>{{ tab.label }}</span>
+                {{- icons.icon(tab.icon, theme.icon_class('tab')) -}}
+                <span{{ page_render_attrs({class: (theme.tab_label(vertical) ~ '')|trim ?: null}) }}>{{ tab.label }}</span>
                 {%- if tab.hasErrors -%}
                     <span class="{{ theme.tab_error_dot() }}" aria-hidden="true"></span>
                     <span class="sr-only">{{ 'form.tab_has_errors'|trans({}, 'PageRenderBundle') }}</span>

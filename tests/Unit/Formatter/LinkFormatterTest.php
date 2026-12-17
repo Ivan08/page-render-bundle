@@ -10,7 +10,9 @@ use PageRender\Formatter\Format;
 use PageRender\Formatter\LinkFormatter;
 use PageRender\Tests\Fixtures\Model\Item;
 use PageRender\Tests\Fixtures\Model\Status;
+use PageRender\Tests\PinnedTheme;
 use PageRender\Tests\Unit\Formatter\Fixture\Money;
+use PageRender\Theme\Theme;
 use PageRender\Value\Row;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
@@ -19,6 +21,7 @@ use Twig\Markup;
 
 final class LinkFormatterTest extends FormatterTestCase
 {
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testRouteWithRowPath(): void
     {
         $row = new Item(7, 'Первый <b>');
@@ -100,6 +103,7 @@ final class LinkFormatterTest extends FormatterTestCase
         self::assertSame('x', $this->render('x', Format::route('search')->label('')));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testExternal(): void
     {
         $html = $this->render('docs', Format::url('https://example.com/docs')->external());

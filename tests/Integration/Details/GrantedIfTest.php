@@ -12,6 +12,7 @@ use PageRender\Block\TabsBlock;
 use PageRender\Security\AccessChecker;
 use PageRender\Security\CsrfTokenProvider;
 use PageRender\Tests\Fixtures\Model\Item;
+use PageRender\Tests\PinnedTheme;
 use PageRender\Tests\Unit\Details\Fixture\TextBlock;
 use PageRender\Twig\ActionRuntime;
 use PageRender\Twig\BlockRuntime;
@@ -25,7 +26,6 @@ use Symfony\Component\Security\Core\Authorization\AccessDecision;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Translation\IdentityTranslator;
 use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
 use Twig\RuntimeLoader\FactoryRuntimeLoader;
 
 /**
@@ -50,8 +50,7 @@ final class GrantedIfTest extends TestCase
         };
         $resolver = new ActionResolver($valueRenderer, new CsrfTokenProvider(), new AccessChecker($checker));
 
-        $loader = new FilesystemLoader([\dirname(__DIR__, 2).'/Fixtures/templates']);
-        $loader->addPath(\dirname(__DIR__, 3).'/templates', 'PageRender');
+        $loader = PinnedTheme::loader(PinnedTheme::current($this), [\dirname(__DIR__, 2).'/Fixtures/templates']);
         $this->twig = new Environment($loader, ['strict_variables' => true, 'cache' => false]);
         $this->twig->addExtension(new PageRenderExtension());
         $this->twig->addExtension(new TranslationExtension($translator));

@@ -7,12 +7,12 @@
 {%- set has_title = page_render.title is not same as('') -%}
 {%- if has_title or page_render.breadcrumbs|length > 0 or page_render.actions|length > 0 -%}
 <header class="{{ theme.page_header() }}">
-    <div class="min-w-0 space-y-2">
+    <div class="{{ theme.page_heading() }}">
         {{- include('@PageRender/components/breadcrumbs.html.twig', {breadcrumbs: page_render.breadcrumbs}, with_context = false) -}}
         {%- if has_title %}
         <h1 class="{{ theme.page_title() }}">{{ page_render.title }}</h1>
         {%- endif %}
     </div>
-    {{- include('@PageRender/components/actions.html.twig', {actions: page_render.actions, mode: 'button', size: 'md'}, with_context = false) -}}
+    {{- include('@PageRender/components/actions.html.twig', {actions: page_render.actions, mode: 'button', size: 'md', class: theme.page_actions()}, with_context = false) -}}
 </header>
 {%- endif -%}

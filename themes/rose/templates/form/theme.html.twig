@@ -1,0 +1,14 @@
+{#
+    Theme "rose": the bundle form theme (templates/form/theme.html.twig) with the markup Rose UI expects. The option
+    "page_render.form_theme" (@PageRender/form/theme.html.twig) resolves to this overlay; every block it does not
+    define comes from the base theme. Classes come from components/_theme.html.twig (forms section).
+
+    - page_render_switch: Rose UI .switch is the checkbox itself (<input type="checkbox" role="switch" class="switch">),
+      no wrapper and no track; widget_attr (aria-describedby / aria-invalid) is kept on the input.
+#}
+{% extends '@!PageRender/form/theme.html.twig' %}
+
+{%- block page_render_switch -%}
+    {%- import '@PageRender/components/_theme.html.twig' as theme -%}
+    {{- form_widget(form, widget_attr|merge({attr: widget_attr.attr|merge({role: 'switch'}), pr_widget_class: theme.form_switch_input()})) -}}
+{%- endblock page_render_switch -%}

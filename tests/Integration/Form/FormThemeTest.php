@@ -8,7 +8,10 @@ use PageRender\Block\FormBlock;
 use PageRender\Form\Field;
 use PageRender\Tests\Fixtures\Form\ItemType;
 use PageRender\Tests\Fixtures\Form\StarsType;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Form\AbstractRendererEngine;
 use Symfony\Component\Form\Extension\Core\Type\ButtonType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -56,9 +59,29 @@ final class FormThemeTest extends FormTestCase
         yield 'form_div_layout' => ['form_div_layout.html.twig'];
     }
 
-    #[DataProvider('globalThemes')]
-    public function testWorksOnTopOfGlobalApplicationThemes(string $globalTheme): void
+    /**
+     * Every global theme with every PageRender theme.
+     *
+     * @return iterable<string, array{string, Theme}>
+     */
+    public static function globalThemesByTheme(): iterable
     {
+        foreach (Theme::cases() as $theme) {
+            foreach (self::globalThemes() as $name => [$globalTheme]) {
+                yield $theme->value.' + '.$name => [$globalTheme, $theme];
+            }
+        }
+    }
+
+    /**
+     * The global themes (bootstrap, tailwind, daisyui) must not leak their markup or classes into the fields of a form
+     * block. The expected classes are the ones of the theme macros, so the check holds for themes whose own classes
+     * share names with a global theme (Rose UI and daisyUI both use .input, .select, .checkbox, .label).
+     */
+    #[DataProvider('globalThemesByTheme')]
+    public function testWorksOnTopOfGlobalApplicationThemes(string $globalTheme, Theme $theme): void
+    {
+        $this->boot(['theme' => $theme->value]);
         if (!$this->twig()->getLoader()->exists($globalTheme)) {
             self::markTestSkipped(\sprintf('The installed symfony/twig-bridge does not ship "%s".', $globalTheme));
         }
@@ -70,18 +93,59 @@ final class FormThemeTest extends FormTestCase
         self::assertCount(1, $crawler->filter('span.app-stars > input#item_stars[value="4"]'));
         self::assertCount(1, $crawler->filter('label[for="item_stars"]'));
 
-        // Standard types keep the PageRender markup, not the Bootstrap one.
+        // Standard types keep the PageRender markup and exactly the classes of the theme (+ the FormType class).
         $title = $crawler->filter('#item_title');
-        self::assertStringContainsString('rounded-lg', (string) $title->attr('class'));
-        self::assertStringNotContainsString('form-control', (string) $title->attr('class'));
+        self::assertSame($this->macroClasses('input()', 'js-title'), self::classesOf($title));
+        self::assertSame($this->macroClasses('label(true)', 'required'), self::classesOf($crawler->filter('label[for="item_title"]')));
+        self::assertSame($this->macroClasses('help()', 'help-text'), self::classesOf($crawler->filter('#item_title_help')));
+        self::assertSame($this->macroClasses('form_textarea()'), self::classesOf($crawler->filter('textarea#item_description')));
+        self::assertSame($this->macroClasses('form_select()'), self::classesOf($crawler->filter('select#item_priority')));
+        self::assertSame($this->macroClasses('checkbox()'), self::classesOf($crawler->filter('#item_active')));
+        self::assertSame($this->macroClasses('form_radio()'), self::classesOf($crawler->filter('#item_status_0')));
         self::assertCount(1, $crawler->filter('label[for="item_active"]'));
-        self::assertStringNotContainsString('form-check-input', (string) $crawler->filter('#item_active')->attr('class'));
-        self::assertCount(0, $crawler->filter('.form-check, .form-label, .form-control, .form-select, .form-check-input, .form-text, .checkbox, .input, .select, .fieldset-legend'));
         self::assertCount(1, $crawler->filter('#item_active ~ label[for="item_active"]'));
+        // Classes of the global themes that no PageRender theme uses.
+        self::assertCount(0, $crawler->filter('.form-check, .form-label, .form-control, .form-select, .form-check-input, .form-text, .fieldset-legend, .input-error, .checkbox-error, .radio-error, .file-input'));
         self::assertCount(1, $crawler->filter('[data-pr-check-group]'));
         self::assertSame('item_title_help', $title->attr('aria-describedby'));
     }
 
+    /**
+     * Sorted class list of a theme macro call (e.g. "input()") of the booted theme, with extra classes.
+     *
+     * @return list<string>
+     */
+    private function macroClasses(string $call, string ...$extra): array
+    {
+        $classes = html_entity_decode($this->renderString('{% import "@PageRender/components/_theme.html.twig" as theme %}{{ theme.'.$call.' }}'), \ENT_QUOTES | \ENT_HTML5);
+
+        return self::sortedClasses(array_merge(preg_split('/\s+/', $classes, -1, \PREG_SPLIT_NO_EMPTY) ?: [], array_values($extra)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function classesOf(Crawler $element): array
+    {
+        self::assertCount(1, $element);
+
+        return self::sortedClasses(preg_split('/\s+/', (string) $element->attr('class'), -1, \PREG_SPLIT_NO_EMPTY) ?: []);
+    }
+
+    /**
+     * @param list<string> $classes
+     *
+     * @return list<string>
+     */
+    private static function sortedClasses(array $classes): array
+    {
+        $classes = array_values(array_unique($classes));
+        sort($classes);
+
+        return $classes;
+    }
+
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testCanBeUsedAsTheGlobalTheme(): void
     {
         $this->setGlobalThemes(['@PageRender/form/theme.html.twig']);
@@ -94,6 +158,7 @@ final class FormThemeTest extends FormTestCase
         self::assertCount(2, $crawler->filter('fieldset > legend'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testSpecialTypes(): void
     {
         $form = $this->formFactory()->createNamedBuilder('special', FormType::class, null, ['csrf_protection' => false])
@@ -161,6 +226,7 @@ final class FormThemeTest extends FormTestCase
         self::assertCount(0, $this->crawler($html)->filter('[data-pr-check-all]'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testClassesAreAppendedToTheFormTypeClasses(): void
     {
         $view = $this->createForm(ItemType::class)->createView();

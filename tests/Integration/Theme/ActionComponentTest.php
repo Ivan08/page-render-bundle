@@ -8,6 +8,8 @@ use PageRender\Action\Action;
 use PageRender\Action\Dropdown;
 use PageRender\Action\Icon;
 use PageRender\Tests\KernelTestCase;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Twig\Error\RuntimeError;
@@ -121,15 +123,17 @@ final class ActionComponentTest extends KernelTestCase
     public function testUnknownIconFailsLoudlyInDebugMode(): void
     {
         try {
-            $this->html(Action::link('Журнал', url: '/log/1')->icon('history'), 'row');
+            // "logbook" is an icon of no theme (Rose UI has "history")
+            $this->html(Action::link('Журнал', url: '/log/1')->icon('logbook'), 'row');
             self::fail('An unknown icon must throw when Twig debug is on.');
         } catch (RuntimeError $e) {
-            self::assertStringContainsString('Unknown icon "history"', $e->getMessage());
-            self::assertStringContainsString('templates/bundles/PageRenderBundle/icons/history.svg.twig', $e->getMessage());
+            self::assertStringContainsString('Unknown icon "logbook"', $e->getMessage());
+            self::assertStringContainsString('templates/bundles/PageRenderBundle/icons/logbook.svg.twig', $e->getMessage());
             self::assertStringContainsString(Icon::Eye->value, $e->getMessage());
         }
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testRowActionWithAnUnknownIconShowsItsLabel(): void
     {
         $this->twig()->disableDebug();
@@ -142,6 +146,7 @@ final class ActionComponentTest extends KernelTestCase
         self::assertNotContains('size-8', $this->classes($link), 'Text row action, not the 32px icon square.');
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testRowActionWithoutIconIsATextButton(): void
     {
         $link = $this->render(Action::link('Журнал', url: '/log/1'), 'row')->filter('a');
@@ -151,6 +156,7 @@ final class ActionComponentTest extends KernelTestCase
         self::assertContains('h-8', $this->classes($link));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testIconOnlyActionWithAnUnknownIconShowsItsLabel(): void
     {
         $this->twig()->disableDebug();
@@ -161,6 +167,7 @@ final class ActionComponentTest extends KernelTestCase
         self::assertNotContains('size-10', $this->classes($button));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testIconOnlyActionWithoutIconShowsItsLabel(): void
     {
         $link = $this->render(Action::link('Items', url: '/items')->iconOnly())->filter('a');
@@ -169,6 +176,7 @@ final class ActionComponentTest extends KernelTestCase
         self::assertCount(0, $link->filter('.sr-only'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testRowActionWithAKnownIconStaysIconOnly(): void
     {
         $link = $this->render(Action::link('Show', url: '/items/1')->icon(Icon::Eye), 'row')->filter('a');
@@ -179,6 +187,7 @@ final class ActionComponentTest extends KernelTestCase
         self::assertContains('size-8', $this->classes($link));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testIconOnlyDropdownWithAnUnknownIconFallsBackToDots(): void
     {
         $this->twig()->disableDebug();
@@ -189,6 +198,7 @@ final class ActionComponentTest extends KernelTestCase
         self::assertStringContainsString('M12 6.75a.75.75', (string) $toggle->filter('path')->attr('d'), 'The "dots" icon.');
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testDropdownWithLabelAndAnUnknownIconShowsTheChevron(): void
     {
         $this->twig()->disableDebug();

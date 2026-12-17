@@ -1,4 +1,333 @@
 /*
  * PageRender forms on Rose UI: rules for the bundle form theme and form widgets that Rose UI has no class for
  * (imported by themes/rose/theme.css). Rose UI tokens only (--color-*, --rose-*).
+ *
+ * The classes come from the forms section of themes/rose/templates/components/_theme.html.twig. Layout rules sit in
+ * @layer components with Rose UI (utilities still override them); state rules that must beat the petal / rail rules of
+ * Rose UI (selectors like ":root:not([data-style='rail']) .btn-outline:not([aria-pressed='true'])") and the forced
+ * colors fallbacks are unlayered on purpose.
  */
+@layer components {
+    /* Required marker of a filter label (Rose UI draws it for .label only) */
+    .filter-field-label.label-required::after {
+        content: ' *';
+        color: var(--rose-danger-solid);
+    }
+
+    /*
+     * Range: Rose UI fills the WebKit track up to --value, which only its JS keeps in sync (no inline styles here),
+     * so the WebKit track stays plain; Firefox still fills it natively (::-moz-range-progress).
+     */
+    .pr-range::-webkit-slider-runnable-track {
+        background: var(--color-surface-3);
+    }
+
+    /*
+     * A radio of a group with no checked radio matches :indeterminate, which Rose UI paints like a checked checkbox
+     * (filled box with a dash; petal hides it with its own radio rules, rail does not): keep it an empty radio.
+     */
+    .radio:indeterminate {
+        border-color: var(--color-line-strong);
+        background-color: var(--color-surface);
+
+        &::before {
+            scale: 0;
+        }
+    }
+
+    /* ── Color input: a swatch as high as the other controls ── */
+    .pr-color {
+        display: block;
+        width: 4.5rem;
+        height: var(--rose-control-h);
+        padding: 0.25rem;
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--rose-radius-input);
+        background-color: var(--color-surface);
+        cursor: pointer;
+
+        &::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        &::-webkit-color-swatch {
+            border: 0;
+            border-radius: calc(var(--rose-radius-input) - 0.25rem);
+        }
+
+        &::-moz-color-swatch {
+            border: 0;
+            border-radius: calc(var(--rose-radius-input) - 0.25rem);
+        }
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+    }
+
+    /* ── Filter card: <details class="card accordion-item pr-filter"> ── */
+    .pr-filter > .accordion-trigger {
+        padding: calc(var(--rose-card-pad) * 0.75) calc(var(--rose-card-pad) * 0.85);
+
+        @variant sm {
+            padding-inline: var(--rose-card-pad);
+        }
+
+        /* The caret (last icon of the summary) turns over when the card is open */
+        & > svg:last-child {
+            margin-inline-start: auto;
+            transition: rotate 200ms ease;
+        }
+    }
+
+    .pr-filter[open] > .accordion-trigger > svg:last-child {
+        rotate: 180deg;
+    }
+
+    .pr-filter-heading {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 0.625rem;
+
+        & > svg {
+            width: 1.125rem;
+            height: 1.125rem;
+            flex-shrink: 0;
+            color: var(--color-fg-subtle);
+        }
+    }
+
+    .pr-filter-body {
+        display: grid;
+        gap: 0.875rem;
+        padding: calc(var(--rose-card-pad) * 0.75) calc(var(--rose-card-pad) * 0.85);
+        border-top: 1px solid var(--rose-card-divider);
+
+        @variant sm {
+            padding-inline: var(--rose-card-pad);
+        }
+    }
+
+    /*
+     * Fields of the filter bar: their wrappers have display: contents, so the Rose UI rules for ".filter-bar >
+     * .filter-field" are repeated for these descendants. Errors take a line of their own.
+     */
+    .pr-filter-fields {
+        & > [role='alert'] {
+            flex-basis: 100%;
+        }
+
+        & .filter-field {
+            flex: 1 1 100%;
+
+            @variant sm {
+                flex: 0 1 auto;
+            }
+        }
+
+        & .filter-field-grow {
+            @variant sm {
+                flex: 1 1 11rem;
+                max-width: 22rem;
+            }
+        }
+
+        /* A checkbox takes its own width and sits level with the small controls */
+        & .filter-field:has(> .choice) {
+            @variant sm {
+                flex: 0 0 auto;
+            }
+        }
+
+        & .filter-field > .choice {
+            min-height: 2.125rem;
+        }
+    }
+
+    /* Apply / reset: as small as the filter controls */
+    .pr-filter-actions .btn {
+        --btn-h: 2.125rem;
+        --btn-px: 0.875rem;
+    }
+}
+
+/*
+ * ── File input: the native control (it shows the chosen file names) with a Rose UI-like button inside;
+ * unlayered: the petal / rail paddings of .input would push the button off the edge ──
+ */
+.pr-file {
+    padding: 0.3125rem;
+    padding-inline-end: 0.875rem;
+    color: var(--color-fg-muted);
+    cursor: pointer;
+
+    &::file-selector-button {
+        height: 100%;
+        margin-inline-end: 0.75rem;
+        padding-inline: 0.875rem;
+        border: 0;
+        border-radius: var(--rose-radius-btn);
+        background-color: color-mix(in oklab, var(--color-fg) 8%, var(--rose-input-bg));
+        color: var(--color-fg);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 120ms;
+    }
+
+    &:hover::file-selector-button {
+        background-color: color-mix(in oklab, var(--color-fg) 13%, var(--rose-input-bg));
+    }
+
+    &:disabled::file-selector-button {
+        cursor: not-allowed;
+    }
+}
+
+/* A checkbox / switch row: its hint and errors start at the box (petal indents hints of a .field like its label) */
+.field > .choice ~ .hint {
+    padding-inline-start: 0;
+}
+
+/* ── Code widget on an <input>: the .textarea look, the height of an input ── */
+input.pr-code {
+    height: var(--control-h);
+    min-height: 0;
+    padding-block: 0;
+    resize: none;
+}
+
+/* ── Invalid checkbox / radio / switch: Rose UI marks only text controls ── */
+.checkbox[aria-invalid='true']:not(:checked),
+.radio[aria-invalid='true']:not(:checked) {
+    border-color: var(--rose-danger-solid);
+}
+
+.switch[aria-invalid='true']:not(:checked) {
+    box-shadow: inset 0 0 0 1.5px var(--rose-danger-solid);
+}
+
+/*
+ * ── Widget "choice_buttons": .btn-group.pr-choice-buttons > div > input.sr-only + label.btn ──
+ * Rose UI styles the selected segment of aria-pressed buttons that are direct children of .btn-group; here every
+ * option is a wrapper with the real radio / checkbox, so the joined corners, the overlap, the checked / focused /
+ * disabled states and wrapping are drawn from the inputs. Unlayered: the petal rule for unpressed outline buttons
+ * (specificity 0,4,0) would keep a checked label transparent.
+ */
+.pr-choice-buttons {
+    flex-wrap: wrap;
+    row-gap: 0.375rem;
+    max-width: 100%;
+
+    & > * > .btn {
+        border-radius: 0;
+    }
+
+    & > :first-child > .btn {
+        border-start-start-radius: var(--rose-radius-btn);
+        border-end-start-radius: var(--rose-radius-btn);
+    }
+
+    & > :last-child > .btn {
+        border-start-end-radius: var(--rose-radius-btn);
+        border-end-end-radius: var(--rose-radius-btn);
+    }
+
+    & > * + * {
+        margin-inline-start: -1px;
+    }
+
+    & > * > .btn:hover {
+        z-index: 1;
+    }
+
+    & > * > :checked + .btn {
+        z-index: 1;
+        border-color: var(--rose-seg-active-bg);
+        background-color: var(--rose-seg-active-bg);
+        color: var(--rose-seg-active-fg);
+        font-weight: 600;
+    }
+
+    /* Keyboard focus on the hidden input: the Rose UI focus ring (base :focus-visible) on its label */
+    & > * > :focus-visible + .btn {
+        z-index: 2;
+        outline: 2px solid var(--color-ring);
+        outline-offset: 2px;
+    }
+
+    & > * > :disabled + .btn {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+}
+
+[data-style='rail'] .pr-choice-buttons {
+    & > * > :checked + .btn {
+        box-shadow: var(--rose-seg-active-shadow);
+    }
+
+}
+
+/*
+ * ── Forced colors (Windows High Contrast): Rose UI draws these controls with backgrounds, which the browser
+ * replaces with system colors; keep them readable with system colors only ──
+ */
+@media (forced-colors: active) {
+    .pr-choice-buttons > * > :checked + .btn {
+        forced-color-adjust: none;
+        border-color: Highlight;
+        background-color: Highlight;
+        color: HighlightText;
+    }
+
+    .pr-choice-buttons > * > :focus-visible + .btn {
+        outline-color: Highlight;
+    }
+
+    /* "Select all / none" are link buttons: no button border */
+    .pr-check-all > .btn {
+        border-style: none;
+    }
+
+    .switch {
+        forced-color-adjust: none;
+        background-color: Canvas;
+        outline: 1px solid CanvasText;
+
+        &::before {
+            background-color: CanvasText;
+            box-shadow: none;
+        }
+
+        &:checked {
+            background-color: Highlight;
+            outline-color: Highlight;
+
+            &::before {
+                background-color: HighlightText;
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid Highlight;
+            outline-offset: 2px;
+        }
+
+        &:disabled {
+            outline-color: GrayText;
+
+            &::before {
+                background-color: GrayText;
+            }
+        }
+    }
+
+    /* The native boxes: their checked state stays visible with system colors */
+    .checkbox,
+    .radio {
+        appearance: auto;
+    }
+}

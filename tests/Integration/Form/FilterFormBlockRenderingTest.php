@@ -7,6 +7,8 @@ namespace PageRender\Tests\Integration\Form;
 use PageRender\Action\Action;
 use PageRender\Block\FormBlock;
 use PageRender\Tests\Fixtures\Form\FilterType;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Form\FormInterface;
 
@@ -41,6 +43,7 @@ final class FilterFormBlockRenderingTest extends FormTestCase
         return $inputs;
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testFilterIsACollapsibleGetForm(): void
     {
         $form = $this->filterForm();

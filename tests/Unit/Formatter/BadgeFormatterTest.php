@@ -11,14 +11,17 @@ use PageRender\Formatter\BadgeFormatter;
 use PageRender\Formatter\Format;
 use PageRender\Tests\Fixtures\Model\Priority;
 use PageRender\Tests\Fixtures\Model\Status;
+use PageRender\Tests\PinnedTheme;
 use PageRender\Tests\Unit\Formatter\Fixture\LabeledStatus;
 use PageRender\Tests\Unit\Formatter\Fixture\Level;
 use PageRender\Tests\Unit\Formatter\Fixture\TranslatableColor;
+use PageRender\Theme\Theme;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Translation\TranslatableMessage;
 use Twig\Markup;
 
+#[PinnedTheme(Theme::TailAdmin)]
 final class BadgeFormatterTest extends FormatterTestCase
 {
     /** Distinctive classes of the variants in components/_theme.html.twig. */

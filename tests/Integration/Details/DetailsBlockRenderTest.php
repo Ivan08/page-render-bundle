@@ -12,6 +12,8 @@ use PageRender\Formatter\FormatContext;
 use PageRender\Formatter\FormatterInterface;
 use PageRender\Tests\Fixtures\Model\Item;
 use PageRender\Tests\Fixtures\Model\Status;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use PageRender\Value\Html;
 use PageRender\Value\Row;
 use Symfony\Component\DomCrawler\Crawler;
@@ -20,6 +22,7 @@ use Twig\Error\RuntimeError;
 
 final class DetailsBlockRenderTest extends DetailsTestCase
 {
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testDefinitionListInCard(): void
     {
         $item = new Item(7, 'Widget', null, true, new \DateTimeImmutable('2024-01-02 10:00:00 UTC'), Status::Published, ['a', 'b']);
@@ -155,6 +158,7 @@ final class DetailsBlockRenderTest extends DetailsTestCase
         self::assertSame(['Ann', '—'], self::texts($crawler->filter('dd')));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testTwoColumns(): void
     {
         $crawler = $this->renderCrawler(DetailsBlock::create(new Item(1, 'x'))->columns(2)->field('Name', 'name')->field('Id', 'id'));

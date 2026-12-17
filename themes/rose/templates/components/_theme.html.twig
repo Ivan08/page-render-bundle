@@ -1,0 +1,832 @@
+{#
+    Theme "rose" (default): the theme macros for Rose UI (themes/rose/vendor/rose-ui, Rose UI tokens only: --color-*,
+    --rose-*). Overlay of templates/components/_theme.html.twig: the SAME macro names and arguments (only default
+    values may differ; tests/Integration/Theme/MacroParityTest.php). The base file documents every macro, its
+    arguments and the macros that return markup (page_breadcrumbs_separator, table_sort_indicator, form_required).
+
+    Started as a copy of the base macros: a body that still holds the base Tailwind classes is restyled here with
+    Rose UI classes (btn, card, table, input, ...). Structural differences go to the Twig blocks of the base
+    templates (an overlay template that extends '@!PageRender/...'), never to data-pr-* hooks or ARIA.
+
+    Two sections, so components and forms can be edited separately:
+    - components, tables, details, tabs (tab_list, tab, vertical_tab, tab_label, tab_error_dot included);
+    - forms: input, label, help, error, checkbox and every form_* macro.
+#}
+
+{# ===== Rose UI: components, tables, details, tabs (components agent) ===== #}
+
+{#-
+    Rose UI draws state from ARIA attributes the templates already print: aria-selected (tabs), aria-current (page
+    links, breadcrumbs), aria-sort (sortable headers), aria-disabled (pager), hidden (panels, closed menus) and
+    data-state="open" on [data-pr-dropdown] (set by page-render.js). The macros below return no state classes.
+    Rules for bundle markup that Rose UI has no class for are in themes/rose/adapters.css (pr-* classes).
+-#}
+
+{#- Keyboard focus indicator for application templates; inset: drawn inside the element (lists, scroll containers) -#}
+{%- macro focus_ring(inset = false) -%}
+    {{- inset
+        ? 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring'
+        : 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring' -}}
+{%- endmacro -%}
+
+{#-
+    Classes of an icon by the place it is drawn in: icons.icon(name, theme.icon_class(context)).
+    Contexts: default (no context given), button (next to the label of a button or dropdown toggle), button_icon (the
+    only content of an icon button or row action), menu_item, alert (leading icon of alerts and flashes), dismiss
+    (close button of alerts and flashes), tab (tabs and vertical tabs), pagination (previous / next), filter (title of
+    the filter card), filter_caret (open / closed indicator of the filter card), external_link (after a link text),
+    collection_remove (remove button of a collection item). Unknown contexts get the default.
+    Rose UI sizes the direct svg children of .btn, .dropdown-item, .alert, .alert-close, .tab, .nav-link, .page-link and
+    .accordion-trigger itself (the filter card: themes/rose/forms.css): those contexts return ''.
+-#}
+{%- macro icon_class(context = 'default') -%}
+    {%- set contexts = {
+        default: 'size-5',
+        button: '',
+        button_icon: '',
+        menu_item: '',
+        alert: '',
+        dismiss: '',
+        tab: '',
+        pagination: '',
+        filter: '',
+        filter_caret: '',
+        external_link: 'ml-0.5 inline-block size-3.5 align-[-0.125em]',
+        collection_remove: '',
+    } -%}
+    {{- contexts[context] ?? contexts.default -}}
+{%- endmacro -%}
+
+{#-
+    Buttons: primary = brand (the one main action), secondary = neutral outline, danger = soft danger (Rose UI pairs a
+    destructive action with the main one that way), success / warning / info = a tone of the solid button
+-#}
+{%- macro button(variant = 'secondary', size = 'md', icon_only = false) -%}
+    {%- set variants = {
+        primary: '',
+        secondary: 'btn-outline tone-neutral',
+        success: 'tone-success',
+        danger: 'btn-soft tone-danger',
+        warning: 'tone-warning',
+        info: 'tone-info',
+    } -%}
+    {{- ('btn' ~ (size == 'sm' ? ' btn-sm' : '') ~ (icon_only ? ' btn-icon' : '') ~ ' ' ~ (variants[variant] ?? variants.secondary))|trim -}}
+{%- endmacro -%}
+
+{#-
+    Compact button used for actions inside table rows: a square icon button, or a small text button (icon_only = false).
+    Rose UI tables keep row actions neutral (brand is for the one main action of the page); danger stays red.
+-#}
+{%- macro row_action(variant = 'secondary', icon_only = true) -%}
+    {{- 'btn btn-ghost btn-sm' ~ (icon_only ? ' btn-icon' : '') ~ (variant == 'danger' ? ' tone-danger' : ' tone-neutral') -}}
+{%- endmacro -%}
+
+{#- Wrapper [data-pr-dropdown] of a dropdown: the toggle button and the menu (data-state="open" shows the menu) -#}
+{%- macro dropdown() -%}
+    {{- 'dropdown' -}}
+{%- endmacro -%}
+
+{#- Item inside a dropdown menu -#}
+{%- macro menu_item(variant = 'secondary') -%}
+    {{- variant == 'danger' ? 'dropdown-item dropdown-item-danger' : 'dropdown-item' -}}
+{%- endmacro -%}
+
+{#- Dropdown menu [data-pr-dropdown-menu] (toggled with "hidden"; page-render.js positions it while it is open) -#}
+{%- macro menu() -%}
+    {{- 'dropdown-menu' -}}
+{%- endmacro -%}
+
+{#- Small <form> around the submit button of a POST action; menu: inside a dropdown menu -#}
+{%- macro action_form(menu = false) -%}
+    {{- menu ? 'block' : 'inline-flex' -}}
+{%- endmacro -%}
+
+{#- Default wrapper of a list of actions (components/actions.html.twig) -#}
+{%- macro actions() -%}
+    {{- 'flex flex-wrap items-center gap-2' -}}
+{%- endmacro -%}
+
+{%- macro badge(variant = 'secondary') -%}
+    {%- set tones = {
+        primary: 'tone-brand',
+        secondary: 'tone-neutral',
+        success: 'tone-success',
+        danger: 'tone-danger',
+        warning: 'tone-warning',
+        info: 'tone-info',
+    } -%}
+    {{- 'badge ' ~ (tones[variant] ?? tones.secondary) -}}
+{%- endmacro -%}
+
+{#-
+    Alert (AlertBlock, flash messages, root errors of a form). Its children are direct children of the alert:
+    an optional leading icon (icon_class('alert')), the content (alert_content() / page_flash_content()) and an
+    optional close button (details_dismiss() / page_dismiss()).
+-#}
+{%- macro alert(variant = 'info') -%}
+    {%- set tones = {success: 'tone-success', danger: 'tone-danger', warning: 'tone-warning', info: 'tone-info'} -%}
+    {{- 'alert ' ~ (tones[variant] ?? tones.info) -}}
+{%- endmacro -%}
+
+{#- Content of an alert: the title and the text (AlertBlock), the title and the error list (form errors) -#}
+{%- macro alert_content() -%}
+    {{- 'alert-content' -}}
+{%- endmacro -%}
+
+{%- macro alert_title() -%}
+    {{- 'alert-title' -}}
+{%- endmacro -%}
+
+{#- Message of an AlertBlock; has_title: it follows the title (muted), alone it keeps the text colour -#}
+{%- macro alert_text(has_title = false) -%}
+    {{- has_title ? 'alert-text' : '' -}}
+{%- endmacro -%}
+
+{%- macro card() -%}
+    {{- 'card' -}}
+{%- endmacro -%}
+
+{%- macro card_header() -%}
+    {{- 'card-header' -}}
+{%- endmacro -%}
+
+{#- Title and description block of a card header (next to the header actions) -#}
+{%- macro card_heading() -%}
+    {{- 'min-w-0' -}}
+{%- endmacro -%}
+
+{%- macro card_title() -%}
+    {{- 'card-title' -}}
+{%- endmacro -%}
+
+{%- macro card_description() -%}
+    {{- 'card-description' -}}
+{%- endmacro -%}
+
+{#- Wrapper of the actions of a card header (SectionBlock, DetailsBlock, TableBlock) -#}
+{%- macro card_actions() -%}
+    {{- 'card-actions flex-wrap' -}}
+{%- endmacro -%}
+
+{%- macro card_body() -%}
+    {{- 'card-body' -}}
+{%- endmacro -%}
+
+{#- Body of a SectionBlock: its child blocks one under another -#}
+{%- macro section_body() -%}
+    {{- 'card-body space-y-6' -}}
+{%- endmacro -%}
+
+{#- ActionBarBlock: a toolbar with a start group and an end group (the end group stays on the right alone) -#}
+{%- macro action_bar() -%}
+    {{- 'toolbar' -}}
+{%- endmacro -%}
+
+{%- macro action_bar_start() -%}
+    {{- 'toolbar-group' -}}
+{%- endmacro -%}
+
+{%- macro action_bar_end() -%}
+    {{- 'toolbar-group ms-auto justify-end' -}}
+{%- endmacro -%}
+
+{#- Inline text link (Rose UI has no link class: the brand text colour of soft surfaces, underline on hover) -#}
+{%- macro link() -%}
+    {{- 'rounded-sm font-medium text-(--rose-brand-soft-fg) underline-offset-2 hover:underline' -}}
+{%- endmacro -%}
+
+{%- macro muted() -%}
+    {{- 'text-sm text-fg-muted' -}}
+{%- endmacro -%}
+
+{#- Tabs: the selected tab is styled through aria-selected (JS only toggles aria-selected / hidden) -#}
+
+{#- Wrapper [data-pr-tabs] of a TabsBlock (tab list + panels) -#}
+{%- macro tabs() -%}
+    {{- 'tabs' -}}
+{%- endmacro -%}
+
+{%- macro tab_list() -%}
+    {{- 'tab-list' -}}
+{%- endmacro -%}
+
+{%- macro tab() -%}
+    {{- 'tab' -}}
+{%- endmacro -%}
+
+{#-
+    Tab of a vertical tab list (tabbed forms): a Rose UI nav link, its text in tab_label(true). Long labels wrap inside
+    the narrow list (a Rose UI nav link is one line high and would push the list wider).
+-#}
+{%- macro vertical_tab() -%}
+    {{- 'nav-link h-auto min-h-10 w-full min-w-0 py-2 whitespace-normal' -}}
+{%- endmacro -%}
+
+{#- Text of a tab (<span> after the icon); vertical: a tab of a vertical tab list -#}
+{%- macro tab_label(vertical = false) -%}
+    {{- vertical ? 'nav-text' : '' -}}
+{%- endmacro -%}
+
+{#- Error marker of a tab (Rose UI has none): a danger dot; its transparent border stays visible in forced colours -#}
+{%- macro tab_error_dot() -%}
+    {{- 'pr-tab-error-dot' -}}
+{%- endmacro -%}
+
+{#- Counter after a tab label -#}
+{%- macro counter() -%}
+    {{- 'badge' -}}
+{%- endmacro -%}
+
+{#-
+    Details (definition list). columns: 1 = label next to the value (Rose UI desc-list), 2 = two columns of stacked
+    items (pr-desc-list-2, adapters.css)
+-#}
+{%- macro details_list(columns = 1) -%}
+    {{- columns == 2 ? 'desc-list pr-desc-list-2' : 'desc-list' -}}
+{%- endmacro -%}
+
+{%- macro details_item(columns = 1) -%}
+    {{- 'min-w-0' -}}
+{%- endmacro -%}
+
+{%- macro details_term() -%}
+    {{- 'min-w-0 break-words' -}}
+{%- endmacro -%}
+
+{%- macro details_value(columns = 1) -%}
+    {{- 'min-w-0 break-words' -}}
+{%- endmacro -%}
+
+{#- Tab panel of TabsBlock (focusable: tabindex="0") -#}
+{%- macro details_tab_panel() -%}
+    {{- 'tab-panel space-y-6' -}}
+{%- endmacro -%}
+
+{#- GridBlock: one column, two from "md", the given number from "xl" -#}
+{%- macro details_grid(columns = 2) -%}
+    {%- set variants = {
+        1: 'grid grid-cols-1 gap-6',
+        2: 'grid grid-cols-1 gap-6 md:grid-cols-2',
+        3: 'grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3',
+        4: 'grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4',
+    } -%}
+    {{- variants[columns] ?? variants[2] -}}
+{%- endmacro -%}
+
+{%- macro details_grid_item(span = 1) -%}
+    {%- set variants = {
+        1: 'min-w-0',
+        2: 'min-w-0 md:col-span-2',
+        3: 'min-w-0 md:col-span-2 xl:col-span-3',
+        4: 'min-w-0 md:col-span-2 xl:col-span-4',
+    } -%}
+    {{- variants[span] ?? variants[1] -}}
+{%- endmacro -%}
+
+{#- Close button of dismissible alerts -#}
+{%- macro details_dismiss() -%}
+    {{- 'alert-close' -}}
+{%- endmacro -%}
+
+{#- Page rendering: default layout, page header, breadcrumbs, flash messages -#}
+
+{#- <body> of the default layout (Rose UI styles body itself: canvas, text colour, font) -#}
+{%- macro page_body() -%}
+    {{- 'antialiased' -}}
+{%- endmacro -%}
+
+{#- <main id="main" tabindex="-1">: the skip link target, no outline when focused by it -#}
+{%- macro page_main() -%}
+    {{- 'page w-full focus:outline-hidden' -}}
+{%- endmacro -%}
+
+{%- macro page_skip_link() -%}
+    {{- 'sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-fg focus:shadow-pop' -}}
+{%- endmacro -%}
+
+{%- macro page_header() -%}
+    {{- 'page-header' -}}
+{%- endmacro -%}
+
+{#- Breadcrumbs and title block of the page header (next to the page actions) -#}
+{%- macro page_heading() -%}
+    {{- 'min-w-0 space-y-2' -}}
+{%- endmacro -%}
+
+{%- macro page_title() -%}
+    {{- 'page-title' -}}
+{%- endmacro -%}
+
+{#- Wrapper of the page header actions (Page::action()) -#}
+{%- macro page_actions() -%}
+    {{- 'page-actions' -}}
+{%- endmacro -%}
+
+{%- macro page_blocks() -%}
+    {{- 'space-y-6' -}}
+{%- endmacro -%}
+
+{#- Breadcrumbs: <ol> list, <li> items; .breadcrumb draws the separators (li + li::before) -#}
+{%- macro page_breadcrumbs() -%}
+    {{- 'breadcrumb' -}}
+{%- endmacro -%}
+
+{%- macro page_breadcrumbs_item() -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{#- MARKUP: separator printed inside every breadcrumb item but the first ('': .breadcrumb > li + li::before draws it) -#}
+{%- macro page_breadcrumbs_separator() -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{%- macro page_breadcrumbs_link() -%}
+    {{- 'rounded-sm' -}}
+{%- endmacro -%}
+
+{#- Text of a breadcrumb; current: the current page (aria-current="page", styled by .breadcrumb) -#}
+{%- macro page_breadcrumbs_text(current = false) -%}
+    {{- current ? 'text-fg' : 'text-fg-muted' -}}
+{%- endmacro -%}
+
+{#- Container of the flash messages (each one is an alert) -#}
+{%- macro page_flashes() -%}
+    {{- 'mb-6 space-y-3' -}}
+{%- endmacro -%}
+
+{#- Message of a flash alert (between its icon and its close button) -#}
+{%- macro page_flash_content() -%}
+    {{- 'alert-content' -}}
+{%- endmacro -%}
+
+{#- Close button of flash messages -#}
+{%- macro page_dismiss() -%}
+    {{- 'alert-close' -}}
+{%- endmacro -%}
+
+{#- Table area: data tables (blocks/table.html.twig), sort links and the pager (components/pagination.html.twig) -#}
+
+{#- Root of a TableBlock; card: TableBlock::card() (false: the table is nested in another card) -#}
+{%- macro table_card(card = true) -%}
+    {{- card ? 'card overflow-hidden' : 'min-w-0' -}}
+{%- endmacro -%}
+
+{%- macro table_container() -%}
+    {{- 'table-wrap' -}}
+{%- endmacro -%}
+
+{%- macro table() -%}
+    {{- 'table' -}}
+{%- endmacro -%}
+
+{#- <thead> / <tbody>: Rose UI styles the cells of .table -#}
+{%- macro table_head() -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{%- macro table_body() -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{#- Header cell; align: 'left' | 'center' | 'right' (header cells never wrap in Rose UI) -#}
+{%- macro table_th(align = 'left', nowrap = false) -%}
+    {%- set aligns = {left: 'text-left', center: 'text-center', right: 'cell-num'} -%}
+    {{- aligns[align] ?? aligns.left -}}
+{%- endmacro -%}
+
+{#- Body cell; align: 'left' | 'center' | 'right' (right: .cell-num, tabular digits) -#}
+{%- macro table_td(align = 'left', nowrap = false) -%}
+    {%- set aligns = {left: 'text-left', center: 'text-center', right: 'cell-num'} -%}
+    {{- (aligns[align] ?? aligns.left) ~ (nowrap ? ' whitespace-nowrap' : '') -}}
+{%- endmacro -%}
+
+{#- Last column with row actions -#}
+{%- macro table_actions_cell() -%}
+    {{- 'cell-actions' -}}
+{%- endmacro -%}
+
+{#- Wrapper of the row actions inside the actions cell -#}
+{%- macro table_row_actions() -%}
+    {{- 'inline-flex items-center justify-end gap-1' -}}
+{%- endmacro -%}
+
+{#- Row; clickable: tr[data-pr-href] (Rose UI highlights every row on hover) -#}
+{%- macro table_row(clickable = false) -%}
+    {{- clickable ? 'cursor-pointer focus-within:bg-surface-2' : '' -}}
+{%- endmacro -%}
+
+{#- Accessible link of a clickable row: visually hidden until focused -#}
+{%- macro table_row_link() -%}
+    {{- 'sr-only rounded-sm font-medium text-(--rose-brand-soft-fg) focus:not-sr-only focus:mr-2' -}}
+{%- endmacro -%}
+
+{#- Sort link: .th-sort, its state comes from aria-sort of the enclosing <th> -#}
+{%- macro table_sort_link(active = false) -%}
+    {{- 'th-sort rounded-sm' -}}
+{%- endmacro -%}
+
+{#-
+    MARKUP: direction indicator after the text of a sort link. direction: null (sortable, not sorted), 'asc' or 'desc'.
+    One arrow for both directions: th[aria-sort="descending"] .th-sort > svg rotates it (Rose UI); unsorted: "sort".
+-#}
+{%- macro table_sort_indicator(direction = null) -%}
+    {%- import '@PageRender/components/icons.html.twig' as icons -%}
+    {{- icons.icon(direction is null ? 'sort' : 'sort-asc', '') -}}
+{%- endmacro -%}
+
+{#- Cell of the empty row (colspan: every column): no padding, no row hover -#}
+{%- macro table_empty() -%}
+    {{- 'p-0 bg-transparent' -}}
+{%- endmacro -%}
+
+{#- Wrapper of the empty message inside the empty cell: Rose UI empty state (pr-table-empty draws its icon) -#}
+{%- macro table_empty_content() -%}
+    {{- 'empty pr-table-empty' -}}
+{%- endmacro -%}
+
+{#- Footer of a table: the summary and the pager -#}
+{%- macro table_footer() -%}
+    {{- 'card-footer justify-between' -}}
+{%- endmacro -%}
+
+{#- Pager <nav>: the page links, the ellipses and previous / next are its direct children -#}
+{%- macro table_pagination() -%}
+    {{- 'pagination' -}}
+{%- endmacro -%}
+
+{#- Text "Previous" / "Next" next to the arrow: Rose UI page links are icon-only, the text stays for screen readers -#}
+{%- macro table_pagination_step_label() -%}
+    {{- 'sr-only' -}}
+{%- endmacro -%}
+
+{#- Pager item; the state comes from aria-current="page" / aria-disabled="true" -#}
+{%- macro table_pagination_item(state = 'default') -%}
+    {{- 'page-link' -}}
+{%- endmacro -%}
+
+{%- macro table_pagination_ellipsis() -%}
+    {{- 'page-gap' -}}
+{%- endmacro -%}
+
+{#- Formatters: ListFormatter::badges(), ImageFormatter (default classes), JsonFormatter, KeyValueFormatter -#}
+{%- macro formatter_badges() -%}
+    {{- 'inline-flex flex-wrap items-center gap-1' -}}
+{%- endmacro -%}
+
+{%- macro formatter_image() -%}
+    {{- 'inline-block max-h-16 max-w-32 rounded-lg object-cover' -}}
+{%- endmacro -%}
+
+{#- <pre> of a JSON value (focusable: it scrolls; the global :focus-visible outline); pretty: indented JSON (no wrapping) -#}
+{%- macro formatter_json(pretty = false) -%}
+    {{- (pretty ? 'max-h-96 overflow-auto whitespace-pre' : 'max-h-96 overflow-auto whitespace-pre-wrap break-all') ~ ' rounded-lg border border-line bg-surface-2 p-3 font-mono text-xs text-fg' -}}
+{%- endmacro -%}
+
+{#- <dl> of key / value pairs: <dt> key, <dd> value -#}
+{%- macro formatter_key_value() -%}
+    {{- 'grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm' -}}
+{%- endmacro -%}
+
+{%- macro formatter_key_value_term() -%}
+    {{- 'break-words text-fg-muted' -}}
+{%- endmacro -%}
+
+{%- macro formatter_key_value_value() -%}
+    {{- 'min-w-0 break-words' -}}
+{%- endmacro -%}
+
+{# ===== Rose UI: forms (forms agent) ===== #}
+
+{#-
+    Rose UI forms: .field > .label + .input / .select / .textarea + .hint (.hint-error under an invalid control).
+    The invalid look comes from aria-invalid="true", which form_row puts on the widget of an invalid field, so the
+    "invalid" arguments are not used. Rules Rose UI has no class for (filter card, choice buttons, file / color / code
+    inputs, forced colors) are in themes/rose/forms.css (pr-* classes).
+    context: 'form' (form blocks) | 'filter' (fields of a filter form: Rose UI filter bar, small controls)
+-#}
+{%- macro input(invalid = false, context = 'form') -%}
+    {{- context == 'filter' ? 'input input-sm' : 'input' -}}
+{%- endmacro -%}
+
+{#-
+    Label of a field; required: the field is required. Rose UI draws the marker (.label-required::after, forms.css for
+    .filter-field-label), so form_required('label') prints nothing.
+-#}
+{%- macro label(required = false, context = 'form') -%}
+    {{- (context == 'filter' ? 'filter-field-label' : 'label') ~ (required ? ' label-required' : '') -}}
+{%- endmacro -%}
+
+{%- macro help() -%}
+    {{- 'hint' -}}
+{%- endmacro -%}
+
+{%- macro error() -%}
+    {{- 'hint hint-error' -}}
+{%- endmacro -%}
+
+{%- macro checkbox() -%}
+    {{- 'checkbox' -}}
+{%- endmacro -%}
+
+{#- Forms (form_*): layout of FormBlock / TabbedFormBlock, the form theme (form/theme.html.twig) and the widgets -#}
+
+{#-
+    <form> element of a form block: a flex column inside the .card, so its .card-body and .card-footer are laid out
+    as Rose UI cards expect (the standalone POST forms follow it, outside). Merged with the "class" of the FormType "attr".
+-#}
+{%- macro form_card() -%}
+    {{- 'flex min-w-0 flex-1 flex-col' -}}
+{%- endmacro -%}
+
+{#- Body of a form: rows, tabs and the remaining fields, one under another (hidden inputs take no space) -#}
+{%- macro form_body() -%}
+    {{- 'form-grid' -}}
+{%- endmacro -%}
+
+{#-
+    A row of fields: Rose UI .form-grid with 12 columns, cells sized with form_col(). Filter: no box of its own
+    (display: contents), the fields are items of the filter bar (form_filter_layout()).
+-#}
+{%- macro form_grid(context = 'form') -%}
+    {{- context == 'filter' ? 'contents' : 'form-grid grid-cols-12 gap-x-6' -}}
+{%- endmacro -%}
+
+{#-
+    Grid cell of a field by PageRender\Form\Width value; full width on small screens. A .form-grid itself: the rows
+    of a RepeatedType (first, second) are stacked in one cell. Filter: '' (no cell).
+-#}
+{%- macro form_col(width = 'full', context = 'form') -%}
+    {%- set widths = {
+        full: 'col-span-12',
+        three_quarters: 'col-span-12 lg:col-span-9',
+        two_thirds: 'col-span-12 md:col-span-8',
+        half: 'col-span-12 md:col-span-6',
+        third: 'col-span-12 md:col-span-4',
+        quarter: 'col-span-12 sm:col-span-6 lg:col-span-3',
+    } -%}
+    {{- context == 'filter' ? '' : 'form-grid min-w-0 ' ~ (widths[width] ?? widths.full) -}}
+{%- endmacro -%}
+
+{#-
+    Row of one field (label, control, errors, help) and of a checkbox / radio; merged with "row_attr".
+    Rose UI .field; filter: .filter-field (every field takes a share of the bar, up to 22rem, see forms.css).
+-#}
+{%- macro form_row(context = 'form', width = 'full') -%}
+    {{- context == 'filter' ? 'filter-field filter-field-grow' : 'field' -}}
+{%- endmacro -%}
+
+{#-
+    Footer of a form block: Rose UI .card-footer, a sibling of the .card-body inside the <form>.
+    compact (filters): the last item of the filter bar, small buttons (pr-filter-actions, forms.css).
+-#}
+{%- macro form_footer(compact = false) -%}
+    {{- compact ? 'pr-filter-actions flex flex-wrap items-center gap-2' : 'card-footer' -}}
+{%- endmacro -%}
+
+{#- Secondary actions of the footer (left part) -#}
+{%- macro form_footer_actions() -%}
+    {{- 'flex flex-wrap items-center gap-2' -}}
+{%- endmacro -%}
+
+{#- Right part of the footer: reset, cancel, submit -#}
+{%- macro form_footer_main(compact = false) -%}
+    {{- compact ? 'flex flex-wrap items-center gap-2' : 'ms-auto flex flex-wrap items-center gap-2' -}}
+{%- endmacro -%}
+
+{#- Error list inside the root errors alert (after its alert_title()) -#}
+{%- macro form_errors_summary() -%}
+    {{- 'mt-1 list-disc space-y-1 ps-5' -}}
+{%- endmacro -%}
+
+{#-
+    MARKUP: required marker after the text of the label of a required field. kind: 'label' | 'legend' | 'check'.
+    Labels and legends carry .label-required (Rose UI draws " *"); a label after a checkbox / radio / switch has no
+    Rose UI rule, so it gets the marker element. aria-hidden: the control itself has the required attribute.
+-#}
+{%- macro form_required(kind = 'label') -%}
+    {%- if kind == 'check' -%}
+        <span class="ms-0.5 text-(--rose-danger-solid)" aria-hidden="true">*</span>
+    {%- endif -%}
+{%- endmacro -%}
+
+{#-
+    Compound field (<fieldset>): legend, the content, errors, help. Rose UI has no fieldset class: a .field like the
+    simple rows (petal indents its legend and hints the same way); the legend is no grid item, so it keeps a margin.
+-#}
+{%- macro form_fieldset() -%}
+    {{- 'field' -}}
+{%- endmacro -%}
+
+{%- macro form_legend(required = false) -%}
+    {{- 'label mb-1.5' ~ (required ? ' label-required' : '') -}}
+{%- endmacro -%}
+
+{#- Container of the fields of a compound form (fieldset content) -#}
+{%- macro form_compound() -%}
+    {{- 'form-grid' -}}
+{%- endmacro -%}
+
+{#- Parts of a date/time widget rendered as several selects: one line, the parts share its width -#}
+{%- macro form_inline_group() -%}
+    {{- 'flex items-center gap-2 *:min-w-0' -}}
+{%- endmacro -%}
+
+{#- Input with a prefix / suffix text (money with its currency, percent with its symbol): Rose UI .input-group -#}
+{%- macro form_input_group() -%}
+    {{- 'input-group' -}}
+{%- endmacro -%}
+
+{%- macro form_addon() -%}
+    {{- 'input-addon' -}}
+{%- endmacro -%}
+
+{%- macro form_select(invalid = false, context = 'form') -%}
+    {{- context == 'filter' ? 'select input-sm' : 'select' -}}
+{%- endmacro -%}
+
+{%- macro form_textarea(invalid = false, context = 'form') -%}
+    {{- 'textarea' -}}
+{%- endmacro -%}
+
+{#- Checkbox / radio / switch with its label on the right: Rose UI .choice -#}
+{%- macro form_check_row() -%}
+    {{- 'choice' -}}
+{%- endmacro -%}
+
+{%- macro form_check_label(required = false) -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{%- macro form_radio() -%}
+    {{- 'radio' -}}
+{%- endmacro -%}
+
+{#- Native file input styled as a Rose UI field (its button: forms.css); the browser shows the chosen file names -#}
+{%- macro form_file(invalid = false) -%}
+    {{- 'input pr-file' -}}
+{%- endmacro -%}
+
+{#-
+    Rose UI .range. Its WebKit fill follows --value, which only Rose UI JS updates: pr-range draws a plain track
+    there instead (forms.css); Firefox fills the track natively.
+-#}
+{%- macro form_range() -%}
+    {{- 'range pr-range' -}}
+{%- endmacro -%}
+
+{%- macro form_color() -%}
+    {{- 'pr-color' -}}
+{%- endmacro -%}
+
+{#- Expanded choice (radio / checkbox list) -#}
+{%- macro form_choice() -%}
+    {{- 'grid gap-3' -}}
+{%- endmacro -%}
+
+{%- macro form_choice_list() -%}
+    {{- 'grid justify-items-start gap-3' -}}
+{%- endmacro -%}
+
+{%- macro form_choice_option() -%}
+    {{- 'choice' -}}
+{%- endmacro -%}
+
+{%- macro form_option_label() -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{#- "Select all / none" buttons of a long checkbox list -#}
+{%- macro form_check_all() -%}
+    {{- 'pr-check-all flex flex-wrap items-center gap-4' -}}
+{%- endmacro -%}
+
+{%- macro form_check_all_button() -%}
+    {{- 'btn btn-link btn-xs' -}}
+{%- endmacro -%}
+
+{#-
+    Widget "choice_buttons": a Rose UI segmented group (.btn-group look) of the real radios / checkboxes: each option
+    is a wrapper with the visually hidden input and its label (.btn). Rose UI styles only aria-pressed buttons, so the
+    checked, focused, joined and wrapping states and the forced colors fallback are in forms.css (pr-choice-buttons).
+-#}
+{%- macro form_choice_buttons() -%}
+    {{- 'btn-group pr-choice-buttons' -}}
+{%- endmacro -%}
+
+{#- Wrapper of one option: its input and its label -#}
+{%- macro form_choice_button_item() -%}
+    {{- 'relative flex' -}}
+{%- endmacro -%}
+
+{#- The real radio / checkbox of an option: visually hidden, still focusable, before its label -#}
+{%- macro form_choice_button_input() -%}
+    {{- 'sr-only' -}}
+{%- endmacro -%}
+
+{%- macro form_choice_button() -%}
+    {{- 'btn btn-outline btn-sm tone-neutral' -}}
+{%- endmacro -%}
+
+{#-
+    Widget "switch": Rose UI .switch is the checkbox itself (role="switch"); the overlay form theme
+    (themes/rose/templates/form/theme.html.twig) renders no wrapper and no track. Forced colors: forms.css.
+-#}
+{%- macro form_switch() -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{%- macro form_switch_input() -%}
+    {{- 'switch' -}}
+{%- endmacro -%}
+
+{%- macro form_switch_track() -%}
+    {{- '' -}}
+{%- endmacro -%}
+
+{#- Widget "code": monospace textarea (or input, see input.pr-code in forms.css) -#}
+{%- macro form_code(invalid = false) -%}
+    {{- 'textarea pr-code font-mono leading-relaxed' -}}
+{%- endmacro -%}
+
+{#- Collections (data-pr-collection): Rose UI has no repeater, items are bordered boxes -#}
+{%- macro form_collection() -%}
+    {{- 'flex flex-col items-start gap-3' -}}
+{%- endmacro -%}
+
+{%- macro form_collection_items() -%}
+    {{- 'grid w-full gap-3' -}}
+{%- endmacro -%}
+
+{%- macro form_collection_item() -%}
+    {{- 'flex items-start gap-3 rounded-[calc(var(--rose-radius-card)*0.75)] border border-line p-3 sm:p-4' -}}
+{%- endmacro -%}
+
+{#- The entry of a collection item (next to its remove button) -#}
+{%- macro form_collection_item_content() -%}
+    {{- 'min-w-0 flex-1' -}}
+{%- endmacro -%}
+
+{#- "No items" text, visible only while the list is empty -#}
+{%- macro form_collection_empty() -%}
+    {{- 'hint hidden only:block' -}}
+{%- endmacro -%}
+
+{#-
+    Tabs of a tabbed form: Rose UI .tabs (tab_list / tab: .tab-list / .tab); vertical sub-tabs are a Rose UI .nav
+    column (vertical_tab: .nav-link) next to their panels.
+-#}
+{%- macro form_tabs(vertical = false) -%}
+    {{- vertical ? 'flex flex-col gap-6 md:flex-row' : 'tabs' -}}
+{%- endmacro -%}
+
+{%- macro form_vertical_tab_list() -%}
+    {{- 'nav shrink-0 content-start md:w-56' -}}
+{%- endmacro -%}
+
+{#- Vertical: the panels start level with the first sub-tab (no .tab-panel top padding) -#}
+{%- macro form_tab_panels(vertical = false) -%}
+    {{- vertical ? 'min-w-0 flex-1 [&>.tab-panel]:pt-0' : 'min-w-0' -}}
+{%- endmacro -%}
+
+{%- macro form_tab_panel() -%}
+    {{- 'tab-panel form-grid' -}}
+{%- endmacro -%}
+
+{#-
+    Filter card (<details>, FormBlock::filter()): a Rose UI card with an accordion trigger (<summary>: icon, title,
+    active filters counter, caret) and a body with the description and the <form>: the fields and the footer are
+    items of a Rose UI .filter-bar (form_filter_fields() and form_grid('filter') have no box of their own).
+    Paddings, caret and field sizes: forms.css (pr-filter*).
+-#}
+{%- macro form_filter() -%}
+    {{- 'card accordion-item pr-filter overflow-clip' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_summary() -%}
+    {{- 'accordion-trigger' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_heading() -%}
+    {{- 'pr-filter-heading' -}}
+{%- endmacro -%}
+
+{#- Number of active filters next to the title -#}
+{%- macro form_filter_counter() -%}
+    {{- 'badge badge-solid tone-neutral filter-badge' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_body() -%}
+    {{- 'pr-filter-body' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_description() -%}
+    {{- 'text-sm text-fg-muted' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_layout() -%}
+    {{- 'filter-bar border-0 p-0' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_fields() -%}
+    {{- 'pr-filter-fields contents' -}}
+{%- endmacro -%}

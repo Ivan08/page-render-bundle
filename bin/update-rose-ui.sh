@@ -3,7 +3,7 @@
 #
 #     bin/update-rose-ui.sh [git-ref]     # default: main
 #
-# Then rebuild the theme stylesheets (npm run build:css), run the tests and review the diff.
+# Then rebuild the theme stylesheets and the Rose UI icon templates (npm run build:css), run the tests and review the diff.
 # The files are copied unmodified; UPSTREAM records the repository and the commit.
 set -euo pipefail
 

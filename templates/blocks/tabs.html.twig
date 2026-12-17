@@ -18,14 +18,15 @@
 {%- set panels = block.panels|filter(panel => page_render_is_granted(panel.grantedAttribute, panel.grantedSubject)) -%}
 {%- if panels|length > 0 -%}
     {%- set selected = block.selectedId(panels|map(panel => panel.id)) -%}
-    <div id="{{ tabs_id }}" data-pr-tabs{% if block.syncHash %} data-pr-tabs-hash{% endif %}{% if block.getCssClass() %} class="{{ block.getCssClass() }}"{% endif %}>
+    {%- set tabs_class = (theme.tabs() ~ ' ' ~ block.getCssClass())|trim -%}
+    <div id="{{ tabs_id }}" data-pr-tabs{% if block.syncHash %} data-pr-tabs-hash{% endif %}{{ page_render_attrs({class: tabs_class ?: null}) }}>
         <div role="tablist" aria-orientation="horizontal" aria-label="{{ block.label is not null ? page_render_text(block.label) : 'tabs.label'|trans({}, 'PageRenderBundle') }}" class="{{ theme.tab_list() }}">
             {%- for panel in panels -%}
                 {%- set is_selected = panel.id == selected -%}
                 {%- set has_errors = panel.hasErrors() -%}
                 <button type="button" role="tab" id="{{ tabs_id }}-tab-{{ panel.id }}" aria-controls="{{ tabs_id }}-panel-{{ panel.id }}" aria-selected="{{ is_selected ? 'true' : 'false' }}" tabindex="{{ is_selected ? '0' : '-1' }}" data-pr-tab="{{ panel.id }}"{% if has_errors %} data-pr-tab-error{% endif %} class="{{ theme.tab() }}">
-                    {{- icons.icon(panel.icon, 'size-4 shrink-0') -}}
-                    <span>{{ page_render_text(panel.label) }}</span>
+                    {{- icons.icon(panel.icon, theme.icon_class('tab')) -}}
+                    <span{{ page_render_attrs({class: (theme.tab_label() ~ '')|trim ?: null}) }}>{{ page_render_text(panel.label) }}</span>
                     {%- if panel.count is not null -%}
                         <span class="{{ theme.counter() }}">{{ panel.count }}</span>
                     {%- endif -%}

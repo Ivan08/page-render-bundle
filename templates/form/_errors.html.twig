@@ -5,7 +5,9 @@
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- if form.vars.errors|length > 0 or ((form.vars.submitted ?? false) and not (form.vars.valid ?? true)) -%}
     <div class="{{ theme.alert('danger') }}" role="alert">
-        <p class="font-medium">{{ 'form.errors_title'|trans({}, 'PageRenderBundle') }}</p>
-        {{- form_errors(form, {pr_errors_class: theme.form_errors_summary()}) -}}
+        <div class="{{ theme.alert_content() }}">
+            <p class="{{ theme.alert_title() }}">{{ 'form.errors_title'|trans({}, 'PageRenderBundle') }}</p>
+            {{- form_errors(form, {pr_errors_class: theme.form_errors_summary()}) -}}
+        </div>
     </div>
 {%- endif -%}

@@ -2,7 +2,8 @@
     Group of badges of PageRender\Formatter\ListFormatter::badges().
     Variables: items (list of Markup built by the bundle)
 -#}
-<span class="inline-flex flex-wrap items-center gap-1">
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+<span class="{{ theme.formatter_badges() }}">
     {%- for item in items -%}
         {{ item }}
     {%- endfor -%}

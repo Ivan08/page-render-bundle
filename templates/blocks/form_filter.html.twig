@@ -10,6 +10,10 @@
     inside a lazy Turbo frame, where the document URL is the host page. In a Turbo frame (Page::turboFrame()) the form
     and the default reset link carry data-turbo-frame="{id}" and reload only the frame (which targets "_top"); a
     data-turbo-frame set in the "attr" of the FormType wins.
+
+    The fields are rendered with the context "filter" (form/_rows.html.twig): the theme macros form_grid, form_col,
+    form_row, label, input, form_select and form_textarea receive it, so a theme can lay out filter fields differently
+    (e.g. a single row of small controls). The footer (Apply, Reset) follows the fields inside form_filter_layout().
 #}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- import '@PageRender/components/icons.html.twig' as icons -%}
@@ -22,20 +26,20 @@
 {%- set reset = page_render_form_reset(block, turbo_frame) -%}
 {%- set active = page_render_form_active_filters(block) -%}
 {%- set open = active > 0 or form.vars.errors|length > 0 or not (form.vars.valid ?? true) -%}
-<details id="{{ block.getId() }}" class="group {{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if open %} open{% endif %}>
+<details id="{{ block.getId() }}" class="{{ theme.form_filter() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if open %} open{% endif %}>
     <summary class="{{ theme.form_filter_summary() }}">
-        <span class="inline-flex items-center gap-2">
-            {{- icons.icon('filter', 'size-4 shrink-0 text-gray-500 dark:text-gray-400') -}}
+        <span class="{{ theme.form_filter_heading() }}">
+            {{- icons.icon('filter', theme.icon_class('filter')) -}}
             <span class="{{ theme.card_title() }}">{{ block.title is not null ? page_render_text(block.title) : 'form.filter.title'|trans({}, 'PageRenderBundle') }}</span>
             {%- if active > 0 -%}
-                <span class="{{ theme.counter() }}"><span class="sr-only">{{ 'form.filter.active'|trans({}, 'PageRenderBundle') }}: </span>{{ active }}</span>
+                <span class="{{ theme.form_filter_counter() }}"><span class="sr-only">{{ 'form.filter.active'|trans({}, 'PageRenderBundle') }}: </span>{{ active }}</span>
             {%- endif -%}
         </span>
-        {{- icons.icon('chevron-down', 'size-4 shrink-0 text-gray-500 transition group-open:rotate-180 dark:text-gray-400') -}}
+        {{- icons.icon('chevron-down', theme.icon_class('filter_caret')) -}}
     </summary>
     <div class="{{ theme.form_filter_body() }}">
         {%- if block.description is not null -%}
-            <p class="{{ theme.muted() }} mb-4">{{ page_render_text(block.description) }}</p>
+            <p class="{{ theme.form_filter_description() }}">{{ page_render_text(block.description) }}</p>
         {%- endif -%}
         {{- form_start(form, {action: page_render_form_action(block), attr: turbo_frame is not null ? {'data-turbo-frame': turbo_frame}|merge(form.vars.attr) : form.vars.attr}) -}}
             {%- for field in page_render_form_query_fields(block) -%}
@@ -44,7 +48,7 @@
             <div class="{{ theme.form_filter_layout() }}">
                 <div class="{{ theme.form_filter_fields() }}">
                     {{- include('@PageRender/form/_errors.html.twig', {form: form}, with_context = false) -}}
-                    {{- include('@PageRender/form/_rows.html.twig', {rows: layout.rows|merge(layout.rest), block: block}, with_context = false) -}}
+                    {{- include('@PageRender/form/_rows.html.twig', {rows: layout.rows|merge(layout.rest), block: block, context: 'filter'}, with_context = false) -}}
                     {{- form_rest(form) -}}
                 </div>
                 {{- include('@PageRender/form/_footer.html.twig', {block: block, secondary: secondary, cancel: cancel, reset: reset, compact: true}, with_context = false) -}}

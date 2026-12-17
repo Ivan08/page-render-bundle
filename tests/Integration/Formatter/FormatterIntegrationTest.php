@@ -9,6 +9,8 @@ use PageRender\Formatter\Format;
 use PageRender\Tests\Fixtures\Model\Item;
 use PageRender\Tests\Fixtures\Model\Status;
 use PageRender\Tests\KernelTestCase;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use PageRender\Value\Row;
 use PageRender\Value\ValueRenderer;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -73,6 +75,7 @@ final class FormatterIntegrationTest extends KernelTestCase
         self::assertSame('Без родителя', $html);
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testExternalLinkHintIsTranslated(): void
     {
         $this->bootKernel();
@@ -87,6 +90,7 @@ final class FormatterIntegrationTest extends KernelTestCase
         self::assertSame(' (opens in a new tab)', $this->crawler($html)->filter('a .sr-only')->text(normalizeWhitespace: false));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testBooleanLabelsComeFromTheBundleTranslations(): void
     {
         $this->bootKernel();

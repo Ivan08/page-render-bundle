@@ -6,6 +6,7 @@ namespace PageRender\Tests\Unit\Formatter;
 
 use PageRender\Formatter\FormatContext;
 use PageRender\Formatter\FormatterInterface;
+use PageRender\Tests\PinnedTheme;
 use PageRender\Twig\PageRenderExtension;
 use PageRender\Value\ValueAccessor;
 use PageRender\Value\ValueRenderer;
@@ -23,11 +24,11 @@ use Twig\Environment;
 use Twig\Extension\CoreExtension;
 use Twig\Loader\ArrayLoader as TwigArrayLoader;
 use Twig\Loader\ChainLoader;
-use Twig\Loader\FilesystemLoader;
 
 /**
  * Real ValueRenderer (Symfony Translator with the bundle translations, locale "ru"), real UrlGenerator and a real Twig
- * environment (bundle templates under @PageRender, strict_variables, timezone Europe/Moscow).
+ * environment (bundle templates of the theme of the test under @PageRender, see PinnedTheme; strict_variables, timezone
+ * Europe/Moscow).
  */
 abstract class FormatterTestCase extends TestCase
 {
@@ -89,8 +90,7 @@ abstract class FormatterTestCase extends TestCase
     protected function twig(): Environment
     {
         if (null === $this->twig) {
-            $filesystem = new FilesystemLoader();
-            $filesystem->addPath(\dirname(__DIR__, 3).'/templates', 'PageRender');
+            $filesystem = PinnedTheme::loader(PinnedTheme::current($this));
             $twig = new Environment(new ChainLoader([new TwigArrayLoader(self::APP_TEMPLATES), $filesystem]), [
                 'strict_variables' => true,
                 'autoescape' => 'name',

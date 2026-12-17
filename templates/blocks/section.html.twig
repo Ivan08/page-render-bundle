@@ -9,7 +9,7 @@
 <section id="{{ block_id }}" class="{{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if has_title %} aria-labelledby="{{ block_id }}-title"{% endif %}>
     {%- if has_title or block.description is not null or actions|length > 0 -%}
         <header class="{{ theme.card_header() }}">
-            <div class="min-w-0">
+            <div class="{{ theme.card_heading() }}">
                 {%- if has_title -%}
                     <h2 id="{{ block_id }}-title" class="{{ theme.card_title() }}">{{ page_render_text(block.title) }}</h2>
                 {%- endif -%}
@@ -17,11 +17,11 @@
                     <p class="{{ theme.card_description() }}">{{ page_render_text(block.description) }}</p>
                 {%- endif -%}
             </div>
-            {{- include('@PageRender/components/actions.html.twig', {actions: actions, size: 'sm'}, with_context = false) -}}
+            {{- include('@PageRender/components/actions.html.twig', {actions: actions, size: 'sm', class: theme.card_actions()}, with_context = false) -}}
         </header>
     {%- endif -%}
     {%- if block.blocks|length > 0 -%}
-        <div class="{{ theme.card_body() }} space-y-6">
+        <div class="{{ theme.section_body() }}">
             {%- for child in block.blocks -%}
                 {{ page_render_block(child) }}
             {%- endfor -%}

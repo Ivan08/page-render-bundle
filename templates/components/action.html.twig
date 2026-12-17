@@ -33,9 +33,10 @@
         {%- set menu_id = action.id ~ '-menu' -%}
         {%- set icon_only = action.iconOnly or mode == 'row' -%}
         {#- An icon that renders nothing is treated as no icon: "dots" (icon only) or "chevron-down" after the label -#}
-        {%- set icon = action.icon is null or (icon_only and action.icon == 'chevron-down') ? '' : icons.icon(action.icon, icon_only ? 'size-5' : 'size-4') -%}
-        {%- set icon = (icon ~ '')|trim is not same as('') ? icon : icons.icon(icon_only ? 'dots' : 'chevron-down', icon_only ? 'size-5' : 'size-4') -%}
-        <div class="relative inline-block" data-pr-dropdown>
+        {%- set icon_class = theme.icon_class(icon_only ? 'button_icon' : 'button') -%}
+        {%- set icon = action.icon is null or (icon_only and action.icon == 'chevron-down') ? '' : icons.icon(action.icon, icon_class) -%}
+        {%- set icon = (icon ~ '')|trim is not same as('') ? icon : icons.icon(icon_only ? 'dots' : 'chevron-down', icon_class) -%}
+        <div class="{{ theme.dropdown() }}" data-pr-dropdown>
             <button type="button" id="{{ action.id }}"
                 class="{{ mode == 'row' ? theme.row_action(action.variant.value) : theme.button(action.variant.value, size, action.iconOnly) }}"
                 data-pr-dropdown-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="{{ menu_id }}"
@@ -56,7 +57,7 @@
     {%- endif -%}
 {%- else -%}
     {%- set wants_icon_only = mode == 'row' ? (action.icon is not null) : action.iconOnly -%}
-    {%- set icon = action.icon is null ? '' : icons.icon(action.icon, mode != 'menu' and wants_icon_only ? 'size-5' : 'size-4') -%}
+    {%- set icon = action.icon is null ? '' : icons.icon(action.icon, theme.icon_class(mode == 'menu' ? 'menu_item' : (wants_icon_only ? 'button_icon' : 'button'))) -%}
     {#- Icon-only only when the icon renders: an unknown icon name shows the label instead of an empty control -#}
     {%- set icon_only = wants_icon_only and (icon ~ '')|trim is not same as('') -%}
     {%- set classes = mode == 'row'
@@ -102,7 +103,7 @@
         {%- endset -%}
 
         {%- if part == 'all' -%}
-            <form id="{{ action.id }}" {{ form_attrs }} class="{{ mode == 'menu' ? 'block' : 'inline-flex' }}">
+            <form id="{{ action.id }}" {{ form_attrs }} class="{{ theme.action_form(mode == 'menu') }}">
                 {{- token_input -}}
                 {{- button -}}
             </form>

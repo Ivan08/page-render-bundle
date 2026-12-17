@@ -14,6 +14,8 @@ use PageRender\Form\Row;
 use PageRender\Form\Width;
 use PageRender\Tests\Fixtures\Form\ItemType;
 use PageRender\Tests\Fixtures\Form\ProfileType;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use Symfony\Component\Form\FormInterface;
 use Twig\Error\RuntimeError;
 
@@ -35,6 +37,7 @@ final class FormBlockRenderingTest extends FormTestCase
         return $value;
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testVerticalFormMarkup(): void
     {
         $block = FormBlock::create($this->createForm(ItemType::class, ['title' => 'Hello', 'tags' => ['php']]))
@@ -106,6 +109,7 @@ final class FormBlockRenderingTest extends FormTestCase
         self::assertStringContainsString('bg-brand-500', (string) $submit->attr('class'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testRowsWidthsAndRowAttributes(): void
     {
         $block = FormBlock::create($this->createForm(ItemType::class))
@@ -126,6 +130,7 @@ final class FormBlockRenderingTest extends FormTestCase
         self::assertStringContainsString('col-span-12', (string) $cells->eq(0)->attr('class'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testFieldConfigurationOverridesFormTypeOptions(): void
     {
         $block = FormBlock::create($this->createForm(ItemType::class))
@@ -147,6 +152,7 @@ final class FormBlockRenderingTest extends FormTestCase
         self::assertSame('Description', $crawler->filter('#item_description')->attr('aria-label'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testInvalidSubmitShowsFieldAndRootErrors(): void
     {
         $form = $this->createForm(ProfileType::class);
@@ -224,6 +230,7 @@ final class FormBlockRenderingTest extends FormTestCase
         self::assertCount(1, $crawler->filter('div.custom-field[data-field="title"] input#item_title'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testSubmitConfiguration(): void
     {
         $crawler = $this->render(FormBlock::create($this->createForm(ItemType::class))->submit('Publish', Variant::Success));

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace PageRender\Action;
 
 /**
- * Built-in icons (Heroicons outline, MIT). SVGs live in templates/components/icons.html.twig.
- * Custom icons: pass a string name and add templates/bundles/PageRenderBundle/icons/<name>.svg.twig in the application.
+ * Built-in icons: one template per case, templates/icons/<value>.svg.twig (Heroicons v2 outline, MIT); a theme overlay
+ * may draw them in its own style (themes/<theme>/templates/icons/). Custom icons: pass a string name and add
+ * templates/bundles/PageRenderBundle/icons/<name>.svg.twig in the application (the same path replaces a built-in icon).
+ * The icon template contract is described in templates/components/icons.html.twig.
  */
 enum Icon: string
 {

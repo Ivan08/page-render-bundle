@@ -12,8 +12,10 @@ use PageRender\Block\TabsBlock;
 use PageRender\Block\TemplateBlock;
 use PageRender\Page\Page;
 use PageRender\Tests\Fixtures\Model\Item;
+use PageRender\Tests\PinnedTheme;
 use PageRender\Tests\Unit\Details\Fixture\FormViewBlock;
 use PageRender\Tests\Unit\Details\Fixture\TextBlock;
+use PageRender\Theme\Theme;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -180,6 +182,7 @@ final class TabsBlockRenderTest extends DetailsTestCase
         self::assertSame($url, $frame->filter('a')->attr('href'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testTabWithInvalidFormIsSelectedAndMarked(): void
     {
         $crawler = $this->renderCrawler(TabsBlock::create()->id('t')->tab(

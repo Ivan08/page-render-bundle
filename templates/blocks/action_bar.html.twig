@@ -2,16 +2,17 @@
     ActionBarBlock: start (left) and end (right) groups of actions. Not rendered when no action is visible.
     Variables: block (PageRender\Block\ActionBarBlock), page, page_render.
 #}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- set start = page_render_actions(block.startActions) -%}
 {%- set end = page_render_actions(block.endActions) -%}
 {%- if start|length > 0 or end|length > 0 -%}
-    <div id="{{ block.getId() }}" class="flex flex-wrap items-center justify-between gap-3{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}">
-        <div class="flex flex-wrap items-center gap-2">
+    <div id="{{ block.getId() }}" class="{{ theme.action_bar() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}">
+        <div class="{{ theme.action_bar_start() }}">
             {%- for action in start -%}
                 {{- include('@PageRender/components/action.html.twig', {action: action}, with_context = false) -}}
             {%- endfor -%}
         </div>
-        <div class="ms-auto flex flex-wrap items-center justify-end gap-2">
+        <div class="{{ theme.action_bar_end() }}">
             {%- for action in end -%}
                 {{- include('@PageRender/components/action.html.twig', {action: action}, with_context = false) -}}
             {%- endfor -%}

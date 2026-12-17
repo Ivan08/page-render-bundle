@@ -19,7 +19,9 @@ use PageRender\Table\Twig\TableRuntime;
 use PageRender\Tests\Fixtures\Model\Item;
 use PageRender\Tests\Fixtures\Model\Status;
 use PageRender\Tests\KernelTestCase;
+use PageRender\Tests\PinnedTheme;
 use PageRender\Tests\Unit\Table\Stub\StubAuthorizationChecker;
+use PageRender\Theme\Theme;
 use PageRender\Value\Html;
 use PageRender\Value\Row;
 use PageRender\Value\ValueRenderer;
@@ -69,6 +71,7 @@ final class TableRenderingTest extends KernelTestCase
         self::assertSame(self::XSS, $crawler->filter('tbody tr')->each(static fn (Crawler $tr): string => $tr->filter('td')->eq(1)->text()));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testHeaderAndCellsAreAlignedWithDuplicatePaths(): void
     {
         $date = new \DateTimeImmutable('2024-05-06 07:08:00', new \DateTimeZone('UTC'));
@@ -149,6 +152,7 @@ final class TableRenderingTest extends KernelTestCase
         self::assertSame(['sort' => 'name', 'direction' => 'asc'], self::query((string) $th->filter('a')->attr('href')));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testRowActionsRenderStandaloneFormsWithOneCsrfToken(): void
     {
         $block = TableBlock::create([new Item(1, 'One'), new Item(2, 'Two'), new Item(3, 'Three')])
@@ -362,6 +366,7 @@ final class TableRenderingTest extends KernelTestCase
         self::assertCount(0, $crawler->filter('nav'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testCardCanBeDisabledAndCssClassIsAdded(): void
     {
         $card = $this->crawler($this->render(TableBlock::create([])->cssClass('mt-6')->column('Name', 'name')))->filter('div')->first();

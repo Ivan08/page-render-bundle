@@ -20,10 +20,10 @@
 {%- set show_total = block.showTotal and total is not null -%}
 {%- set title_id = block_id ~ '-title' -%}
 {%- set turbo_frame = (page|default(null)) is not null ? page.turboFrame : null -%}
-<div id="{{ block_id }}" class="{{ block.card ? theme.card() ~ ' overflow-hidden' : 'min-w-0' }}{{ css_class ? ' ' ~ css_class }}">
+<div id="{{ block_id }}" class="{{ theme.table_card(block.card) }}{{ css_class ? ' ' ~ css_class }}">
     {%- if block.title is not null or block.description is not null or show_total or header_actions|length > 0 -%}
         <div class="{{ theme.card_header() }}">
-            <div class="min-w-0">
+            <div class="{{ theme.card_heading() }}">
                 {%- if block.title is not null -%}
                     <h2 id="{{ title_id }}" class="{{ theme.card_title() }}">{{ page_render_text(block.title) }}</h2>
                 {%- endif -%}
@@ -34,7 +34,7 @@
                     <p class="{{ theme.card_description() }}" data-pr-table-total>{{ 'table.total'|trans({'%count%': total}, 'PageRenderBundle') }}</p>
                 {%- endif -%}
             </div>
-            {{- include('@PageRender/components/actions.html.twig', {actions: header_actions, size: 'sm'}, with_context = false) -}}
+            {{- include('@PageRender/components/actions.html.twig', {actions: header_actions, size: 'sm', class: theme.card_actions()}, with_context = false) -}}
         </div>
     {%- endif -%}
     <div class="{{ theme.table_container() }}">
@@ -78,14 +78,16 @@
                         {%- endfor -%}
                         {%- if has_row_actions -%}
                             <td class="{{ theme.table_actions_cell() }}" data-pr-no-row-link>
-                                {{- include('@PageRender/components/actions.html.twig', {actions: page_render_row_actions(block.rowActions, row), mode: 'row', size: 'sm', class: 'inline-flex items-center justify-end gap-1'}, with_context = false) -}}
+                                {{- include('@PageRender/components/actions.html.twig', {actions: page_render_row_actions(block.rowActions, row), mode: 'row', size: 'sm', class: theme.table_row_actions()}, with_context = false) -}}
                             </td>
                         {%- endif -%}
                     </tr>
                 {%- else -%}
                     <tr>
                         <td colspan="{{ max(1, columns|length + (has_row_actions ? 1 : 0)) }}" class="{{ theme.table_empty() }}">
-                            {{- block.emptyMessage is not null ? page_render_text(block.emptyMessage) : 'table.empty'|trans({}, 'PageRenderBundle') -}}
+                            <div{{ page_render_attrs({class: (theme.table_empty_content() ~ '')|trim ?: null}) }}>
+                                {{- block.emptyMessage is not null ? page_render_text(block.emptyMessage) : 'table.empty'|trans({}, 'PageRenderBundle') -}}
+                            </div>
                         </td>
                     </tr>
                 {%- endfor -%}

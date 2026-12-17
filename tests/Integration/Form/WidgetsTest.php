@@ -12,11 +12,14 @@ use PageRender\Form\Tab;
 use PageRender\Form\WidgetRegistry;
 use PageRender\Tests\Fixtures\Form\ItemType;
 use PageRender\Tests\Fixtures\Form\TeamType;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use Symfony\Component\DomCrawler\Crawler;
 use Twig\Error\RuntimeError;
 
 final class WidgetsTest extends FormTestCase
 {
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testSwitch(): void
     {
         $this->boot();
@@ -33,6 +36,7 @@ final class WidgetsTest extends FormTestCase
         self::assertSame('Visible on the site', $crawler->filter('#item_active_help')->text());
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testCode(): void
     {
         $this->boot();
@@ -55,6 +59,7 @@ final class WidgetsTest extends FormTestCase
         self::assertContains('js-title', explode(' ', (string) $input->attr('class')));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testChoiceButtons(): void
     {
         $this->boot();
@@ -82,6 +87,7 @@ final class WidgetsTest extends FormTestCase
         self::assertSame('checked', $crawler->filter('#item_tags_1')->attr('checked'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testCollection(): void
     {
         $this->boot();

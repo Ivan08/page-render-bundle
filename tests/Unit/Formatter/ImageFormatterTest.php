@@ -9,6 +9,8 @@ use PageRender\Exception\LogicException;
 use PageRender\Formatter\Format;
 use PageRender\Formatter\ImageFormatter;
 use PageRender\Tests\Fixtures\Model\Item;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -16,6 +18,7 @@ use Twig\Markup;
 
 final class ImageFormatterTest extends FormatterTestCase
 {
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testValueIsTheUrl(): void
     {
         $img = $this->assertImage($this->render('https://cdn.example.com/a.png', new ImageFormatter()), 'https://cdn.example.com/a.png');

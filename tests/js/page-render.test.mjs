@@ -42,12 +42,23 @@ function setup(body, options = {}) {
         submissions.push(event.target.id);
         event.preventDefault();
     });
-    window.eval(SCRIPT);
+    // beforeScript(window) prepares a broken environment: the error of the script is then returned, not thrown.
+    let scriptError = null;
+    options.beforeScript?.(window);
+    try {
+        window.eval(SCRIPT);
+    } catch (error) {
+        if (!options.beforeScript) {
+            throw error;
+        }
+        scriptError = error;
+    }
     const document = window.document;
 
     return {
         window,
         document,
+        scriptError,
         confirms,
         opened,
         navigations,
@@ -129,6 +140,88 @@ describe('tabs', () => {
         assert.deepEqual(state(env, 't').selected, ['a']);
         env.key(env.$('#t-tab-a'), 'ArrowRight');
         assert.deepEqual(state(env, 't').selected, ['a']);
+    });
+
+    describe('tablists that are not the group\'s own', () => {
+        /** Rose UI tabs: [data-rose-tabs], no data-pr hooks (switched by Rose JS, if the application loads it). */
+        const roseTabs = `<div class="tabs" data-rose-tabs id="rose"><div class="tab-list" role="tablist" aria-label="Rose">
+            <button type="button" class="tab" role="tab" id="r1" aria-controls="rp1" aria-selected="true" tabindex="0">R1</button>
+            <button type="button" class="tab" role="tab" id="r2" aria-controls="rp2" aria-selected="false" tabindex="-1">R2</button></div>
+            <div role="tabpanel" id="rp1">1</div><div role="tabpanel" id="rp2" hidden>2</div></div>`;
+        /** A tablist of another library: no data-pr-tab, no data-rose-tabs. */
+        const foreign = (id) => `<div role="tablist" id="${id}"><button type="button" role="tab" id="${id}-1">1</button><button type="button" role="tab" id="${id}-2">2</button></div>`;
+        const aria = (env, selector) => env.$$(`${selector} [role=tab]`).map((tab) => [tab.getAttribute('aria-selected'), tab.getAttribute('tabindex')]);
+
+        test('a Rose tab group in a panel is neither handled nor reached by the keys, nor switched with the outer group', () => {
+            const env = setup(tabs('t', {selected: 'b', inner: roseTabs}));
+            const rose = aria(env, '#rose');
+            env.$('#r2').focus();
+            assert.equal(env.key(env.$('#r2'), 'ArrowRight'), true, 'not prevented: left to Rose JS');
+            assert.equal(env.key(env.$('#r1'), 'Home'), true);
+            assert.equal(env.key(env.$('#r1'), 'End'), true);
+            assert.equal(env.document.activeElement.id, 'r2');
+            assert.deepEqual(state(env, 't'), {selected: ['b'], tabindex: ['-1', '0', '-1'], visible: ['b']}, 'the outer panel stays open');
+
+            env.key(env.$('#t-tab-b'), 'End');
+            assert.equal(env.document.activeElement.id, 't-link', 'End stops at the last tab of the own tablist');
+            env.key(env.$('#t-link'), 'ArrowRight');
+            assert.equal(env.document.activeElement.id, 't-tab-a', 'and wraps within it');
+            env.$('#t-tab-c').click();
+            env.$('#t-tab-b').click();
+            assert.deepEqual(aria(env, '#rose'), rose, 'aria-selected and tabindex of the Rose tabs are kept');
+        });
+
+        test('tablists of other libraries, in a panel or next to the own tablist, are left alone', () => {
+            const markup = tabs('t', {selected: 'b', inner: foreign('in-panel')}).replace('<div role="tablist" aria-label="Tabs"', `${foreign('in-group')}<div role="tablist" aria-label="Tabs"`);
+            const env = setup(markup, {url: 'http://localhost/items'});
+            for (const id of ['in-group-1', 'in-panel-1']) {
+                env.$(`#${id}`).focus();
+                for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+                    assert.equal(env.key(env.$(`#${id}`), key), true, `${id} ${key}`);
+                }
+                assert.equal(env.document.activeElement.id, id);
+            }
+            env.$('#in-group-2').click();
+            assert.deepEqual(state(env, 't'), {selected: ['b'], tabindex: ['-1', '0', '-1'], visible: ['b']});
+
+            env.key(env.$('#t-tab-a'), 'ArrowLeft');
+            assert.equal(env.document.activeElement.id, 't-link', 'wraps within the own tablist');
+            env.key(env.$('#t-link'), 'Home');
+            env.$('#t-tab-b').click();
+            assert.deepEqual([...aria(env, '#in-group'), ...aria(env, '#in-panel')], Array(4).fill([null, null]), 'never written');
+        });
+
+        test('nested groups: the keys move only within the tablist of the focused tab', () => {
+            const env = setup(tabs('outer', {selected: 'b', inner: tabs('inner')}));
+            env.key(env.$('#inner-tab-a'), 'End');
+            assert.equal(env.document.activeElement.id, 'inner-link');
+            env.key(env.$('#inner-link'), 'ArrowRight');
+            assert.equal(env.document.activeElement.id, 'inner-tab-a');
+            env.key(env.$('#outer-tab-b'), 'End');
+            env.key(env.$('#outer-link'), 'ArrowRight');
+            assert.equal(env.document.activeElement.id, 'outer-tab-a');
+
+            assert.deepEqual(state(env, 'outer').selected, ['a']);
+            assert.deepEqual(state(env, 'inner'), {selected: ['a'], tabindex: ['0', '-1', '-1'], visible: ['a']});
+        });
+    });
+
+    test('a malformed tab hash is ignored on load, on hashchange and on Turbo events', () => {
+        for (const hash of ['#tab=%', '#tab=%E0%A4%A', '#tab=b/%E0%A4%A', '#%']) {
+            const env = setup(tabs('t', {hash: true, selected: 'c'}), {url: `http://localhost/items${hash}`});
+            assert.deepEqual(state(env, 't').selected, ['c'], hash);
+        }
+
+        const env = setup(tabs('t', {hash: true}));
+        const errors = [];
+        env.window.addEventListener('error', (event) => errors.push(event.error));
+        env.window.history.replaceState(null, '', '/items#tab=%');
+        env.window.dispatchEvent(new env.window.HashChangeEvent('hashchange'));
+        env.document.dispatchEvent(new env.window.Event('turbo:load'));
+        assert.deepEqual(errors, []);
+        assert.deepEqual(state(env, 't').selected, ['a']);
+        env.$('#t-tab-b').click();
+        assert.equal(env.window.location.hash, '#tab=b', 'a tab change writes a valid hash');
     });
 
     test('link tabs are not intercepted', () => {
@@ -382,6 +475,36 @@ describe('dropdowns', () => {
         env.document.dispatchEvent(new env.window.Event('turbo:before-cache'));
 
         assert.ok(!isOpen(env, 'd'));
+        assert.equal(env.$('#d').dataset.state, 'closed', 'the snapshot has no open state');
+    });
+
+    test('data-state="open|closed" on [data-pr-dropdown] follows the menu (theme CSS, Rose UI)', () => {
+        const env = setup(dropdown('d1') + dropdown('d2') + '<button id="outside">x</button>');
+        const states = () => [env.$('#d1').dataset.state, env.$('#d2').dataset.state];
+        assert.deepEqual(states(), [undefined, undefined], 'the server markup needs no state');
+
+        env.$('#d1-toggle').click();
+        assert.deepEqual(states(), ['open', undefined]);
+        env.$('#d2-toggle').click();
+        assert.deepEqual(states(), ['closed', 'open'], 'opening another menu closes the first one');
+        env.$('#d2-toggle').click();
+        assert.deepEqual(states(), ['closed', 'closed']);
+
+        env.$('#d1-toggle').focus();
+        env.key(env.$('#d1-toggle'), 'ArrowDown');
+        assert.equal(env.$('#d1').dataset.state, 'open', 'opened with the keyboard');
+        env.key(env.document.activeElement, 'Escape');
+        assert.equal(env.$('#d1').dataset.state, 'closed');
+
+        env.$('#d1-toggle').click();
+        env.$('#outside').click();
+        assert.equal(env.$('#d1').dataset.state, 'closed', 'a click outside');
+        env.$('#d1-toggle').click();
+        env.$('#outside').focus();
+        assert.equal(env.$('#d1').dataset.state, 'closed', 'the focus leaves');
+        env.$('#d1-toggle').click();
+        env.window.dispatchEvent(new env.window.Event('resize'));
+        assert.equal(env.$('#d1').dataset.state, 'closed', 'a resize');
     });
 
     describe('position', () => {
@@ -390,13 +513,29 @@ describe('dropdowns', () => {
         const place = (element, left, top, width, height) => {
             element.getBoundingClientRect = () => box(left, top, width, height);
         };
-        /** The menu box follows its inline left/top; `origin` is where (0, 0) of its containing block is. */
-        const sizeMenu = (menu, width, height, origin = {x: 0, y: 0}) => {
-            menu.getBoundingClientRect = () => box(origin.x + (parseFloat(menu.style.left) || 0), origin.y + (parseFloat(menu.style.top) || 0), width, height);
+        /**
+         * Fixed elements (the menu, and the empty probe the script measures the origin with) are placed at `origin`,
+         * where (0, 0) of their containing block is, plus their inline left/top. The menu has the layout size
+         * width x height (offsetWidth/offsetHeight). `animation` ({y, scale}) is a running transform with
+         * transform-origin top left, like the opening animation of Rose UI: it moves and scales only the visible box
+         * (getBoundingClientRect()).
+         */
+        const sizeMenu = (menu, width, height, origin = {x: 0, y: 0}, animation = {y: 0, scale: 1}) => {
+            const at = (element) => [origin.x + (parseFloat(element.style.left) || 0), origin.y + (parseFloat(element.style.top) || 0)];
+            menu.ownerDocument.defaultView.HTMLElement.prototype.getBoundingClientRect = function () {
+                return this.style.position === 'fixed' ? box(...at(this), this.offsetWidth, this.offsetHeight) : box(0, 0, 0, 0);
+            };
+            Object.defineProperty(menu, 'offsetWidth', {configurable: true, get: () => width});
+            Object.defineProperty(menu, 'offsetHeight', {configurable: true, get: () => height});
+            menu.getBoundingClientRect = () => {
+                const [x, y] = at(menu);
+
+                return box(x, y + animation.y, width * animation.scale, height * animation.scale);
+            };
         };
         const open = (env, toggle, menu = {}) => {
             place(env.$('#d-toggle'), ...toggle);
-            sizeMenu(env.$('#d-menu'), menu.width ?? 200, menu.height ?? 120, menu.origin);
+            sizeMenu(env.$('#d-menu'), menu.width ?? 200, menu.height ?? 120, menu.origin, menu.animation);
             env.$('#d-toggle').click();
             const style = env.$('#d-menu').style;
 
@@ -459,6 +598,51 @@ describe('dropdowns', () => {
 
             assert.equal(style.left, '650px');
             assert.equal(style.top, '110px');
+        });
+
+        test('an opening animation of the theme (Rose UI: translateY(-4px) scale(.98)) does not shift the menu', () => {
+            const animation = {y: -4, scale: 0.98};
+            const below = setup(markup);
+            const style = open(below, [800, 100, 100, 32], {animation});
+            assert.equal(style.left, '700px', 'the layout width, not the scaled one');
+            assert.equal(style.top, '140px', 'the origin is not taken from the moved menu box');
+
+            const above = setup(markup);
+            assert.equal(open(above, [800, 700, 100, 32], {animation}).top, '572px', 'the layout height when it opens upwards');
+
+            const transformed = setup(markup);
+            const shifted = open(transformed, [800, 100, 100, 32], {animation, origin: {x: 50, y: 30}});
+            assert.deepEqual([shifted.left, shifted.top], ['650px', '110px'], 'with a transformed ancestor too');
+        });
+
+        test('the menu is measured open: theme CSS may display it only under [data-state="open"] (Rose UI)', () => {
+            const env = setup(markup);
+            const menu = env.$('#d-menu');
+            place(env.$('#d-toggle'), 800, 100, 100, 32);
+            sizeMenu(menu, 200, 120);
+            // .dropdown-menu {display: none} / .dropdown[data-state='open'] > .dropdown-menu {display: block}
+            const displayed = () => env.$('#d').dataset.state === 'open' && !menu.hidden;
+            Object.defineProperty(menu, 'offsetWidth', {configurable: true, get: () => (displayed() ? 200 : 0)});
+            Object.defineProperty(menu, 'offsetHeight', {configurable: true, get: () => (displayed() ? 120 : 0)});
+            env.$('#d-toggle').click();
+
+            assert.equal(menu.style.left, '700px');
+            assert.equal(menu.style.top, '140px');
+        });
+
+        test('the origin probe is removed at once and sets no style attribute in the markup', () => {
+            const env = setup(markup);
+            const observer = new env.window.MutationObserver(() => {});
+            observer.observe(env.document.body, {childList: true, subtree: true});
+            open(env, [800, 100, 100, 32], {origin: {x: 50, y: 30}});
+            const inserted = observer.takeRecords().flatMap((record) => Array.from(record.addedNodes));
+
+            assert.deepEqual(Array.from(env.$('#d').children).map((child) => child.id), ['d-toggle', 'd-menu']);
+            assert.equal(env.$$('span[aria-hidden]').length, 0);
+            assert.equal(inserted.length, 1, 'one probe');
+            assert.equal(inserted[0].isConnected, false);
+            assert.equal(inserted[0].getAttribute('aria-hidden'), 'true');
+            assert.equal(inserted[0].style.getPropertyPriority('position'), 'important', 'theme CSS cannot move it');
         });
 
         test('closing removes the inline position', () => {
@@ -790,6 +974,24 @@ describe('row links', () => {
         assert.deepEqual(env.navigations, []);
     });
 
+    test('clicks in dropdowns and in ARIA widgets of other libraries inside the row keep their behaviour', () => {
+        const env = setup(`<table><tbody><tr data-pr-href="/items/7"><td id="cell">Item 7</td><td>
+            <div data-pr-dropdown><div role="menu" id="pr-menu"><p id="pr-menu-label">Label</p></div></div>
+            <div class="dropdown" data-rose-dropdown><div class="dropdown-menu"><div class="dropdown-divider" id="rose-divider"></div></div></div>
+            <div role="combobox" id="combo"><span id="combo-text">Pick</span></div><div role="listbox"><div role="option" id="option">One</div></div>
+            <span contenteditable="true" id="editable">text</span><div role="switch" id="switch"></div>
+        </td></tr></tbody></table>`);
+        const visits = [];
+        env.window.Turbo = {visit: (url) => visits.push(url)};
+        for (const id of ['pr-menu-label', 'rose-divider', 'combo-text', 'option', 'editable', 'switch']) {
+            env.mouse(env.$(`#${id}`), 'click');
+        }
+        assert.deepEqual(visits, []);
+
+        env.mouse(env.$('#cell'), 'click');
+        assert.deepEqual(visits, ['http://localhost/items/7']);
+    });
+
     test('unsafe URLs are ignored', () => {
         const env = setup(markup('javascript:alert(1)'));
         const visits = [];
@@ -822,9 +1024,33 @@ describe('loading', () => {
         assert.equal(typeof env.window.PageRender.init, 'function');
     });
 
+    test('the API and the double-load guard exist even when the first initialisation throws', () => {
+        const env = setup('<a href="/x" id="link" data-pr-confirm="Sure?">x</a>', {
+            url: 'http://localhost/items#tab=a',
+            beforeScript: (window) => {
+                window.document.querySelectorAll = () => {
+                    throw new Error('broken DOM');
+                };
+            },
+        });
+        assert.match(String(env.scriptError), /broken DOM/, 'the error is not swallowed');
+        delete env.document.querySelectorAll;
+
+        assert.equal(env.window.PageRender.loaded, true);
+        env.window.eval(SCRIPT);
+        env.$('#link').click();
+        assert.deepEqual(env.confirms, ['Sure?'], 'a second copy binds nothing');
+    });
+
     test('the script has no HTML sinks', () => {
         const sinks = SCRIPT.match(/\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|createContextualFragment|parseFromString|setHTML|document\.write|\beval\(|new Function/g) ?? [];
 
         assert.deepEqual(sinks, []);
+    });
+
+    test('inline styles are set through CSSOM only (no style attribute text)', () => {
+        const writes = SCRIPT.match(/setAttribute\(\s*['"]style['"]|\.cssText\s*=|\.style\s*=[^=]|setAttributeNS\([^)]*style/g) ?? [];
+
+        assert.deepEqual(writes, []);
     });
 });

@@ -14,6 +14,8 @@ use PageRender\Form\Tab;
 use PageRender\Form\TemplateTab;
 use PageRender\Form\VerticalTab;
 use PageRender\Tests\Fixtures\Form\ProfileType;
+use PageRender\Tests\PinnedTheme;
+use PageRender\Theme\Theme;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Form\FormInterface;
 
@@ -136,6 +138,7 @@ final class TabbedFormBlockRenderingTest extends FormTestCase
         self::assertCount(1, $crawler->filter('input[name="profile[internal]"]'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testErrorTabIsMarkedAndSelected(): void
     {
         $form = $this->createForm(ProfileType::class);

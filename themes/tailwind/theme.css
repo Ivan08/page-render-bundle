@@ -7,6 +7,9 @@
  *     @import "tailwindcss";
  *     @import "../../vendor/page-render/page-render-bundle/themes/tailwind/theme.css";
  *
+ * The classes come from the base macros (templates/components/_theme.html.twig): indigo (brand), gray (neutral),
+ * emerald (success), amber (warning), red (danger), sky (info).
+ *
  * Dark mode: <html data-theme="dark"> (bundles/pagerender/theme-head.js or "page_render.theme.color_scheme").
  */
 @import '../core.css';
@@ -14,3 +17,14 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @source '../../templates';
+
+@layer base {
+    /* Native parts (scrollbars, checkboxes, date pickers, select popups) follow the colour scheme of the page. */
+    [data-theme='light'] {
+        color-scheme: light;
+    }
+
+    [data-theme='dark'] {
+        color-scheme: dark;
+    }
+}

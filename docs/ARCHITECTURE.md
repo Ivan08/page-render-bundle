@@ -176,7 +176,7 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 | `page_render_block(block, vars = {})` | рендер блока в изолированном контексте |
 | `page_render_action(action)` / `page_render_actions(list)` | действия без строки |
 | `page_render_row_action(action, row)` / `page_render_row_actions(list, row)` | действия для строки |
-| `page_render_icon_template(name)` | шаблон иконки приложения `@PageRender/icons/<name>.svg.twig` или null; в debug неизвестное имя бросает `LogicException` со списком встроенных иконок и путём для переопределения |
+| `page_render_icon_template(name)` | шаблон иконки `@PageRender/icons/<name>.svg.twig` (встроенной, темы или приложения) или null; в debug неизвестное имя бросает `LogicException` со списком доступных иконок (файлы `icons/*.svg.twig` всех каталогов `@PageRender`) и путём для переопределения |
 | `page_render_link_rel(target, url, rel = null, noreferrer = true)` | значение `rel`: `noopener` (+ `noreferrer` у ссылок) для `_blank` и для именованного target с абсолютным или protocol-relative URL; `rel` с `opener` отключает автоматические токены |
 | `page_render_is_granted(attribute, subject = null)` | проверка прав (без SecurityBundle, то есть без сервиса `security.authorization_checker`, бросает исключение, если attribute не null) |
 
@@ -203,17 +203,40 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 префиксом области: `table_*`, `form_*`, `details_*`, `page_*`. Значения классов не собираются конкатенацией
 кусков: Tailwind должен видеть каждый класс целиком.
 
-Иконки: `{% import '@PageRender/components/icons.html.twig' as icons %}{{ icons.icon(name_or_enum, 'size-4') }}`.
-Неизвестное имя ищется в `@PageRender/icons/<name>.svg.twig`: так приложение добавляет свои иконки
-(`templates/bundles/PageRenderBundle/icons/<name>.svg.twig`). Если такого шаблона нет, в режиме debug бросается `LogicException`
-со списком встроенных иконок, а без debug ничего не выводится. Действие с ненайденной иконкой тогда показывает текстовую метку,
+Базовые шаблоны не содержат классов оформления: каждое место берёт класс из своего макроса (`icon_class(context)`,
+`dropdown`, `alert_content`, `card_actions`, `page_actions`, `table_pagination`, `form_row(context, width)`, `form_select`,
+`form_textarea`, …), кроме служебного `sr-only`. Тема с оверлеем `themes/<тема>/templates/components/_theme.html.twig`
+задаёт те же макросы с теми же аргументами, различаться могут только значения по умолчанию (`MacroParityTest`).
+Макросы `page_breadcrumbs_separator`, `table_sort_indicator` и `form_required` возвращают разметку, остальные — строку
+классов (пустая строка — без класса). Разметку, которую нельзя поменять классами, тема меняет блоками форм-темы
+(`page_render_check_row`, `page_render_switch`, `page_render_choice_option`, `page_render_choice_button`,
+`page_render_collection_*`, `page_render_input_group`, `file_widget`, `range_widget`): её оверлей `form/theme.html.twig`
+наследует `@!PageRender/form/theme.html.twig`. Поля фильтра получают контекст `filter` (`form_grid`, `form_col`, `form_row`,
+`label`, `input`, `form_select`, `form_textarea`); `form_col()`, вернувший `''`, убирает ячейку сетки вокруг поля.
+
+Иконки: `{% import '@PageRender/components/icons.html.twig' as icons %}{{ icons.icon(name_or_enum, theme.icon_class('button')) }}`.
+Каждая иконка — отдельный шаблон `@PageRender/icons/<name>.svg.twig`: встроенные (Heroicons) лежат в `templates/icons/`, по одному
+на каждый случай `Icon`. Тема перерисовывает иконку в `themes/<тема>/templates/icons/`, приложение добавляет свою или заменяет
+встроенную в `templates/bundles/PageRenderBundle/icons/<name>.svg.twig`. Шаблон выводит весь `<svg>` и начинает его с
+`<svg{{ page_render_attrs(attrs) }}`; переменные: `attrs` (`class`, если он не пуст, `data-icon`, затем `aria-hidden="true"
+focusable="false"` или `role="img" aria-label`), `name`, `class`, `label`. Если шаблона нет, в режиме debug бросается
+`LogicException` со списком доступных иконок, а без debug ничего не выводится. Действие с ненайденной иконкой тогда показывает текстовую метку,
 а не пустую кнопку.
 
 ## Разметка для JS (`public/page-render.js`)
 
 Поведение навешивается через `data-*` и делегирование событий на `document`, без inline-обработчиков.
 Скрипт не разбирает HTML-строки и не читает HTML из атрибутов: в нём нет `innerHTML` и подобных sink'ов.
+Инлайн-стили он задаёт только через CSSOM (`style.setProperty`), текст атрибута `style` не пишет.
 Инициализация (синхронизация вкладок с hash) запускается на `DOMContentLoaded`, `turbo:load`, `turbo:frame-load` и `turbo:render`, повторный запуск безопасен.
+`window.PageRender` публикуется до первой инициализации. Если она упадёт на разметке приложения, API уже есть,
+а повторно подключённый скрипт не навесит обработчики второй раз.
+
+Контракт один для всех тем (`rose`, `tailadmin`, `tailwind`). Темы меняют только классы, а `data-pr-*`, ARIA-атрибуты,
+связи `id`/`for`/`aria-*` и вложенность элементов, описанные ниже, одинаковы. `page-render.js` — единственный слой поведения
+компонентов бандла во всех темах. Rose JS приложение может подключить для своей оболочки, но шаблоны бандла не выводят
+`data-rose-*`, а группы вкладок бандла не кладутся в панели `[data-rose-tabs]`: селекторы Rose JS захватили бы и их.
+Разметку Rose UI и других библиотек скрипт не трогает (см. вкладки и ссылку строки).
 
 **Вкладки** (ARIA tabs pattern):
 ```html
@@ -228,11 +251,16 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 ```
 - Сервер выбирает начальную вкладку: первую с ошибками, иначе заданную, иначе первую.
 - Клик или клавиши `←/→` (`↑/↓` для vertical), `Home/End` переключают вкладку: у выбранной ставится `aria-selected`,
-  меняются `tabindex` и `hidden` у панелей. Вкладки ищутся только внутри своего `[data-pr-tabs]`, вложенные группы не затрагиваются.
+  меняются `tabindex` и `hidden` у панелей.
+- Вкладки группы — это `role=tab` из её собственных `role=tablist`. Такой tablist лежит в `[data-pr-tabs]` вне панелей,
+  вложенных групп и `[data-rose-tabs]` и содержит хотя бы одну вкладку с `data-pr-tab`. Вкладка всегда находится внутри `role=tablist`.
+- Клавиши двигают фокус только по вкладкам того tablist, в котором вкладка с фокусом. Вкладки вложенных групп, tablist внутри
+  панелей, вкладки Rose UI (`[data-rose-tabs]`) и других библиотек скрипт не переключает и не фокусирует, не меняет у них `aria-selected`
+  и `tabindex` и не отменяет нажатия на них (`preventDefault`).
 - Если у группы есть `data-pr-tabs-hash`, при переключении hash меняется через `history.replaceState` на путь через все
   объемлющие hash-группы: `#tab={outerId}/{innerId}`. Каждый сегмент кодируется `encodeURIComponent`, группы без `data-pr-tabs-hash` в путь не входят.
 - При загрузке каждая hash-группа берёт сегмент своей глубины среди hash-групп и активирует эту вкладку,
-  если ни у одной вкладки группы нет `data-pr-tab-error`.
+  если ни у одной вкладки группы нет `data-pr-tab-error`. Hash с испорченным percent-кодированием (`#tab=%`) игнорируется целиком.
 - Одиночный `#tab={id}` по-прежнему принимается. Если такой вкладки нет у групп верхнего уровня, она ищется во вложенных
   hash-группах, и активируются все её родительские панели (кроме групп, где видна вкладка с ошибками).
 - Ссылки внутри панелей (тот же origin, без своего `#`) при клике получают весь путь, поэтому после пагинации на всех уровнях остаются те же вкладки.
@@ -241,9 +269,19 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 
 **Dropdown**: `[data-pr-dropdown]` содержит `button[data-pr-dropdown-toggle][aria-expanded][aria-controls]` и `[data-pr-dropdown-menu][hidden][role=menu]`.
 Клик переключает меню, клик вне меню и `Escape` закрывают его (фокус возвращается на кнопку), `↓` открывает меню и фокусирует первый пункт; одновременно открыто только одно меню.
+Состояние для CSS темы:
+- При открытии JS ставит на `[data-pr-dropdown]` атрибут `data-state="open"`, при закрытии `data-state="closed"`.
+  В серверной разметке он не нужен. Атрибут ставится до измерения меню, поэтому меню, которое CSS темы показывает только в открытом
+  состоянии, измеряется уже видимым.
+- Rose UI показывает меню только по правилу `.dropdown[data-state='open'] > .dropdown-menu`. Поэтому в теме `rose` обёртка
+  получает класс `dropdown`, а меню — класс `dropdown-menu` и остаётся её прямым потомком. Атрибут `hidden` на закрытом меню нужен во всех темах.
+
 Позиционирование открытого меню:
 - JS ставит `position: fixed` по `getBoundingClientRect()` кнопки. Инлайн-стили задаются через CSSOM, что совместимо с CSP,
   поэтому `overflow` таблиц и карточек меню не обрезает.
+- Размер меню берётся из `offsetWidth`/`offsetHeight`. Начало координат fixed-блока определяется по пустому `<span aria-hidden="true">`
+  со стилями `position: fixed; left: 0; top: 0` (все с `!important`): он вставляется перед меню и сразу удаляется. Поэтому анимация
+  открытия темы (в Rose `translateY(-4px) scale(.98)`) и предок с `transform` или `filter` меню не сдвигают.
 - Меню выравнивается по правому краю кнопки (в RTL — по левому). Если не помещается, выравнивается по другому краю,
   затем прижимается к viewport с отступом 8px.
 - Если снизу места не хватает, а сверху больше, меню открывается вверх. Слишком высокое меню получает `max-height` и прокрутку.
@@ -284,8 +322,12 @@ Turbo 8 предзагружает ссылки при наведении. Чт�
 
 **Отметить все**: `[data-pr-check-group]` с кнопками `[data-pr-check-all]` / `[data-pr-check-none]` переключает все `input[type=checkbox]` группы (и шлёт `change`).
 
-**Ссылка строки**: `tr[data-pr-href="{url}"]`. Клик по строке вне интерактивных элементов (`a, button, input, select, textarea, label, summary, [data-pr-no-row-link]`)
-открывает URL, с `Ctrl/Meta` или средней кнопкой — в новой вкладке. Для доступности в строке всё равно есть настоящая ссылка.
+**Ссылка строки**: `tr[data-pr-href="{url}"]`. Клик по строке вне интерактивных элементов открывает URL, с `Ctrl/Meta`
+или средней кнопкой — в новой вкладке. Для доступности в строке всё равно есть настоящая ссылка.
+Интерактивными считаются `a, button, input, select, textarea, label, summary, dialog, [contenteditable], [data-pr-no-row-link]`,
+весь `[data-pr-dropdown]` и `[data-rose-dropdown]` вместе с открытым меню, а также элементы с ARIA-ролями виджетов:
+`button`, `link`, `checkbox`, `radio`, `switch`, `tab`, `menu`, `menuitem*`, `listbox`, `option`, `combobox`, `slider`, `spinbutton`, `textbox`,
+`searchbox`, `dialog`. Поэтому кастомные селекты и меню других библиотек в строке строку не открывают.
 
 **Закрытие**: `[data-pr-dismiss]` удаляет ближайший `[data-pr-dismissible]` (flash-сообщения, алерты).
 

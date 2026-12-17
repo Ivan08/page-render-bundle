@@ -38,11 +38,17 @@ abstract class KernelTestCase extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $config            "page_render" configuration
+     * @param array<string, mixed> $config            "page_render" configuration; without "theme", the theme pinned
+     *                                                with #[PinnedTheme] (or the default theme)
      * @param list<string>|null    $grantedAttributes non-null: a TestAuthorizationChecker granting these attributes
      */
     protected function bootKernel(array $config = [], ?array $grantedAttributes = null): KernelInterface
     {
+        $theme = PinnedTheme::of($this);
+        if (null !== $theme && !\array_key_exists('theme', $config)) {
+            $config['theme'] = $theme->value;
+        }
+
         return $this->bootGivenKernel(new TestKernel($config, grantedAttributes: $grantedAttributes));
     }
 

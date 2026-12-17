@@ -6,7 +6,8 @@
     or session (the session is not started just to read flashes).
     Types: success; error and danger; warning; info and notice. Unknown types render as info.
     Messages: strings are printed as is (escaped), TranslatableInterface messages are translated.
-    Errors and warnings use role="alert", the others role="status".
+    Errors and warnings use role="alert", the others role="status". The icon, the message and the close button are
+    direct children of the alert.
 -#}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- import '@PageRender/components/icons.html.twig' as icons -%}
@@ -20,15 +21,15 @@
     {%- set messages_count = messages_count + messages|length -%}
 {%- endfor -%}
 {%- if messages_count > 0 %}
-<div class="mb-6 space-y-3" data-pr-flashes>
+<div class="{{ theme.page_flashes() }}" data-pr-flashes>
     {%- for type, messages in flashes -%}
         {%- set variant = variants[type] ?? 'info' -%}
         {%- for message in messages %}
-    <div class="{{ theme.alert(variant) }} flex items-start gap-3" role="{{ variant in ['danger', 'warning'] ? 'alert' : 'status' }}" data-pr-dismissible data-pr-flash="{{ variant }}">
-        {{ icons.icon(icon_names[variant], 'mt-0.5 size-5 shrink-0') }}
-        <div class="min-w-0 flex-1 self-center">{{ message.trans is defined ? message|trans : message }}</div>
-        <button type="button" class="{{ theme.page_dismiss() }} -my-1.5 -me-1.5" data-pr-dismiss aria-label="{{ 'flash.close'|trans({}, 'PageRenderBundle') }}" title="{{ 'flash.close'|trans({}, 'PageRenderBundle') }}">
-            {{- icons.icon('close', 'size-4') -}}
+    <div class="{{ theme.alert(variant) }}" role="{{ variant in ['danger', 'warning'] ? 'alert' : 'status' }}" data-pr-dismissible data-pr-flash="{{ variant }}">
+        {{ icons.icon(icon_names[variant], theme.icon_class('alert')) }}
+        <div class="{{ theme.page_flash_content() }}">{{ message.trans is defined ? message|trans : message }}</div>
+        <button type="button" class="{{ theme.page_dismiss() }}" data-pr-dismiss aria-label="{{ 'flash.close'|trans({}, 'PageRenderBundle') }}" title="{{ 'flash.close'|trans({}, 'PageRenderBundle') }}">
+            {{- icons.icon('close', theme.icon_class('dismiss')) -}}
         </button>
     </div>
         {%- endfor -%}

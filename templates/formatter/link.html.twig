@@ -7,7 +7,7 @@
 <a href="{{ href }}" class="{{ theme.link() }}"{{ page_render_attrs({title: title, target: external ? '_blank' : null, rel: external ? 'noopener noreferrer' : null}) }}>
     {{- label -}}
     {%- if external -%}
-        {{ icons.icon('external-link', 'ml-0.5 inline-block size-3.5 align-[-0.125em]') }}<span class="sr-only"> {{ 'formatter.link.new_window'|trans({}, 'PageRenderBundle') }}</span>
+        {{ icons.icon('external-link', theme.icon_class('external_link')) }}<span class="sr-only"> {{ 'formatter.link.new_window'|trans({}, 'PageRenderBundle') }}</span>
     {%- endif -%}
 </a>
 {#- -#}

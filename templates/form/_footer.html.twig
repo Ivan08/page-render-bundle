@@ -1,5 +1,6 @@
 {#-
-    Footer of a form block, rendered INSIDE the <form>: secondary actions, reset, cancel and the submit button.
+    Footer of a form block, rendered INSIDE the <form>, after the card body (a sibling of it; inside the filter layout
+    for filters): secondary actions, reset, cancel and the submit button.
     POST actions render as <button form="{id}">; their standalone forms are printed after </form> by the block
     template (components/action.html.twig part "form"), so forms are never nested.
 
@@ -12,7 +13,7 @@
 {%- if has_submit or secondary|length > 0 or cancel is not null or reset is not null -%}
     <div class="{{ theme.form_footer(compact) }}">
         {%- if secondary|length > 0 -%}
-            {{- include('@PageRender/components/actions.html.twig', {actions: secondary, part: 'button', class: 'flex flex-wrap items-center gap-2'}, with_context = false) -}}
+            {{- include('@PageRender/components/actions.html.twig', {actions: secondary, part: 'button', class: theme.form_footer_actions()}, with_context = false) -}}
         {%- endif -%}
         <div class="{{ theme.form_footer_main(compact) }}">
             {%- if reset is not null -%}

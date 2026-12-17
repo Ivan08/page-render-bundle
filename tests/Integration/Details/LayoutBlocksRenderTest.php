@@ -13,7 +13,9 @@ use PageRender\Block\GridBlock;
 use PageRender\Block\SectionBlock;
 use PageRender\Block\TemplateBlock;
 use PageRender\Page\Page;
+use PageRender\Tests\PinnedTheme;
 use PageRender\Tests\Unit\Details\Fixture\TextBlock;
+use PageRender\Theme\Theme;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Translation\TranslatableMessage;
 use Twig\Error\LoaderError;
@@ -33,6 +35,7 @@ final class LayoutBlocksRenderTest extends DetailsTestCase
         self::assertSame('', trim($this->renderBlock($allHidden)), 'Nothing is rendered when every action is hidden.');
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testActionBarGroups(): void
     {
         $this->bootKernel();
@@ -62,6 +65,7 @@ final class LayoutBlocksRenderTest extends DetailsTestCase
         self::assertCount(0, $crawler->filter('form form'));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testActionBarWithOnlyEndGroupKeepsItOnTheRight(): void
     {
         $crawler = $this->renderCrawler(ActionBarBlock::create()->id('bar')->end(Action::back('test_details_item_index')));
@@ -126,6 +130,7 @@ final class LayoutBlocksRenderTest extends DetailsTestCase
      * @param list<string> $expected
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('gridColumns')]
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testGridColumnClasses(int $columns, array $expected): void
     {
         $classes = explode(' ', (string) $this->renderCrawler(GridBlock::create($columns)->id('g'))->filter('#g')->attr('class'));
@@ -136,6 +141,7 @@ final class LayoutBlocksRenderTest extends DetailsTestCase
         self::assertCount(0, array_filter($classes, static fn (string $c): bool => str_contains($c, 'grid-cols-') && !\in_array($c, $expected, true)));
     }
 
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testGridItemsAndSpans(): void
     {
         $crawler = $this->renderCrawler(GridBlock::create(4)->id('g')
@@ -199,6 +205,7 @@ final class LayoutBlocksRenderTest extends DetailsTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('alertVariants')]
+    #[PinnedTheme(Theme::TailAdmin)]
     public function testAlertRolesAndVariants(string $factory, string $role, string $class): void
     {
         $alert = AlertBlock::{$factory}('Message', 'Title');

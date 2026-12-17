@@ -1,14 +1,16 @@
 {#
     Renders a list of resolved actions (see components/action.html.twig for mode/size/part).
-    Variables: actions (list), mode, size, part, class (wrapper classes; no wrapper when actions is empty)
+    Variables: actions (list), mode, size, part, class (wrapper classes, default theme.actions(); no wrapper when
+    actions is empty). Callers pass the wrapper of their place: theme.page_actions(), theme.card_actions(), ...
 #}
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
 {%- if actions|length > 0 -%}
     {%- if part|default('all') == 'form' -%}
         {%- for action in actions -%}
             {{- include('@PageRender/components/action.html.twig', {action: action, mode: mode|default('button'), size: size|default('md'), part: 'form'}, with_context = false) -}}
         {%- endfor -%}
     {%- else -%}
-        <div class="{{ class|default('flex flex-wrap items-center gap-2') }}">
+        <div{{ page_render_attrs({class: ((class ?? theme.actions()) ~ '')|trim ?: null}) }}>
             {%- for action in actions -%}
                 {{- include('@PageRender/components/action.html.twig', {action: action, mode: mode|default('button'), size: size|default('md'), part: part|default('all')}, with_context = false) -}}
             {%- endfor -%}

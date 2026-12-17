@@ -3,5 +3,5 @@
     Variables: json (string, plain text: autoescaped here), pretty (bool)
 -#}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
-<pre tabindex="0" class="{{ pretty ? 'max-h-96 overflow-auto whitespace-pre' : 'max-h-96 overflow-auto whitespace-pre-wrap break-all' }} rounded-lg bg-gray-50 p-3 font-mono text-theme-xs text-gray-700 {{ theme.focus_ring() }} dark:bg-gray-900 dark:text-gray-300">{{ json }}</pre>
+<pre tabindex="0" class="{{ theme.formatter_json(pretty) }}">{{ json }}</pre>
 {#- -#}

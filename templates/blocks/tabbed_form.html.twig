@@ -1,9 +1,10 @@
 {#
     TabbedFormBlock: a form split into tabs. Variables: block (PageRender\Block\TabbedFormBlock), page, page_render.
 
-    <section card> header, then <form>: root errors alert, header rows, the tabs (see form/_tab_group.html.twig),
-    fields that are not placed (form_rest(): hidden fields, CSRF token), footer; then, AFTER </form>, the standalone
-    forms of POST footer actions (forms are never nested).
+    <section card> header, then <form> (class theme.form_card() + the FormType class) around the card body (root
+    errors alert, header rows, the tabs (see form/_tab_group.html.twig), fields that are not placed (form_rest():
+    hidden fields, CSRF token)) and the footer, a sibling of the body; then, AFTER </form>, the standalone forms of
+    POST footer actions (forms are never nested).
     The form action is the FormType action or the current URL (page_render_form_action(), see blocks/form.html.twig).
     Template tabs (TemplateTab) get the page variables, their own variables, form, block, page and page_render.
 #}
@@ -16,10 +17,11 @@
 {%- set secondary = page_render_actions(block.secondary) -%}
 {%- set cancel = page_render_action(block.cancel) -%}
 {%- set reset = page_render_form_reset(block, page is not null ? page.turboFrame : null) -%}
+{%- set form_class = (theme.form_card() ~ ' ' ~ (form.vars.attr.class ?? ''))|trim -%}
 <section id="{{ block.getId() }}" class="{{ theme.card() }}{{ block.getCssClass() ? ' ' ~ block.getCssClass() }}"{% if block.title is not null %} aria-labelledby="{{ block.getId() }}-title"{% endif %}>
     {{- include('@PageRender/form/_header.html.twig', {block: block}, with_context = false) -}}
-    <div class="{{ theme.card_body() }}">
-        {{- form_start(form, {action: page_render_form_action(block)}) -}}
+    {{- form_start(form, {action: page_render_form_action(block), attr: form_class is same as('') ? form.vars.attr : form.vars.attr|merge({class: form_class})}) -}}
+        <div class="{{ theme.card_body() }}">
             <div class="{{ theme.form_body() }}">
                 {{- include('@PageRender/form/_errors.html.twig', {form: form}, with_context = false) -}}
                 {{- include('@PageRender/form/_rows.html.twig', {rows: layout.rows, block: block}, with_context = false) -}}
@@ -28,8 +30,8 @@
                 {%- endif -%}
                 {{- form_rest(form) -}}
             </div>
-            {{- include('@PageRender/form/_footer.html.twig', {block: block, secondary: secondary, cancel: cancel, reset: reset}, with_context = false) -}}
-        {{- form_end(form, {render_rest: false}) -}}
-        {{- include('@PageRender/components/actions.html.twig', {actions: [reset, cancel]|filter(action => action is not null)|merge(secondary), part: 'form'}, with_context = false) -}}
-    </div>
+        </div>
+        {{- include('@PageRender/form/_footer.html.twig', {block: block, secondary: secondary, cancel: cancel, reset: reset}, with_context = false) -}}
+    {{- form_end(form, {render_rest: false}) -}}
+    {{- include('@PageRender/components/actions.html.twig', {actions: [reset, cancel]|filter(action => action is not null)|merge(secondary), part: 'form'}, with_context = false) -}}
 </section>

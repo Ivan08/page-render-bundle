@@ -18,6 +18,12 @@
  *   pr:collection-add     on the new item           detail: {collection, index}
  *   pr:collection-remove  on [data-pr-collection]   detail: {collection}
  *
+ * State attributes for theme CSS (the same in every theme):
+ *   data-state="open|closed"  on [data-pr-dropdown]  (Rose UI shows .dropdown-menu only under .dropdown[data-state="open"])
+ *
+ * Elements of other scripts are left alone: role=tab/role=tablist outside the own tablists of a [data-pr-tabs] group
+ * (Rose UI [data-rose-tabs], other libraries) are never switched or focused by the arrow keys.
+ *
  * window.PageRender.init(root?) re-runs the initialisation for a subtree (not needed with Turbo).
  */
 (function () {
@@ -32,7 +38,21 @@
     }
 
     var HASH_PREFIX = '#tab=';
-    var INTERACTIVE = 'a, button, input, select, textarea, label, summary, [data-pr-no-row-link]';
+    /**
+     * A click inside one of these keeps its own behaviour instead of following the row link: controls, ARIA widgets
+     * of any library (custom selects, menus) and whole dropdowns (also the padding of an open menu).
+     */
+    var INTERACTIVE = ['a', 'button', 'input', 'select', 'textarea', 'label', 'summary', 'dialog', '[contenteditable]',
+        '[data-pr-no-row-link]', '[data-pr-dropdown]', '[data-rose-dropdown]'].concat(['button', 'link', 'checkbox', 'radio',
+        'switch', 'tab', 'menu', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'listbox', 'option', 'combobox', 'slider',
+        'spinbutton', 'textbox', 'searchbox', 'dialog'].map(function (role) {
+        return '[role="' + role + '"]';
+    })).join(', ');
+    /**
+     * Boundaries of a tab group: tabs inside a panel, a nested group or a Rose UI tab group ([data-rose-tabs]) are not
+     * tabs of the enclosing [data-pr-tabs].
+     */
+    var TAB_SCOPE = '[data-pr-tabs], [data-pr-tab-panel], [data-rose-tabs]';
 
     /* ------------------------------------------------------------------ helpers */
 
@@ -69,9 +89,28 @@
         return closest(element, '[data-pr-tabs]');
     }
 
-    /** All role=tab elements of a group (buttons and link tabs), in document order. */
+    /** The role=tab elements of a tablist (not those of a tablist or a tab group nested in it). */
+    function listTabs(list) {
+        return own(list, '[role="tab"]', '[role="tablist"], ' + TAB_SCOPE);
+    }
+
+    /**
+     * The tablists of a group: role=tablist elements of the group itself (not inside one of its panels, a nested group
+     * or a Rose UI tab group) with at least one data-pr-tab tab. Tablists of other libraries are not the group's.
+     */
+    function tabListsOf(group) {
+        return own(group, '[role="tablist"]', TAB_SCOPE).filter(function (list) {
+            return listTabs(list).some(function (tab) {
+                return tab.hasAttribute('data-pr-tab');
+            });
+        });
+    }
+
+    /** All role=tab elements of the tablists of a group (buttons and link tabs), in document order. */
     function tabsOf(group) {
-        return own(group, '[role="tab"]', '[data-pr-tabs]');
+        return tabListsOf(group).reduce(function (tabs, list) {
+            return tabs.concat(listTabs(list));
+        }, []);
     }
 
     /** Tabs that JS can activate: buttons with data-pr-tab (link tabs are plain links). */
@@ -183,14 +222,15 @@
     function activateTab(tab, options) {
         options = options || {};
         var group = tabGroupOf(tab);
-        if (!group || !isActivatable(tab)) {
+        var tabs = group ? tabsOf(group) : [];
+        if (!isActivatable(tab) || tabs.indexOf(tab) === -1) {
             return;
         }
         var id = tab.getAttribute('data-pr-tab');
         var panel = panelFor(group, tab);
         var changed = tab.getAttribute('aria-selected') !== 'true' || (panel !== null && panel.hidden);
 
-        tabsOf(group).forEach(function (other) {
+        tabs.forEach(function (other) {
             var selected = other === tab;
             other.setAttribute('aria-selected', selected ? 'true' : 'false');
             other.setAttribute('tabindex', selected ? '0' : '-1');
@@ -286,7 +326,8 @@
 
     function onTabClick(event) {
         var tab = closest(event.target, '[role="tab"][data-pr-tab]');
-        if (!tab || !isActivatable(tab) || !tabGroupOf(tab)) {
+        var group = tab ? tabGroupOf(tab) : null;
+        if (!group || !isActivatable(tab) || tabsOf(group).indexOf(tab) === -1) {
             return;
         }
         event.preventDefault();
@@ -295,21 +336,23 @@
 
     function onTabKeydown(event) {
         var tab = closest(event.target, '[role="tab"]');
-        if (!tab) {
-            return;
-        }
-        var group = tabGroupOf(tab);
+        var group = tab ? tabGroupOf(tab) : null;
         if (!group) {
             return;
         }
+        // Only within the tablist of the group that owns the focused tab: tabs of nested groups, of tablists inside
+        // the panels and of other libraries (Rose UI [data-rose-tabs]) are neither handled nor reached.
         var list = closest(tab, '[role="tablist"]');
-        var vertical = list && list.getAttribute('aria-orientation') === 'vertical';
+        if (!list || tabListsOf(group).indexOf(list) === -1 || listTabs(list).indexOf(tab) === -1) {
+            return;
+        }
+        var vertical = list.getAttribute('aria-orientation') === 'vertical';
         var prev = vertical ? 'ArrowUp' : 'ArrowLeft';
         var next = vertical ? 'ArrowDown' : 'ArrowRight';
         if ([prev, next, 'Home', 'End'].indexOf(event.key) === -1) {
             return;
         }
-        var tabs = tabsOf(group).filter(function (item) {
+        var tabs = listTabs(list).filter(function (item) {
             return !item.disabled && !item.hidden;
         });
         var index = tabs.indexOf(tab);
@@ -415,6 +458,34 @@
     var MENU_GAP = 8;
     /** Inline styles set by positionMenu() and removed when the menu closes. */
     var MENU_STYLES = ['position', 'top', 'left', 'right', 'bottom', 'margin', 'max-width', 'max-height', 'overflow-y'];
+    /** Inline styles (!important, through CSSOM) of the probe of fixedOrigin(): an empty, invisible, untransformed fixed box at (0, 0). */
+    var PROBE_STYLES = {
+        position: 'fixed', left: '0px', top: '0px', right: 'auto', bottom: 'auto', width: '0px', height: '0px', margin: '0px',
+        display: 'block', visibility: 'hidden', transform: 'none', translate: 'none', scale: 'none', rotate: 'none',
+    };
+
+    /**
+     * Where (0, 0) of a position: fixed element next to `menu` is in the viewport: the viewport origin, unless an
+     * ancestor with a transform, a filter or containment is the containing block of fixed elements. Measured with a
+     * probe inserted before the menu (same containing block) and removed at once, not with the menu itself: theme CSS
+     * may animate the menu with a transform (Rose UI opens it with translateY(-4px) scale(.98)), which moves its box.
+     */
+    function fixedOrigin(menu) {
+        var parent = menu.parentNode;
+        if (!parent) {
+            return {left: 0, top: 0};
+        }
+        var probe = document.createElement('span');
+        Object.keys(PROBE_STYLES).forEach(function (property) {
+            probe.style.setProperty(property, PROBE_STYLES[property], 'important');
+        });
+        probe.setAttribute('aria-hidden', 'true');
+        parent.insertBefore(probe, menu);
+        var box = probe.getBoundingClientRect();
+        probe.remove();
+
+        return {left: box.left, top: box.top};
+    }
 
     /**
      * Places an open menu with position: fixed next to its toggle, so that overflow containers (table scrollers,
@@ -422,6 +493,9 @@
      * aligned with the other edge when that does not fit, clamped into the viewport, and opens upwards when there is
      * more room above. The styles are set through CSSOM (allowed by CSP) and removed on close; the menu closes on
      * scroll and resize instead of following its toggle.
+     *
+     * Transform-independent: the size of the menu is its layout size (offsetWidth/offsetHeight) and the origin comes
+     * from fixedOrigin(), so an opening animation of the theme (a scale or a translate) does not shift the menu.
      */
     function positionMenu(toggle, menu) {
         var style = menu.style;
@@ -435,12 +509,12 @@
         style.setProperty('top', '0px');
         style.setProperty('max-width', Math.max(viewWidth - 2 * MENU_MARGIN, 0) + 'px');
 
-        // Measured at (0, 0): the size of the menu, and where (0, 0) is in the viewport (not at the viewport origin
-        // when an ancestor with a transform or a filter is the containing block of fixed elements).
-        var origin = menu.getBoundingClientRect();
+        // Measured at (0, 0), so the whole width of the viewport is available: the layout size of the menu (not
+        // getBoundingClientRect(), which a running transform animation scales), then where (0, 0) is in the viewport.
         var anchor = toggle.getBoundingClientRect();
-        var width = origin.width;
-        var height = origin.height;
+        var width = menu.offsetWidth;
+        var height = menu.offsetHeight;
+        var origin = fixedOrigin(menu);
 
         var rtl = window.getComputedStyle(toggle).direction === 'rtl';
         var preferred = rtl ? anchor.left : anchor.right - width;
@@ -494,6 +568,9 @@
         }
         // Fixed before it is shown: the menu never enlarges (or scrolls) the overflow container of its toggle.
         parts.menu.style.setProperty('position', 'fixed');
+        // The open state for theme CSS before the menu is measured: Rose UI displays .dropdown-menu only under
+        // .dropdown[data-state="open"], a menu still hidden by CSS would measure 0 x 0.
+        dropdown.setAttribute('data-state', 'open');
         parts.menu.hidden = false;
         openAnchor = positionMenu(parts.toggle, parts.menu);
         parts.toggle.setAttribute('aria-expanded', 'true');
@@ -504,6 +581,7 @@
 
     function closeMenu(dropdown, returnFocus) {
         var parts = dropdownParts(dropdown);
+        dropdown.setAttribute('data-state', 'closed');
         if (parts.menu) {
             parts.menu.hidden = true;
             resetMenuPosition(parts.menu);
@@ -991,14 +1069,8 @@
         init(document);
     });
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () {
-            init(document);
-        });
-    } else {
-        init(document);
-    }
-
+    // Published before the first initialisation: if it throws (application markup), the API exists and a second
+    // copy of the script still sees the guard instead of binding every listener again.
     window.PageRender = Object.freeze({
         loaded: true,
         init: init,
@@ -1006,4 +1078,12 @@
             activateTab(tab, {focus: false, updateHash: true});
         },
     });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            init(document);
+        });
+    } else {
+        init(document);
+    }
 })();

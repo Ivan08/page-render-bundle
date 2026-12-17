@@ -8,7 +8,8 @@
         turbo_frame id of the Turbo frame the list is rendered in (optional, Page::turboFrame()): the page links get
                     data-turbo-frame="{id}" and stay in the frame, which itself targets "_top"
 
-    The summary ("Showing 21–40 of 95") is always shown; page links only when there is more than one page.
+    The summary ("Showing 21–40 of 95") is always shown; page links only when there is more than one page. The links,
+    the ellipses and previous / next (arrow + theme.table_pagination_step_label() text) are direct children of the <nav>.
     URLs come from page_render_pagination_url(): the current route, its parameters and the query string (filters)
     are kept, the page parameter is the one of the pagination (several tables per page), page 1 has no parameter.
 #}
@@ -29,42 +30,36 @@
         {%- if last_page > 1 -%}
             {%- set previous_label = 'pagination.previous'|trans({}, 'PageRenderBundle') -%}
             {%- set next_label = 'pagination.next'|trans({}, 'PageRenderBundle') -%}
-            <nav aria-label="{{ 'pagination.label'|trans({}, 'PageRenderBundle') }}">
-                <ul class="flex flex-wrap items-center gap-1">
-                    <li>
-                        {%- if pagination.hasPrevious -%}
-                            <a href="{{ page_render_pagination_url(pagination, pagination.page - 1) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} rel="prev" class="{{ theme.table_pagination_item() }}">
-                                {{- icons.icon('chevron-left', 'size-4') -}}<span class="sr-only sm:not-sr-only">{{ previous_label }}</span>
-                            </a>
-                        {%- else -%}
-                            <span role="link" aria-disabled="true" class="{{ theme.table_pagination_item('disabled') }}">
-                                {{- icons.icon('chevron-left', 'size-4') -}}<span class="sr-only sm:not-sr-only">{{ previous_label }}</span>
-                            </span>
-                        {%- endif -%}
-                    </li>
-                    {%- for number in pagination.pages(window) -%}
-                        <li>
-                            {%- if number is null -%}
-                                <span class="{{ theme.table_pagination_ellipsis() }}" aria-hidden="true">…</span>
-                            {%- elseif number == pagination.page -%}
-                                <a href="{{ page_render_pagination_url(pagination, number) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} aria-current="page" aria-label="{{ 'pagination.page'|trans({'%page%': number}, 'PageRenderBundle') }}" class="{{ theme.table_pagination_item('current') }}">{{ number }}</a>
-                            {%- else -%}
-                                <a href="{{ page_render_pagination_url(pagination, number) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} aria-label="{{ 'pagination.page'|trans({'%page%': number}, 'PageRenderBundle') }}" class="{{ theme.table_pagination_item() }}">{{ number }}</a>
-                            {%- endif -%}
-                        </li>
-                    {%- endfor -%}
-                    <li>
-                        {%- if pagination.hasNext -%}
-                            <a href="{{ page_render_pagination_url(pagination, pagination.page + 1) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} rel="next" class="{{ theme.table_pagination_item() }}">
-                                <span class="sr-only sm:not-sr-only">{{ next_label }}</span>{{- icons.icon('chevron-right', 'size-4') -}}
-                            </a>
-                        {%- else -%}
-                            <span role="link" aria-disabled="true" class="{{ theme.table_pagination_item('disabled') }}">
-                                <span class="sr-only sm:not-sr-only">{{ next_label }}</span>{{- icons.icon('chevron-right', 'size-4') -}}
-                            </span>
-                        {%- endif -%}
-                    </li>
-                </ul>
+            {%- set step_label_class = theme.table_pagination_step_label() -%}
+            {%- set step_icon_class = theme.icon_class('pagination') -%}
+            <nav aria-label="{{ 'pagination.label'|trans({}, 'PageRenderBundle') }}" class="{{ theme.table_pagination() }}">
+                {%- if pagination.hasPrevious -%}
+                    <a href="{{ page_render_pagination_url(pagination, pagination.page - 1) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} rel="prev" class="{{ theme.table_pagination_item() }}">
+                        {{- icons.icon('chevron-left', step_icon_class) -}}<span class="{{ step_label_class }}">{{ previous_label }}</span>
+                    </a>
+                {%- else -%}
+                    <span role="link" aria-disabled="true" class="{{ theme.table_pagination_item('disabled') }}">
+                        {{- icons.icon('chevron-left', step_icon_class) -}}<span class="{{ step_label_class }}">{{ previous_label }}</span>
+                    </span>
+                {%- endif -%}
+                {%- for number in pagination.pages(window) -%}
+                    {%- if number is null -%}
+                        <span class="{{ theme.table_pagination_ellipsis() }}" aria-hidden="true">…</span>
+                    {%- elseif number == pagination.page -%}
+                        <a href="{{ page_render_pagination_url(pagination, number) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} aria-current="page" aria-label="{{ 'pagination.page'|trans({'%page%': number}, 'PageRenderBundle') }}" class="{{ theme.table_pagination_item('current') }}">{{ number }}</a>
+                    {%- else -%}
+                        <a href="{{ page_render_pagination_url(pagination, number) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} aria-label="{{ 'pagination.page'|trans({'%page%': number}, 'PageRenderBundle') }}" class="{{ theme.table_pagination_item() }}">{{ number }}</a>
+                    {%- endif -%}
+                {%- endfor -%}
+                {%- if pagination.hasNext -%}
+                    <a href="{{ page_render_pagination_url(pagination, pagination.page + 1) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} rel="next" class="{{ theme.table_pagination_item() }}">
+                        <span class="{{ step_label_class }}">{{ next_label }}</span>{{- icons.icon('chevron-right', step_icon_class) -}}
+                    </a>
+                {%- else -%}
+                    <span role="link" aria-disabled="true" class="{{ theme.table_pagination_item('disabled') }}">
+                        <span class="{{ step_label_class }}">{{ next_label }}</span>{{- icons.icon('chevron-right', step_icon_class) -}}
+                    </span>
+                {%- endif -%}
             </nav>
         {%- endif -%}
     </div>

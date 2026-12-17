@@ -1,7 +1,8 @@
 {#-
     Image of PageRender\Formatter\ImageFormatter.
     Variables: src (string, already checked with Html::safeUrl), alt (string), width (int|null), height (int|null),
-    class (string|null: null uses the default classes below)
+    class (string|null: null uses theme.formatter_image())
 -#}
-<img src="{{ src }}" alt="{{ alt }}"{{ page_render_attrs({width: width, height: height}) }} loading="lazy" decoding="async" class="{{ class is not null ? class : 'inline-block max-h-16 max-w-32 rounded-lg object-cover' }}">
+{%- import '@PageRender/components/_theme.html.twig' as theme -%}
+<img src="{{ src }}" alt="{{ alt }}"{{ page_render_attrs({width: width, height: height}) }} loading="lazy" decoding="async" class="{{ class is not null ? class : theme.formatter_image() }}">
 {#- -#}

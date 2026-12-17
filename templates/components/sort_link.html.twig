@@ -11,10 +11,10 @@
                     data-turbo-frame="{id}" and stays in the frame, which itself targets "_top"
 
     The link toggles the direction when the list is already sorted by "field" and keeps the other query parameters.
-    Put aria-sort on the enclosing <th> (blocks/table.html.twig does it).
+    Put aria-sort on the enclosing <th> (blocks/table.html.twig does it). The direction indicator after the text is
+    theme.table_sort_indicator(null | 'asc' | 'desc') (markup).
 #}
 {%- import '@PageRender/components/_theme.html.twig' as theme -%}
-{%- import '@PageRender/components/icons.html.twig' as icons -%}
 {%- set sort = sort|default(null) -%}
 {%- set pagination = pagination|default(null) -%}
 {%- set turbo_frame = turbo_frame|default(null) -%}
@@ -22,10 +22,6 @@
 <a href="{{ page_render_sort_url(sort, field, pagination) }}"{% if turbo_frame %} data-turbo-frame="{{ turbo_frame }}"{% endif %} class="{{ theme.table_sort_link(sorted) }}" title="{{ 'table.sort_by'|trans({'%column%': label}, 'PageRenderBundle') }}">
     {{- '' -}}
     <span>{{ label }}</span>
-    {%- if sorted -%}
-        {{ icons.icon(sort.isDescending ? 'sort-desc' : 'sort-asc', 'size-4 shrink-0') }}
-    {%- else -%}
-        {{ icons.icon('sort', 'size-4 shrink-0 opacity-50') }}
-    {%- endif -%}
+    {{- theme.table_sort_indicator(sorted ? (sort.isDescending ? 'desc' : 'asc') : null) -}}
 </a>
 {#- -#}

@@ -10,3 +10,4 @@
 /package-lock.json export-ignore
 /.github export-ignore
 /.editorconfig export-ignore
+/mkdocs.yml export-ignore

@@ -1,0 +1,68 @@
+site_name: PageRender Bundle
+site_description: Symfony-бандл для страниц админки из PHP-объектов с готовыми темами Rose UI, TailAdmin и Tailwind CSS
+site_url: https://ivan08.github.io/page-render-bundle/
+repo_url: https://github.com/Ivan08/page-render-bundle
+repo_name: Ivan08/page-render-bundle
+edit_uri: edit/main/docs/
+copyright: MIT License · © 2026 Perelomov Ivan
+docs_dir: docs
+
+theme:
+  name: material
+  language: ru
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.instant
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: pink
+      accent: pink
+      toggle: { icon: material/weather-night, name: Тёмная тема }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: pink
+      accent: pink
+      toggle: { icon: material/weather-sunny, name: Светлая тема }
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
+  - pymdownx.details
+  - pymdownx.highlight: { anchor_linenums: true }
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed: { alternate_style: true }
+
+nav:
+  - Обзор: index.md
+  - Начало работы:
+      - Установка и первая страница: getting-started.md
+      - Конфигурация: configuration.md
+      - Темы: themes.md
+  - Руководство:
+      - Страница и блоки: pages-and-blocks.md
+      - Таблицы: tables.md
+      - Формы: forms.md
+      - Действия: actions.md
+      - Значения и форматтеры: formatters.md
+      - Вкладки и Turbo: tabs-and-turbo.md
+  - Расширение:
+      - Свои шаблоны и оформление: customization.md
+      - Свои блоки, форматтеры, виджеты: extending.md
+      - JavaScript: javascript.md
+  - Справка:
+      - Безопасность: security.md
+      - Пример CRUD: example-crud.md
+      - Архитектура: ARCHITECTURE.md

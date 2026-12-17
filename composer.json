@@ -26,7 +26,8 @@
     ],
     "support": {
         "issues": "https://github.com/Ivan08/page-render-bundle/issues",
-        "source": "https://github.com/Ivan08/page-render-bundle"
+        "source": "https://github.com/Ivan08/page-render-bundle",
+        "docs": "https://ivan08.github.io/page-render-bundle/"
     },
     "require": {
         "php": "^8.4",

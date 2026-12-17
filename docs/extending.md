@@ -604,10 +604,13 @@ document.addEventListener('input', (event) => {
 <a{{ page_render_attrs({href: url, 'data-id': user.id, class: ['btn', active ? 'active' : null]}) }}>
 ```
 
-!!! warning "`page_render_attrs()` не проверяет значения URL"
-    Функция проверяет имена атрибутов и экранирует значения, но схему адреса не анализирует: `href="javascript:..."` она выведет как есть.
-    Адреса из данных выводите через действия и форматтеры ссылок (они проходят `Html::safeUrl()`),
-    а в своих шаблонах не подставляйте непроверенный URL в `href` и `src`.
+!!! note "Что проверяет `page_render_attrs()`"
+    - Имена атрибутов: допустимы буквы, цифры, `_`, `-`, `:`, `.`, `@`. Обработчики `on*` и `srcdoc` запрещены: `InvalidArgumentException`.
+    - URL-атрибуты (`href`, `src`, `action`, `formaction`, `poster`, `cite`, `ping`, `xlink:href`, `data-pr-href`) проходят `Html::safeUrl()`.
+      Небезопасный адрес (`javascript:`, `data:`, `vbscript:`, обфусцированные варианты) убирает атрибут целиком.
+    - Значения экранируются.
+
+    Атрибут `style` не проверяется: стили из данных пользователя не подставляйте.
 
 В `page_render_value()` и `page_render_path()` форматтеры передаются объектами PHP (один или список), поэтому их обычно создают в контроллере
 и передают шаблону через `Page::with()`. В `page_render_attrs()` значение `null` или `false` пропускает атрибут, `true` даёт булев атрибут,

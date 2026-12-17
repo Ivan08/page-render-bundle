@@ -362,6 +362,203 @@ describe('tabs', () => {
         });
     });
 
+    describe('several independent hash groups', () => {
+        const shopIds = ['orders', 'stock', 'prices'];
+        const pageIds = ['main', 'seo', 'access'];
+        /** Two top-level hash groups; the second one holds a nested hash group in its tab "seo". */
+        const two = (first = {}, second = {}) => tabs('shop', {hash: true, ids: shopIds, selected: 'orders', ...first})
+            + tabs('page', {hash: true, ids: pageIds, selected: 'main', inner: tabs('meta', {hash: true, ids: ['title', 'desc', 'og']}), ...second});
+        const hashOf = (env) => env.window.location.hash;
+
+        test('each group writes its own entry and keeps the others, in the order of the groups in the document', () => {
+            const env = setup(two());
+            env.$('#page-tab-access').click();
+            assert.equal(hashOf(env), '#tab=access');
+
+            env.$('#shop-tab-stock').click();
+            assert.equal(hashOf(env), '#tab=stock,access', 'document order, not the order of the clicks');
+
+            env.$('#page-tab-seo').click();
+            assert.equal(hashOf(env), '#tab=stock,seo', 'only the entry of the second group is replaced');
+
+            env.$('#shop-tab-prices').click();
+            assert.equal(hashOf(env), '#tab=prices,seo', 'only the entry of the first group is replaced');
+            assert.equal(env.window.location.search, '?page=2');
+        });
+
+        test('arrow keys write the entry of their group too', () => {
+            const env = setup(two(), {url: 'http://localhost/items#tab=stock'});
+            env.key(env.$('#page-tab-main'), 'ArrowRight');
+
+            assert.equal(hashOf(env), '#tab=stock,seo');
+        });
+
+        test('PageRender.activateTab writes the entry of its group', () => {
+            const env = setup(two(), {url: 'http://localhost/items#tab=stock'});
+            env.window.PageRender.activateTab(env.$('#page-tab-access'));
+
+            assert.equal(hashOf(env), '#tab=stock,access');
+        });
+
+        test('a reload with both entries restores both groups', () => {
+            const env = setup(two(), {url: 'http://localhost/items#tab=prices,access'});
+
+            assert.deepEqual(state(env, 'shop'), {selected: ['prices'], tabindex: ['-1', '-1', '0'], visible: ['prices']});
+            assert.deepEqual(state(env, 'page'), {selected: ['access'], tabindex: ['-1', '-1', '0'], visible: ['access']});
+        });
+
+        test('hashchange, Turbo events and PageRender.init read every entry', () => {
+            const env = setup(two());
+            env.window.history.replaceState(null, '', '/items#tab=stock,seo');
+            env.window.dispatchEvent(new env.window.HashChangeEvent('hashchange'));
+            assert.deepEqual([state(env, 'shop').selected, state(env, 'page').selected], [['stock'], ['seo']]);
+
+            env.window.history.replaceState(null, '', '/items#tab=prices,access');
+            env.document.dispatchEvent(new env.window.Event('turbo:render'));
+            assert.deepEqual([state(env, 'shop').selected, state(env, 'page').selected], [['prices'], ['access']]);
+
+            env.window.history.replaceState(null, '', '/items#tab=orders,main');
+            env.window.PageRender.init();
+            assert.deepEqual([state(env, 'shop').selected, state(env, 'page').selected], [['orders'], ['main']]);
+        });
+
+        test('a nested path of the second group is written and read', () => {
+            const env = setup(two());
+            env.$('#shop-tab-stock').click();
+            env.$('#page-tab-seo').click();
+            env.$('#meta-tab-desc').click();
+            assert.equal(hashOf(env), '#tab=stock,seo/desc');
+
+            const link = env.$('#meta-panel-desc > .page-link');
+            link.click();
+            assert.equal(link.getAttribute('href'), '/items?page=3#tab=stock,seo/desc', 'a link in the nested panel keeps both groups');
+            const shopLink = env.$('#shop-panel-stock > .page-link');
+            shopLink.click();
+            assert.equal(shopLink.getAttribute('href'), '/items?page=3#tab=stock,seo/desc', 'a link of the first group keeps the entry of the second');
+
+            const reloaded = setup(two(), {url: 'http://localhost/items#tab=stock,seo/desc'});
+            assert.deepEqual(state(reloaded, 'shop').selected, ['stock']);
+            assert.deepEqual(state(reloaded, 'page').selected, ['seo']);
+            assert.deepEqual(state(reloaded, 'meta').selected, ['desc']);
+            assert.deepEqual(reloaded.$$('#meta > [data-pr-tab-panel]').filter(shown).map((panel) => panel.dataset.prTabPanel), ['desc']);
+        });
+
+        test('a nested path is read only by the groups of the top-level group that has its first segment', () => {
+            const markup = tabs('left', {hash: true, ids: ['l1', 'l2'], selected: 'l1', inner: tabs('leftin', {hash: true, ids: ['x', 'y', 'z']})})
+                + tabs('right', {hash: true, ids: ['r1', 'r2'], selected: 'r1', inner: tabs('rightin', {hash: true, ids: ['x', 'y', 'z']})});
+            const env = setup(markup, {url: 'http://localhost/items#tab=l2/y,r2/z'});
+
+            assert.deepEqual([state(env, 'left').selected, state(env, 'leftin').selected], [['l2'], ['y']]);
+            assert.deepEqual([state(env, 'right').selected, state(env, 'rightin').selected], [['r2'], ['z']], 'equal inner ids do not clash');
+
+            env.$('#rightin-tab-x').click();
+            assert.equal(hashOf(env), '#tab=l2/y,r2/x');
+        });
+
+        test('an unknown entry is ignored on reading and dropped on writing', () => {
+            const env = setup(two(), {url: 'http://localhost/items#tab=ghost,stock,nowhere/deeper'});
+            assert.deepEqual([state(env, 'shop').selected, state(env, 'page').selected], [['stock'], ['main']]);
+            assert.equal(hashOf(env), '#tab=ghost,stock,nowhere/deeper', 'reading does not rewrite the hash');
+
+            env.$('#page-tab-seo').click();
+            assert.equal(hashOf(env), '#tab=stock,seo', 'the entries of no group are gone');
+        });
+
+        test('an entry of a tab that no longer exists is dropped when another group is switched', () => {
+            const env = setup(two(), {url: 'http://localhost/items#tab=removed-tab,seo'});
+            env.$('#shop-tab-prices').click();
+
+            assert.equal(hashOf(env), '#tab=prices,seo');
+        });
+
+        test('a malformed entry is skipped, the other entries still work', () => {
+            const env = setup(two(), {url: 'http://localhost/items#tab=%E0%A4%A,stock,%,access'});
+            assert.deepEqual([state(env, 'shop').selected, state(env, 'page').selected], [['stock'], ['access']]);
+
+            env.$('#page-tab-seo').click();
+            assert.equal(hashOf(env), '#tab=stock,seo');
+        });
+
+        test('empty entries are ignored', () => {
+            const env = setup(two(), {url: 'http://localhost/items#tab=,stock,,'});
+
+            assert.deepEqual([state(env, 'shop').selected, state(env, 'page').selected], [['stock'], ['main']]);
+        });
+
+        test('a tab with errors wins over the hash in its group only', () => {
+            const env = setup(two({}, {error: 'access', selected: 'access'}), {url: 'http://localhost/items#tab=stock,seo'});
+
+            assert.deepEqual(state(env, 'shop').selected, ['stock']);
+            assert.deepEqual(state(env, 'page').selected, ['access'], 'the first tab with errors is shown');
+
+            const first = setup(two({error: 'prices', selected: 'prices'}), {url: 'http://localhost/items#tab=stock,seo'});
+            assert.deepEqual(state(first, 'shop').selected, ['prices']);
+            assert.deepEqual(state(first, 'page').selected, ['seo'], 'the other group still follows the hash');
+        });
+
+        test('groups without data-pr-tabs-hash neither read nor write entries', () => {
+            const env = setup(two() + tabs('plain', {ids: ['p1', 'p2'], selected: 'p1'}), {url: 'http://localhost/items#tab=stock,p2'});
+            assert.deepEqual(state(env, 'plain').selected, ['p1']);
+
+            env.$('#plain-tab-p2').click();
+            assert.equal(hashOf(env), '#tab=stock,p2', 'the hash is not touched by a group without sync');
+            env.$('#page-tab-seo').click();
+            assert.equal(hashOf(env), '#tab=stock,seo', 'a foreign entry is dropped by the next write');
+        });
+
+        test('commas and slashes of tab ids are encoded', () => {
+            const markup = tabs('left', {hash: true, ids: ['a,b', 'c/d'], selected: 'a,b'}) + tabs('right', {hash: true, ids: ['x,y', 'z'], selected: 'z'});
+            const env = setup(markup);
+            env.$('[id="left-tab-c/d"]').click();
+            env.$('[id="right-tab-x,y"]').click();
+            assert.equal(hashOf(env), '#tab=c%2Fd,x%2Cy');
+
+            const reloaded = setup(markup, {url: 'http://localhost/items#tab=c%2Fd,x%2Cy'});
+            assert.deepEqual([state(reloaded, 'left').selected, state(reloaded, 'right').selected], [['c/d'], ['x,y']]);
+        });
+
+        test('only history.replaceState is used: no history entries are added', () => {
+            const env = setup(two());
+            const calls = [];
+            env.window.history.pushState = () => calls.push('pushState');
+            const lengthBefore = env.window.history.length;
+            env.$('#shop-tab-stock').click();
+            env.$('#page-tab-seo').click();
+            env.$('#meta-tab-og').click();
+
+            assert.deepEqual(calls, []);
+            assert.equal(env.window.history.length, lengthBefore);
+        });
+
+        test('a single entry keeps working exactly as before', () => {
+            const one = setup(tabs('t', {hash: true}), {url: 'http://localhost/items#tab=b'});
+            assert.deepEqual(state(one, 't').selected, ['b']);
+            one.$('#t-tab-c').click();
+            assert.equal(hashOf(one), '#tab=c');
+            one.$('#t-tab-a').click();
+            assert.equal(hashOf(one), '#tab=a');
+
+            // A single entry in a page with two groups only touches the group that has the tab.
+            const env = setup(two(), {url: 'http://localhost/items#tab=seo'});
+            assert.deepEqual([state(env, 'shop').selected, state(env, 'page').selected], [['orders'], ['seo']]);
+            env.$('#shop-tab-stock').click();
+            assert.equal(hashOf(env), '#tab=stock,seo');
+        });
+
+        test('a single nested #tab=id still finds the nested tab and reveals its parent panels', () => {
+            const env = setup(two(), {url: 'http://localhost/items#tab=og'});
+
+            assert.deepEqual(state(env, 'page').visible, ['seo']);
+            assert.deepEqual(state(env, 'meta').selected, ['og']);
+            assert.deepEqual(state(env, 'shop').selected, ['orders'], 'the other group is not touched');
+
+            env.$('#shop-tab-stock').click();
+            assert.equal(hashOf(env), '#tab=stock,og', 'the entry of the nested tab belongs to its top-level group');
+            env.$('#page-tab-access').click();
+            assert.equal(hashOf(env), '#tab=stock,access');
+        });
+    });
+
     test('an invalid field in a hidden panel activates its panel and parent panels', () => {
         const env = setup(`<form>${tabs('outer', {inner: tabs('inner')})}</form>`);
         const field = env.$('#inner-panel-c .field');

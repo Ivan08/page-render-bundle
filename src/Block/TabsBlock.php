@@ -21,7 +21,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * one (if visible), otherwise the first visible tab. DOM ids: "{blockId}-tab-{tabId}" and "{blockId}-panel-{tabId}";
  * set a stable block id with id(). With syncHash (on by default) the selected tab is kept in the location hash
  * ("#tab={tabId}", "#tab={outerTabId}/{tabId}" for nested hash-synced groups), so reloads and pagination links inside
- * a panel stay on the same tab at every level.
+ * a panel stay on the same tab at every level. Independent hash-synced groups of one page keep one comma-separated
+ * entry each ("#tab=orders,seo/meta"); the tab ids of such groups must differ, as an entry finds its group by tab id.
  */
 final class TabsBlock extends AbstractBlock implements ContainerBlockInterface
 {
@@ -77,7 +78,8 @@ final class TabsBlock extends AbstractBlock implements ContainerBlockInterface
     }
 
     /**
-     * Keeps the selected tab in location.hash ("#tab={tabId}", a path for nested groups). On by default.
+     * Keeps the selected tab in location.hash ("#tab={tabId}", a path for nested groups, one comma-separated entry per
+     * independent top-level group: "#tab=orders,seo/meta"). On by default.
      */
     public function syncHash(bool $sync = true): static
     {

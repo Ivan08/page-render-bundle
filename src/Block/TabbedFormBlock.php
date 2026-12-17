@@ -31,7 +31,9 @@ use Symfony\Component\Translation\TranslatableMessage;
  *
  * The tab shown first is the first one containing a field with errors, otherwise active(), otherwise the first tab.
  * Tabs with errors are marked (data-pr-tab-error and a red dot). The selected tab is kept in the location hash
- * ("#tab=main", "#tab={outer}/{inner}" inside another hash-synced tab group) unless syncHash(false). Fields that are not placed are rendered after the tabs (form_rest()).
+ * ("#tab=main", "#tab={outer}/{inner}" inside another hash-synced tab group) unless syncHash(false); with several
+ * independent hash-synced groups on a page each keeps its own comma-separated entry ("#tab=main,orders"). Fields that
+ * are not placed are rendered after the tabs (form_rest()).
  */
 final class TabbedFormBlock extends AbstractFormBlock
 {
@@ -108,8 +110,9 @@ final class TabbedFormBlock extends AbstractFormBlock
     }
 
     /**
-     * Keeps the selected tab in the location hash ("#tab={id}", a path through enclosing hash-synced groups), so a reload
-     * or a redirect back shows the same tab.
+     * Keeps the selected tab in the location hash ("#tab={id}", a path through enclosing hash-synced groups, one
+     * comma-separated entry per independent top-level group: "#tab=main,orders"), so a reload or a redirect back shows
+     * the same tab.
      */
     public function syncHash(bool $sync = true): static
     {

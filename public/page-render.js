@@ -37,6 +37,10 @@
         return;
     }
 
+    /**
+     * The tab state in location.hash: "#tab=orders,seo/meta". Entries are separated by commas, one per independent
+     * top-level group; the segments of a nested path are separated by slashes. Every segment is URI-encoded.
+     */
     var HASH_PREFIX = '#tab=';
     /**
      * A click inside one of these keeps its own behaviour instead of following the row link: controls, ARIA widgets
@@ -186,7 +190,7 @@
 
     /**
      * Tab ids of the panels of hash-synced groups around `node`, outermost first: the location of `node` in the
-     * "#tab=outer/inner" path. Its length is the nesting depth of a hash group among hash groups.
+     * "#tab=outer/inner" path of one entry. Its length is the nesting depth of a hash group among hash groups.
      */
     function hashPath(node) {
         return ancestorPanels(node).filter(function (panel) {
@@ -198,8 +202,109 @@
         }).reverse();
     }
 
-    function hashFor(path) {
-        return HASH_PREFIX + path.map(encodeURIComponent).join('/');
+    /** The outermost hash-synced group around `node` (the node itself is not counted), or null. */
+    function topHashGroupOf(node) {
+        var panels = ancestorPanels(node).filter(function (panel) {
+            return isHashGroup(tabGroupOf(panel));
+        });
+
+        return panels.length > 0 ? tabGroupOf(panels[panels.length - 1]) : null;
+    }
+
+    function hashGroupsIn(root) {
+        var groups = Array.prototype.slice.call(root.querySelectorAll('[data-pr-tabs][data-pr-tabs-hash]'));
+        if (root.nodeType === 1 && root.matches('[data-pr-tabs][data-pr-tabs-hash]')) {
+            groups.unshift(root);
+        }
+
+        return groups;
+    }
+
+    /** The independent hash-synced groups of the document (not nested in another hash group), in document order. */
+    function topHashGroups() {
+        return hashGroupsIn(document).filter(function (group) {
+            return hashPath(group).length === 0;
+        });
+    }
+
+    /** The hash of the entries (paths of tab ids): "#tab=orders,seo/meta", each segment URI-encoded. */
+    function hashFor(entries) {
+        return HASH_PREFIX + entries.map(function (path) {
+            return path.map(encodeURIComponent).join('/');
+        }).join(',');
+    }
+
+    /**
+     * The entries of "#tab=orders,seo/meta" as paths of decoded tab ids, or null without a tab hash. An entry with
+     * broken percent-coding is skipped, the others are kept.
+     */
+    function hashTabEntries() {
+        var hash = window.location.hash || '';
+        if (hash.indexOf(HASH_PREFIX) !== 0) {
+            return null;
+        }
+
+        return hash.slice(HASH_PREFIX.length).split(',').reduce(function (entries, entry) {
+            if (entry === '') {
+                return entries;
+            }
+            try {
+                entries.push(entry.split('/').map(decodeURIComponent));
+            } catch (e) {
+                // Malformed entry: ignored.
+            }
+
+            return entries;
+        }, []);
+    }
+
+    /**
+     * The top-level groups an entry names: those with a tab of the id of its first segment. A single-segment entry that
+     * names no top-level tab is looked up in the nested hash groups, and then the groups are the top-level groups
+     * around the found tabs (nested is true).
+     */
+    function entryGroups(path, tops) {
+        var direct = tops.filter(function (top) {
+            return findTab(top, path[0]) !== null;
+        });
+        if (direct.length > 0 || path.length !== 1) {
+            return {groups: direct, nested: false};
+        }
+
+        return {
+            groups: tops.filter(function (top) {
+                return hashGroupsIn(top).some(function (group) {
+                    return group !== top && findTab(group, path[0]) !== null;
+                });
+            }),
+            nested: true,
+        };
+    }
+
+    /**
+     * The hash after `path` became the entry of the top-level group `top`: the entries of the other groups stay in
+     * the order of the groups in the document, entries that name no group of the page are dropped.
+     */
+    function hashWith(top, path) {
+        var tops = topHashGroups();
+        var index = tops.indexOf(top);
+        if (index === -1) {
+            index = tops.length;
+        }
+        var slots = [];
+        (hashTabEntries() || []).forEach(function (entry) {
+            var owners = entryGroups(entry, tops).groups;
+            if (owners.length > 0 && owners.indexOf(top) === -1) {
+                slots[tops.indexOf(owners[0])] = entry;
+            }
+        });
+        slots[index] = path;
+        var entries = [];
+        slots.forEach(function (entry) {
+            entries.push(entry);
+        });
+
+        return hashFor(entries);
     }
 
     /** Activates the tabs of the hidden panels around `node`, outermost first (inner panels end up in visible parents). */
@@ -245,8 +350,10 @@
             tab.focus();
         }
         if (options.updateHash && isHashGroup(group) && window.history && window.history.replaceState) {
-            // The whole path through the enclosing hash groups: "#tab=outer/inner" restores every level.
-            var url = window.location.pathname + window.location.search + hashFor(hashPath(group).concat([id]));
+            // The whole path through the enclosing hash groups ("#tab=outer/inner") restores every level; the entries of
+            // the other independent groups of the page stay ("#tab=orders,seo/meta").
+            var url = window.location.pathname + window.location.search +
+                hashWith(topHashGroupOf(group) || group, hashPath(group).concat([id]));
             // Keep history.state: Turbo stores its restoration data there.
             window.history.replaceState(window.history.state, '', url);
         }
@@ -255,42 +362,39 @@
         }
     }
 
-    /** The tab ids of "#tab=outer/inner" (each segment URI-encoded), or null without a tab hash. */
-    function hashTabPath() {
-        var hash = window.location.hash || '';
-        if (hash.indexOf(HASH_PREFIX) !== 0) {
-            return null;
-        }
-        try {
-            return hash.slice(HASH_PREFIX.length).split('/').map(decodeURIComponent);
-        } catch (e) {
-            return null;
-        }
-    }
-
-    function hashGroupsIn(root) {
-        var groups = Array.prototype.slice.call(root.querySelectorAll('[data-pr-tabs][data-pr-tabs-hash]'));
-        if (root.nodeType === 1 && root.matches('[data-pr-tabs][data-pr-tabs-hash]')) {
-            groups.unshift(root);
-        }
-
-        return groups;
-    }
-
     /**
-     * Activates the tabs named in location.hash ("#tab=outer/inner"): every hash-synced group takes the segment at its
-     * nesting depth among hash groups, unless the group has a tab with errors (the server shows that one).
+     * Applies one entry of the hash ("outer/inner") to the hash-synced `groups`: every group of the top-level groups
+     * that have the first segment takes the segment at its nesting depth among hash groups, unless the group has a tab
+     * with errors (the server shows that one).
      * A single "#tab=id" that names no top-level tab is looked up in the nested hash groups, and the panels around
      * the found tab are activated too.
      */
-    function syncTabsWithHash(root) {
-        var path = hashTabPath();
-        if (path === null) {
+    function applyHashEntry(path, groups) {
+        var found = entryGroups(path, topHashGroups());
+        if (found.groups.length === 0) {
             return;
         }
-        var groups = hashGroupsIn(root || document);
         groups.forEach(function (group) {
+            var top = topHashGroupOf(group) || group;
+            if (found.groups.indexOf(top) === -1) {
+                return;
+            }
             var depth = hashPath(group).length;
+            if (found.nested) {
+                if (depth === 0) {
+                    return;
+                }
+                var blocked = hasTabErrors(group) || ancestorPanels(group).some(function (panel) {
+                    return panel.hidden && hasTabErrors(tabGroupOf(panel));
+                });
+                var nestedTab = blocked ? null : findTab(group, path[0]);
+                if (nestedTab) {
+                    revealPanels(group);
+                    activateTab(nestedTab, {focus: false, updateHash: false});
+                }
+
+                return;
+            }
             if (depth >= path.length || hasTabErrors(group)) {
                 return;
             }
@@ -299,28 +403,20 @@
                 activateTab(tab, {focus: false, updateHash: false});
             }
         });
+    }
 
-        if (path.length !== 1) {
+    /**
+     * Activates the tabs named in location.hash ("#tab=orders,seo/meta"): every entry is applied to its groups, in the
+     * order of the entries (the later one wins when two entries name the same group).
+     */
+    function syncTabsWithHash(root) {
+        var entries = hashTabEntries();
+        if (entries === null) {
             return;
         }
-        var topLevel = hashGroupsIn(document).some(function (group) {
-            return hashPath(group).length === 0 && findTab(group, path[0]) !== null;
-        });
-        if (topLevel) {
-            return;
-        }
-        groups.forEach(function (group) {
-            if (hashPath(group).length === 0) {
-                return;
-            }
-            var blocked = hasTabErrors(group) || ancestorPanels(group).some(function (panel) {
-                return panel.hidden && hasTabErrors(tabGroupOf(panel));
-            });
-            var tab = blocked ? null : findTab(group, path[0]);
-            if (tab) {
-                revealPanels(group);
-                activateTab(tab, {focus: false, updateHash: false});
-            }
+        var groups = hashGroupsIn(root || document);
+        entries.forEach(function (path) {
+            applyHashEntry(path, groups);
         });
     }
 
@@ -398,11 +494,13 @@
         if (link.origin !== window.location.origin) {
             return;
         }
-        // The path through every enclosing hash group ("#tab=outer/inner"), so nested tabs survive the navigation.
+        // The path through every enclosing hash group ("#tab=outer/inner"), so nested tabs survive the navigation,
+        // and the entries of the other independent groups ("#tab=orders,seo/meta").
         var path = hashPath(link);
-        if (path.length > 0) {
+        var top = path.length > 0 ? topHashGroupOf(link) : null;
+        if (top) {
             link.setAttribute('data-pr-hash-base', base);
-            link.setAttribute('href', base + hashFor(path));
+            link.setAttribute('href', base + hashWith(top, path));
         }
     }
 

@@ -17,6 +17,9 @@ final class Html
     /** URL schemes that are allowed in href/src attributes. Relative URLs are always allowed. */
     private const array SAFE_SCHEMES = ['http', 'https', 'mailto', 'tel'];
 
+    /** Attributes whose value is a URL: attributes() passes them through safeUrl() and drops an unsafe one. */
+    private const array URL_ATTRIBUTES = ['href', 'src', 'action', 'formaction', 'poster', 'cite', 'ping', 'xlink:href', 'data-pr-href'];
+
     private function __construct()
     {
     }
@@ -51,6 +54,9 @@ final class Html
      * Builds an attribute string (with a leading space when not empty).
      * null/false values are skipped, true renders a boolean attribute, arrays are joined with spaces (for "class").
      * An empty or blank "class" is skipped too, so a theme macro that returns no classes leaves no class="" behind.
+     * Event handler attributes (on*) and srcdoc are rejected with an exception.
+     * URL attributes (href, src, action, formaction, ...) go through safeUrl(): an unsafe value such as "javascript:..."
+     * or "data:..." drops the attribute instead of rendering it.
      *
      * @param array<string, string|int|float|bool|\Stringable|list<string>|null> $attributes
      */
@@ -60,6 +66,10 @@ final class Html
         foreach ($attributes as $name => $value) {
             if (!\is_string($name) || 1 !== preg_match('/^[a-zA-Z_:@][a-zA-Z0-9_:.\-]*$/', $name)) {
                 throw new InvalidArgumentException(\sprintf('Invalid HTML attribute name "%s".', (string) $name));
+            }
+            // Inline event handlers and srcdoc run code: the bundle outputs none (CSP), and attributes may come from callers.
+            if (1 === preg_match('/^(?:on|srcdoc$)/i', $name)) {
+                throw new InvalidArgumentException(\sprintf('The HTML attribute "%s" is not allowed: use page-render.js data-* hooks or your own script file instead of inline handlers.', $name));
             }
             if (null === $value || false === $value) {
                 continue;
@@ -73,6 +83,12 @@ final class Html
             }
             if ('class' === $name && '' === trim((string) $value)) {
                 continue;
+            }
+            if (\in_array(strtolower($name), self::URL_ATTRIBUTES, true)) {
+                $value = self::safeUrl((string) $value);
+                if (null === $value) {
+                    continue;
+                }
             }
             $html .= ' '.$name.'="'.self::escape($value).'"';
         }

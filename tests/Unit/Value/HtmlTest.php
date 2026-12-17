@@ -43,6 +43,38 @@ final class HtmlTest extends TestCase
         );
     }
 
+    public function testUnsafeUrlAttributesAreDropped(): void
+    {
+        self::assertSame('', Html::attributes(['href' => 'javascript:alert(1)']));
+        self::assertSame('', Html::attributes(['HREF' => " java\nscript:alert(1)", 'src' => 'data:text/html,x', 'formaction' => 'vbscript:x']));
+        self::assertSame('', Html::attributes(['data-pr-href' => 'javascript:alert(1)', 'action' => '\\\\evil.example']));
+        self::assertSame(' title="javascript:x"', Html::attributes(['title' => 'javascript:x']), 'only URL attributes are checked');
+    }
+
+    #[DataProvider('scriptAttributeNames')]
+    public function testEventHandlerAttributesAreRejected(string $name): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        Html::attributes([$name => 'alert(1)']);
+    }
+
+    /** @return iterable<array{string}> */
+    public static function scriptAttributeNames(): iterable
+    {
+        yield ['onclick'];
+        yield ['ONLOAD'];
+        yield ['onmouseover'];
+        yield ['srcdoc'];
+    }
+
+    public function testSafeUrlAttributesAreKept(): void
+    {
+        self::assertSame(
+            ' href="/admin?a=1&amp;b=2" src="https://example.com/x.png" action="mailto:a@example.com" data-pr-href="#top"',
+            Html::attributes(['href' => '/admin?a=1&b=2', 'src' => 'https://example.com/x.png', 'action' => 'mailto:a@example.com', 'data-pr-href' => '#top']),
+        );
+    }
+
     public function testEmptyClassIsSkippedButOtherEmptyValuesAreKept(): void
     {
         self::assertSame(' alt=""', Html::attributes(['class' => '', 'alt' => '']));

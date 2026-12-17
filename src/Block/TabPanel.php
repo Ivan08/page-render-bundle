@@ -46,7 +46,8 @@ final class TabPanel
 
     /**
      * @param string $id tab id (letters, digits, "_" and "-", starting with a letter), unique within the TabsBlock;
-     *                   used in DOM ids and in the location hash ("#tab={id}", a path for nested groups)
+     *                   used in DOM ids and in the location hash ("#tab={id}", a path for nested groups); differs from
+     *                   the ids of the other hash-synced tab groups of the page
      */
     public static function create(string $id, string|TranslatableInterface $label): self
     {

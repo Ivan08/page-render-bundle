@@ -54,8 +54,14 @@ Format::template('admin/user/_name_cell.html.twig');
 - `Markup` строится только из констант и из того, что прошло через `Html::escape()`, `Html::text()`, `Html::tag()` или шаблон Twig.
 - `Html::tag($name, $attributes, $content)` экранирует атрибуты и текст содержимого и проверяет имена атрибутов.
 - Не оборачивайте ввод пользователя в `Html::markup()`, `new Markup()` или `|raw`.
-- `Html::attributes()` проверяет только **имена** атрибутов (допустимы буквы, цифры, `_`, `-`, `:`, `.`, `@`), а не их смысл.
-  Имя вроде `onclick` пройдёт проверку. Поэтому **не передавайте данные пользователя** в `Action::attr()`, `Field::attr()`, `Field::rowAttr()`, `Row::attr()` и другие методы с атрибутами.
+- `Html::attributes()` (и `page_render_attrs()`, `Action::attr()`, `Field::attr()`, `Field::rowAttr()`, `Row::attr()`):
+  - проверяет имена атрибутов (буквы, цифры, `_`, `-`, `:`, `.`, `@`);
+  - запрещает обработчики `on*` и `srcdoc` (`InvalidArgumentException`);
+  - пропускает URL-атрибуты (`href`, `src`, `action`, `formaction`, `poster`, `cite`, `ping`, `xlink:href`, `data-pr-href`)
+    через `Html::safeUrl()` и убирает атрибут с небезопасным адресом;
+  - экранирует значения.
+
+  `style` не проверяется: стили из данных пользователя не подставляйте.
 
 ## URL { #urls }
 
@@ -196,7 +202,7 @@ Content-Security-Policy:
 ## Список для проверки { #checklist }
 
 - В `Markup`/`|raw` нет данных пользователя без `Html::escape()`.
-- В `attr()` не попадает ввод пользователя.
+- В `attr()` и `page_render_attrs()` не попадают стили из ввода пользователя (`style`).
 - Каждый меняющий запрос это POST с `#[IsCsrfTokenValid]` или `CsrfTokenProvider::isTokenValid()`.
 - Каждый контроллер проверяет права сам (`#[IsGranted]`), а `grantedIf()` служит только для скрытия кнопок.
 - `Sort::fromRequest()` получает явный список полей.

@@ -68,13 +68,23 @@
 }
 
 /*
- * Keyboard focus with a contrasting, opaque indicator (Rose UI draws a 35 % translucent ring on petal buttons and only
- * a background on menu items): petal buttons get the two-ring shape of rail buttons, menu items an inner outline.
+ * Keyboard focus with a contrasting, opaque indicator (Rose UI draws a 35 % translucent ring on petal buttons and on
+ * check boxes, radios and switches, and only a background on menu items): they get the two-ring shape of rail buttons,
+ * menu items an inner outline.
  */
-:root:not([data-style='rail']) .btn:focus-visible {
+:root:not([data-style='rail']) .btn:focus-visible,
+:is(.checkbox, .radio, .switch):focus-visible {
     box-shadow:
         0 0 0 2px var(--color-surface),
         0 0 0 4px var(--color-ring);
+}
+
+/*
+ * Dark theme: Rose UI lightens the primary button on hover (brand-500), where white text drops below 4.5:1;
+ * darken it instead, as in the light theme.
+ */
+[data-theme='dark'] {
+    --rose-brand-solid-hover: var(--color-brand-700);
 }
 
 .dropdown-item:focus-visible {

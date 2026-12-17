@@ -325,9 +325,14 @@ input.pr-code {
         }
     }
 
-    /* The native boxes: their checked state stays visible with system colors */
+    /* The native boxes: their checked state stays visible with system colors; Rose UI removes their outline */
     .checkbox,
     .radio {
         appearance: auto;
+
+        &:focus-visible {
+            outline: 2px solid Highlight;
+            outline-offset: 2px;
+        }
     }
 }

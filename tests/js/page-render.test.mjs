@@ -469,6 +469,74 @@ describe('dropdowns', () => {
         assert.ok(!isOpen(env, 'd'));
     });
 
+    // Chrome moves the focus to the nearest focusable ancestor (main[tabindex=-1]) on mousedown on a non-focusable part
+    // of the menu, focusin then closes the menu before mouseup. jsdom does not move the focus, so the fix is checked as
+    // the cancelled default action of mousedown.
+    test('mousedown on a non-focusable part of the open menu (padding, divider, scrollbar) is cancelled', () => {
+        const env = setup('<main id="main" tabindex="-1">' + dropdown('d') + '</main>');
+        env.$('#d-menu').insertAdjacentHTML('beforeend', '<hr id="d-divider"><p id="d-label"><span id="d-label-text">Label</span></p>');
+        env.$('#d-toggle').click();
+        assert.ok(isOpen(env, 'd'));
+
+        for (const id of ['d-menu', 'd-divider', 'd-label', 'd-label-text']) {
+            const event = new env.window.MouseEvent('mousedown', {bubbles: true, cancelable: true, button: 0});
+            env.$(`#${id}`).dispatchEvent(event);
+            assert.ok(event.defaultPrevented, `#${id}`);
+        }
+        assert.ok(isOpen(env, 'd'));
+    });
+
+    test('mousedown on menu items and other controls of the menu keeps its default action', () => {
+        const env = setup('<main id="main" tabindex="-1">' + dropdown('d') + '</main>');
+        env.$('#d-menu').insertAdjacentHTML('beforeend',
+            '<span role="menuitem" tabindex="-1" id="d-roving"><i id="d-roving-icon"></i></span><input id="d-input"><select id="d-select"></select>' +
+            '<textarea id="d-area"></textarea><details><summary id="d-summary">More</summary></details><a id="d-anchor">no href</a>');
+        env.$('#d-toggle').click();
+
+        for (const id of ['d-one', 'd-two', 'd-roving', 'd-roving-icon', 'd-input', 'd-select', 'd-area', 'd-summary']) {
+            const event = new env.window.MouseEvent('mousedown', {bubbles: true, cancelable: true, button: 0});
+            env.$(`#${id}`).dispatchEvent(event);
+            assert.ok(!event.defaultPrevented, `#${id}`);
+        }
+        // An anchor without href is not focusable: it is a dead area of the menu like the others.
+        const dead = new env.window.MouseEvent('mousedown', {bubbles: true, cancelable: true, button: 0});
+        env.$('#d-anchor').dispatchEvent(dead);
+        assert.ok(dead.defaultPrevented);
+        assert.ok(isOpen(env, 'd'));
+    });
+
+    test('mousedown outside the menu, or with the menu closed, keeps its default action', () => {
+        const env = setup('<main id="main" tabindex="-1"><p id="elsewhere">text</p>' + dropdown('d') + '</main>');
+        const mousedown = (id) => {
+            const event = new env.window.MouseEvent('mousedown', {bubbles: true, cancelable: true, button: 0});
+            env.$(`#${id}`).dispatchEvent(event);
+
+            return event.defaultPrevented;
+        };
+        assert.ok(!mousedown('d-menu'), 'closed menu');
+        env.$('#d-toggle').click();
+        assert.ok(!mousedown('elsewhere'), 'outside the dropdown');
+        assert.ok(!mousedown('d'), 'the dropdown wrapper outside the menu');
+        assert.ok(!mousedown('main'));
+        env.$('#d-toggle').click();
+        assert.ok(!mousedown('d-menu'), 'closed again');
+    });
+
+    test('the click on the padding of the open menu inside a row keeps the menu and does not open the row link', () => {
+        const env = setup(`<main id="main" tabindex="-1"><table><tbody><tr data-pr-href="/items/1"><td id="cell">Item 1</td><td>${dropdown('d')}</td></tr></tbody></table></main>`);
+        const visits = [];
+        env.window.Turbo = {visit: (url) => visits.push(url)};
+        env.$('#d-toggle').click();
+
+        const down = new env.window.MouseEvent('mousedown', {bubbles: true, cancelable: true, button: 0});
+        env.$('#d-menu').dispatchEvent(down);
+        assert.ok(down.defaultPrevented);
+        env.mouse(env.$('#d-menu'), 'click');
+
+        assert.ok(isOpen(env, 'd'));
+        assert.deepEqual(visits, []);
+    });
+
     test('Turbo snapshot closes the open menu', () => {
         const env = setup(dropdown('d'));
         env.$('#d-toggle').click();

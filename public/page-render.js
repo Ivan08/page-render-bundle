@@ -469,6 +469,11 @@
      * ancestor with a transform, a filter or containment is the containing block of fixed elements. Measured with a
      * probe inserted before the menu (same containing block) and removed at once, not with the menu itself: theme CSS
      * may animate the menu with a transform (Rose UI opens it with translateY(-4px) scale(.98)), which moves its box.
+     *
+     * Only the origin is measured (the probe has no size), so an ancestor that translates (transform/translate, filter,
+     * contain) is handled. An ancestor that scales (transform: scale, scale) or zooms (CSS zoom, also on <body>) is NOT
+     * supported: left/top are in its scaled coordinates while the anchor and the viewport are in viewport pixels, so
+     * the menu is misplaced.
      */
     function fixedOrigin(menu) {
         var parent = menu.parentNode;
@@ -494,8 +499,9 @@
      * more room above. The styles are set through CSSOM (allowed by CSP) and removed on close; the menu closes on
      * scroll and resize instead of following its toggle.
      *
-     * Transform-independent: the size of the menu is its layout size (offsetWidth/offsetHeight) and the origin comes
-     * from fixedOrigin(), so an opening animation of the theme (a scale or a translate) does not shift the menu.
+     * Independent of the own transform of the menu: its size is the layout size (offsetWidth/offsetHeight) and the origin
+     * comes from fixedOrigin(), so an opening animation of the theme (a scale or a translate) does not shift the menu.
+     * A translating ancestor is handled by fixedOrigin(); a scaled or zoomed ancestor is not supported (see there).
      */
     function positionMenu(toggle, menu) {
         var style = menu.style;
@@ -704,6 +710,31 @@
         if (current && !current.contains(event.target)) {
             closeMenu(current, false);
         }
+    }
+
+    /**
+     * Controls that take the focus on mousedown. Mousedown on anything else moves the focus to the nearest focusable
+     * ancestor (the <main tabindex="-1"> of the bundle layout), which is outside the dropdown.
+     */
+    var FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], summary';
+
+    /**
+     * Mousedown on a part of the open menu that is not a control (padding, divider, label, the scrollbar of a tall menu)
+     * must not move the focus out of the dropdown: onFocusIn() would close the menu before mouseup, so the scrollbar
+     * could not be dragged and the click would land on the element under the menu (a row link). The default action
+     * of mousedown (the focus change, text selection) is cancelled; clicks, scrolling and controls are not affected.
+     */
+    function onDropdownMouseDown(event) {
+        var current = currentOpenDropdown();
+        var menu = current ? dropdownParts(current).menu : null;
+        if (!menu || !menu.contains(event.target)) {
+            return;
+        }
+        var control = closest(event.target, FOCUSABLE);
+        if (control && control !== menu && menu.contains(control)) {
+            return;
+        }
+        event.preventDefault();
     }
 
     /**
@@ -1049,6 +1080,7 @@
     document.addEventListener('submit', onConfirmSubmit, true);
     document.addEventListener('invalid', onInvalid, true);
     document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('mousedown', onDropdownMouseDown);
     document.addEventListener('click', onClick);
     document.addEventListener('auxclick', onRowLink);
     document.addEventListener('keydown', onKeydown);

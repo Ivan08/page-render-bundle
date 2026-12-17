@@ -12,6 +12,9 @@ namespace PageRender\Action;
  */
 enum Icon: string
 {
+    /** Rule for icon names given as strings (Action::icon(), Tab::icon(), TabPanel::icon(), AlertBlock::icon(), templates). */
+    public const string NAME_PATTERN = '/^[a-z0-9][a-z0-9-]*$/D';
+
     case Plus = 'plus';
     case Edit = 'edit';
     case Eye = 'eye';

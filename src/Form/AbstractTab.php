@@ -33,7 +33,7 @@ abstract class AbstractTab
      */
     public function icon(Icon|string|null $icon): static
     {
-        if (\is_string($icon) && 1 !== preg_match('/^[a-z0-9][a-z0-9-]*$/', $icon)) {
+        if (\is_string($icon) && 1 !== preg_match(Icon::NAME_PATTERN, $icon)) {
             throw new InvalidArgumentException(\sprintf('Invalid icon name "%s" for tab "%s": use lowercase letters, digits and dashes.', $icon, $this->id));
         }
         $this->icon = $icon;

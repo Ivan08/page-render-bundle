@@ -92,6 +92,14 @@ final class ComponentHelperTest extends TestCase
         ComponentHelper::iconTemplate($this->twig(debug: true), '../x');
     }
 
+    public function testIconNameWithTrailingNewlineIsInvalid(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Invalid icon name');
+
+        ComponentHelper::iconTemplate($this->twig(debug: true), "plus\n");
+    }
+
     private function twig(bool $debug): Environment
     {
         return new Environment(new ArrayLoader(['@PageRender/icons/app-star.svg.twig' => '<svg class="{{ class }}"></svg>']), ['debug' => $debug]);

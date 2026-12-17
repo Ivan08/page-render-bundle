@@ -238,7 +238,8 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 - JS Rose UI бандл не использует и не подключает. Шаблоны бандла не выводят `data-rose-*`.
   Приложение может подключить Rose JS для своего каркаса (сайдбар, переключатель темы).
 - Иконки Rose UI (`themes/rose/templates/icons/`, 133 + 7 алиасов имён `Icon`) генерирует `bin/build-rose-icons.mjs`.
-  В шаблон копируется только SVG, состоящий из фигур.
+  В шаблон попадает только SVG из фигур с простыми значениями атрибутов: числа, данные пути, цвета `none`/`currentColor`/`#hex`
+  и ключевые слова. `url()`, ссылки, скрипты, стили и синтаксис Twig останавливают сборку.
 
 **Макросы.** Базовый файл `@PageRender/components/_theme.html.twig` — тема `tailwind` на штатной палитре.
 Оверлеи `tailadmin` и `rose` задают те же макросы:

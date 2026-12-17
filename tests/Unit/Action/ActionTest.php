@@ -62,6 +62,12 @@ final class ActionTest extends TestCase
         Action::link('x', 'r')->icon('../../etc/passwd');
     }
 
+    public function testIconNameWithTrailingNewlineIsRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        Action::link('x', 'r')->icon("plus\n");
+    }
+
     public function testAttributeNamesAreValidated(): void
     {
         $this->expectException(InvalidArgumentException::class);

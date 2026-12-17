@@ -12,7 +12,8 @@
  * Rose UI has it, otherwise the icon of ALIASES (edit -> pencil, ...). The templates follow the icon contract of
  * templates/components/icons.html.twig: the root <svg> starts with the attributes of the macro (class, data-icon,
  * aria-*), then the presentation attributes of the Rose UI file. The SVG content is copied unchanged after a check
- * that it holds only shapes (no scripts, styles, links or Twig syntax). Needs only Node.js.
+ * that it holds only shapes with plain attribute values: numbers, path data, colours (none, currentColor, #hex) and
+ * keywords. Scripts, styles, links, url() references and Twig syntax fail the build. Needs only Node.js.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,11 +39,19 @@ const ALIASES = {
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SHAPES = new Set(['path', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'rect', 'g']);
-const ATTRIBUTES = new Set([
-    'xmlns', 'viewBox', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height', 'points',
-    'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'fill-rule', 'clip-rule',
-    'opacity', 'transform',
-]);
+const NUMBERS = /^[-+0-9.eE,% ]+$/;
+const PAINT = /^(?:none|currentColor|#[0-9a-fA-F]{3,8})$/;
+/** Allowed attribute -> allowed value: nothing that can reference another resource (url(), href) or hold markup. */
+const VALUES = {
+    viewBox: NUMBERS, d: /^[MmLlHhVvCcSsQqTtAaZz0-9eE+\-.,\s]+$/, points: NUMBERS,
+    cx: NUMBERS, cy: NUMBERS, r: NUMBERS, rx: NUMBERS, ry: NUMBERS, x: NUMBERS, y: NUMBERS,
+    x1: NUMBERS, y1: NUMBERS, x2: NUMBERS, y2: NUMBERS, width: NUMBERS, height: NUMBERS, opacity: NUMBERS,
+    fill: PAINT, stroke: PAINT, 'stroke-width': NUMBERS, 'stroke-dasharray': NUMBERS,
+    'stroke-linecap': /^(?:butt|round|square)$/, 'stroke-linejoin': /^(?:miter|round|bevel)$/,
+    'fill-rule': /^(?:nonzero|evenodd)$/, 'clip-rule': /^(?:nonzero|evenodd)$/,
+    transform: /^(?:\s*(?:translate|scale|rotate|matrix)\([-+0-9.eE, ]+\)\s*)+$/,
+};
+const ROOT_VALUES = { xmlns: /^http:\/\/www\.w3\.org\/2000\/svg$/, ...VALUES };
 const ROOT_ATTRIBUTES = ['xmlns', 'viewBox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
 
 const check = process.argv.includes('--check');
@@ -61,9 +70,9 @@ function parse(file) {
     }
     const attrs = Object.fromEntries([...match[1].matchAll(/([a-zA-Z][a-zA-Z0-9:-]*)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
     const inner = match[2].trim();
-    for (const name of Object.keys(attrs)) {
-        if (!ROOT_ATTRIBUTES.includes(name)) {
-            fail(`${file}: unexpected attribute "${name}" on <svg>`);
+    for (const [name, value] of Object.entries(attrs)) {
+        if (!ROOT_ATTRIBUTES.includes(name) || !ROOT_VALUES[name].test(value)) {
+            fail(`${file}: unexpected attribute ${name}="${value}" on <svg>`);
         }
     }
     if (/[{}]/.test(svg) || /<!|<\?|&/.test(inner)) {
@@ -73,9 +82,9 @@ function parse(file) {
         if (!SHAPES.has(tag[1])) {
             fail(`${file}: unexpected element <${tag[1]}>`);
         }
-        for (const attr of tag[2].matchAll(/([a-zA-Z][a-zA-Z0-9:-]*)="/g)) {
-            if (!ATTRIBUTES.has(attr[1])) {
-                fail(`${file}: unexpected attribute "${attr[1]}" on <${tag[1]}>`);
+        for (const [, name, value] of tag[2].matchAll(/([a-zA-Z][a-zA-Z0-9:-]*)="([^"]*)"/g)) {
+            if (!Object.hasOwn(VALUES, name) || !VALUES[name].test(value)) {
+                fail(`${file}: unexpected attribute ${name}="${value}" on <${tag[1]}>`);
             }
         }
     }

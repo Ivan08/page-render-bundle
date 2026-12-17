@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PageRender\Twig;
 
+use PageRender\Action\Icon;
 use PageRender\Exception\LogicException;
 use PageRender\Theme\Theme;
 use Twig\Environment;
@@ -27,8 +28,7 @@ final class ComponentHelper
     private const string ICON_DIR = 'icons';
     private const string ICON_SUFFIX = '.svg.twig';
 
-    /** Same rule as Action::icon(), Tab::icon(), TabPanel::icon() and AlertBlock::icon(). */
-    private const string ICON_NAME = '/^[a-z0-9][a-z0-9-]*$/';
+    private const string ICON_NAME = Icon::NAME_PATTERN;
 
     /** Targets that never open another browsing context. */
     private const array SAME_CONTEXT_TARGETS = ['_self', '_parent', '_top'];

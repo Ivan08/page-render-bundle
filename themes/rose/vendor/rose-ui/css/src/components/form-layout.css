@@ -1,0 +1,146 @@
+/*
+ * Раскладка больших форм: разделы с заголовком, состояния полей, липкая панель действий.
+ *
+ * Раздел формы — заголовок слева, поля справа (на узких экранах — друг под другом):
+ *   <section class="form-section">
+ *     <header>
+ *       <h3 class="form-section-title">Контакты</h3>
+ *       <p class="form-section-text">Куда отправлять счета и уведомления.</p>
+ *     </header>
+ *     <div class="form-grid">…поля…</div>
+ *   </section>
+ *
+ * Состояния поля: aria-invalid="true" + .hint.hint-error (ошибка), data-valid + .hint.hint-success (успех),
+ * disabled и readonly — как у обычных полей. Подпись со счётчиком:
+ *   <div class="hint-row"><span class="hint">Не больше 200 знаков</span><span class="hint numeric">0/200</span></div>
+ *
+ * Липкая панель действий — последний элемент формы, «прилипает» к нижнему краю окна:
+ *   <div class="form-actions">
+ *     <p class="form-actions-note"><svg/>Есть несохранённые изменения</p>
+ *     <button class="btn btn-ghost tone-neutral">Сбросить</button>
+ *     <button class="btn">Сохранить</button>
+ *   </div>
+ */
+@layer components {
+  .form-section {
+    display: grid;
+    gap: 1.125rem 2.5rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--rose-card-divider);
+
+    &:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+
+    @variant lg {
+      grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+    }
+  }
+
+  .form-section-title {
+    font-family: var(--font-display);
+    font-weight: var(--rose-display-weight);
+    color: var(--color-fg);
+  }
+
+  .form-section-text {
+    margin-top: 0.25rem;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  /* Подпись и действие в одной строке: <div class="label-row"><label class="label">Пароль</label><a>Забыли?</a></div> */
+  .label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .hint-success {
+    color: var(--rose-success-soft-fg);
+  }
+
+  .hint-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .input[data-valid],
+  .select[data-valid],
+  .textarea[data-valid] {
+    --control-ring: var(--rose-success-solid);
+    border-color: var(--rose-success-solid);
+  }
+
+  /* Кнопка «очистить» в поле поиска — в цвет интерфейса, а не системная синяя */
+  .input[type='search']::-webkit-search-cancel-button {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    background-color: var(--color-fg-subtle);
+    cursor: pointer;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 4l8 8M12 4l-8 8'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  /* Отдельным правилом, не вложенным `&:hover`: `&` не может означать псевдоэлемент,
+     и сборщик Angular (esbuild) превращает такую вложенность в неверный `:is():hover`. */
+  .input[type='search']::-webkit-search-cancel-button:hover {
+    background-color: var(--color-fg);
+  }
+
+  /* Поле поиска с подсказкой клавиши справа: <div class="input-group"><svg/><input class="input"><kbd class="kbd">/</kbd></div> */
+  .input-group > .kbd {
+    position: absolute;
+    right: 0.625rem;
+    pointer-events: none;
+  }
+
+  .input-group > .input:has(~ .kbd) {
+    padding-right: 3rem;
+  }
+
+  .form-actions {
+    position: sticky;
+    bottom: var(--rose-actions-offset, 0px);
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--rose-card-border);
+    border-radius: var(--rose-radius-card);
+    background-color: color-mix(in oklab, var(--color-surface) 92%, transparent);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 -6px 24px -14px oklch(0 0 0 / 0.2);
+  }
+
+  .form-actions-note {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: auto;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+
+    @variant sm {
+      display: inline-flex;
+    }
+
+    & > svg {
+      width: 1rem;
+      height: 1rem;
+      color: var(--rose-warning-solid);
+    }
+  }
+}

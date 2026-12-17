@@ -1,0 +1,309 @@
+/*
+ * Печатный документ: счёт, акт, накладная.
+ *
+ * <article class="doc" aria-labelledby="doc-title">
+ *   <header class="doc-head">
+ *     <div class="doc-brand">логотип и название</div>
+ *     <div class="doc-id"><p class="doc-kind">Счёт на оплату</p><h2 class="doc-title" id="doc-title">№ 142</h2></div>
+ *   </header>
+ *   <div class="doc-parties">
+ *     <section class="doc-party">
+ *       <h3 class="doc-label">Поставщик</h3><p class="doc-party-name">ООО «Роза»</p><p class="doc-line">ИНН …</p>
+ *     </section>
+ *     …
+ *   </div>
+ *   <dl class="doc-meta"><div><dt class="doc-label">Выставлен</dt><dd>10 декабря</dd></div>…</dl>
+ *   <div class="doc-table"><table class="table">…</table></div>
+ *   <div class="doc-summary">
+ *     <p class="doc-words"><span class="doc-label">Сумма прописью</span>…</p>
+ *     <dl class="doc-totals">
+ *       <div><dt>Подытог</dt><dd>…</dd></div>
+ *       <div class="doc-total"><dt>Итого</dt><dd>…</dd></div>
+ *     </dl>
+ *   </div>
+ *   <section class="doc-note"><h3 class="doc-label">Реквизиты</h3><p>…</p></section>
+ *   <div class="doc-sign"><div class="doc-sign-item"><span class="doc-sign-line"></span><span>Руководитель</span></div>…</div>
+ *   <footer class="doc-foot"><span>…</span><span>…</span></footer>
+ * </article>
+ *
+ * «Лепесток»: лист бумаги с мягкой тенью и крупным заголовком с засечками.
+ * «Рельс»: строгий бланк — секции в сетке с тонкими линиями, подписи капителью, итог графитовой строкой.
+ * Печать: подложка и тени снимаются, цвета — чёрное на белом даже в тёмной теме (см. styles/*.css).
+ */
+@layer components {
+  .doc {
+    --doc-pad: clamp(1.25rem, 4vw, 2rem);
+
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+
+    & > * {
+      padding-inline: var(--doc-pad);
+    }
+  }
+
+  .doc-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding-block: var(--doc-pad) 1.5rem;
+  }
+
+  .doc-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .doc-id {
+    display: grid;
+    justify-items: start;
+    gap: 0.25rem;
+
+    @variant sm {
+      justify-items: end;
+      text-align: right;
+    }
+  }
+
+  .doc-kind {
+    font-size: var(--text-xs);
+    color: var(--color-fg-subtle);
+  }
+
+  .doc-title {
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-fg);
+  }
+
+  .doc-label {
+    display: block;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--color-fg-subtle);
+  }
+
+  .doc-parties {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 1.5rem;
+
+    @variant sm {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .doc-party {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .doc-party-name {
+    font-weight: 600;
+  }
+
+  .doc-line {
+    color: var(--color-fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .doc-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 1rem 1.5rem;
+    padding-block: 1.25rem;
+
+    & > div {
+      display: grid;
+      align-content: start;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+
+    & dd {
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .doc > .doc-table {
+    padding-inline: 0;
+    overflow-x: auto;
+
+    /* Текст первой и последней колонок — на одной линии с остальным содержимым листа */
+    & .table :is(th, td):first-child {
+      padding-left: var(--doc-pad);
+    }
+
+    & .table :is(th, td):last-child {
+      padding-right: var(--doc-pad);
+    }
+
+    & .table tbody tr:hover td {
+      background-color: transparent;
+    }
+  }
+
+  .doc-summary {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 1.25rem;
+
+    @variant sm {
+      grid-template-columns: minmax(0, 1fr) minmax(15rem, 22rem);
+      align-items: start;
+    }
+  }
+
+  .doc-words {
+    display: grid;
+    gap: 0.25rem;
+    color: var(--color-fg-muted);
+  }
+
+  .doc-totals {
+    display: grid;
+    gap: 0.5rem;
+
+    & > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    & dt {
+      color: var(--color-fg-muted);
+    }
+
+    & dd {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & > .doc-total {
+      margin-top: 0.25rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--color-line);
+
+      & dt {
+        font-weight: 600;
+        color: var(--color-fg);
+      }
+
+      & dd {
+        font-size: 1.125rem;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .doc-note {
+    display: grid;
+    gap: 0.25rem;
+    margin-inline: var(--doc-pad);
+    margin-block: 0.25rem 1rem;
+    padding: 1rem 1.125rem;
+    border-radius: calc(var(--rose-radius-card) * 0.6);
+    background-color: var(--color-surface-2);
+    color: var(--color-fg-muted);
+  }
+
+  .doc-sign {
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    padding-block: 1.25rem;
+
+    @variant sm {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .doc-sign-item {
+    display: grid;
+    gap: 0.375rem;
+    padding-top: 1.75rem;
+    font-size: var(--text-xs);
+    color: var(--color-fg-subtle);
+  }
+
+  .doc-sign-line {
+    display: block;
+    border-bottom: 1px solid var(--color-fg-subtle);
+  }
+
+  .doc-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-block: 1rem var(--doc-pad);
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+  }
+
+  @media print {
+    .doc {
+      /* Бумага всегда светлая: в тёмной теме токены возвращаются к чёрному по белому */
+      --color-surface: #fff;
+      --color-surface-2: #f3f3f2;
+      --color-surface-3: #ececea;
+      --color-fg: #151515;
+      --color-fg-muted: #464646;
+      --color-fg-subtle: #6a6a6a;
+      --color-line: #d4d4d2;
+      --color-line-strong: #9a9a98;
+      --rose-well: #f3f3f2;
+      --rose-neutral-solid: #1f1f1f;
+      --rose-neutral-on: #fff;
+
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Плотнее, чтобы типовой счёт умещался на одном листе A4 */
+    .doc {
+      font-size: 0.8125rem;
+    }
+
+    .doc .table {
+      --cell-py: 0.375rem;
+    }
+
+    .doc-summary,
+    .doc-sign {
+      padding-block: 0.625rem;
+    }
+
+    .doc-note {
+      margin-block: 0 0.5rem;
+    }
+
+    .doc-foot {
+      padding-block: 0.5rem 0.25rem;
+    }
+
+    .doc-meta {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .doc-summary,
+    .doc-sign,
+    .doc-note,
+    .doc-parties,
+    .doc-table tr {
+      break-inside: avoid;
+    }
+  }
+}

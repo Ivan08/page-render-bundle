@@ -1,0 +1,24 @@
+{#-
+    Theme assets for <head> ("page_render.theme"): include it at the top of <head>, before other stylesheets,
+    in the default layout and in application layouts:
+
+        <html{{ page_render_attrs({lang: 'ru'}|merge(page_render_config.theme.html_attributes)) }}>
+        <head>
+            {{ include('@PageRender/components/theme_head.html.twig') }}
+            …
+
+    Outputs, each only when configured:
+      - bundles/pagerender/theme-head.js (color_scheme: auto): sets <html data-theme> before first paint;
+      - the web fonts stylesheet of the theme (Rose UI with fonts: true);
+      - the prebuilt theme stylesheet bundles/pagerender/themes/<theme>.css (stylesheet: true).
+-#}
+{%- set theme_config = page_render_config.theme -%}
+{%- if theme_config.head_script is not null %}
+<script src="{{ asset(theme_config.head_script) }}"></script>
+{%- endif -%}
+{%- if theme_config.fonts_stylesheet is not null %}
+<link rel="stylesheet" href="{{ asset(theme_config.fonts_stylesheet) }}">
+{%- endif -%}
+{%- if theme_config.stylesheet is not null %}
+<link rel="stylesheet" href="{{ asset(theme_config.stylesheet) }}">
+{%- endif -%}

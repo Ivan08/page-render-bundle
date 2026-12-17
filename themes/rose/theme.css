@@ -1,0 +1,25 @@
+/*
+ * PageRender theme "rose" (default): Rose UI (https://github.com/Ivan08/rose-ui, MIT) on Tailwind CSS v4.
+ *
+ * The bundle ships it prebuilt as public/themes/rose.css. With your own Tailwind build, import it after Tailwind
+ * and set "page_render.theme.stylesheet: false":
+ *
+ *     @import "tailwindcss";
+ *     @import "../../vendor/page-render/page-render-bundle/themes/rose/theme.css";
+ *
+ * Rebrand with the Rose UI knobs in your own CSS, after the import and outside any layer:
+ *
+ *     :root { --rose-brand-h: 250; --rose-brand-c: 0.12; }
+ *
+ * Styles: <html data-style="petal|rail"> ("page_render.theme.style"). Dark mode: <html data-theme="dark">.
+ * vendor/rose-ui holds the unmodified Rose UI sources (see vendor/rose-ui/UPSTREAM, bin/update-rose-ui.sh).
+ */
+@import './vendor/rose-ui/css/src/index.css';
+@import '../core.css';
+@import './adapters.css';
+
+@source '../../templates';
+@source './templates';
+@source not '../../templates/components/_theme.html.twig';
+/* tone utilities used by application markup and by Rose UI scripts */
+@source inline('tone-{brand,neutral,success,warning,danger,info}');

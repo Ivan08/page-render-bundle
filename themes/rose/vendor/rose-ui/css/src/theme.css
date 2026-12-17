@@ -1,0 +1,266 @@
+/*
+ * Дизайн-токены Rose UI.
+ *
+ * Три уровня:
+ *   1. «Ручки» (--rose-*-h / --rose-*-c) — оттенок и насыщенность каждой палитры.
+ *      Ребрендинг = поменять пару чисел в :root.
+ *   2. Палитры (--color-<name>-50…950) — вычисляются в OKLCH из ручек.
+ *      Доступны как обычные утилиты Tailwind: bg-brand-600, text-danger-700 и т.д.
+ *   3. Семантика (--color-canvas, --color-surface, --color-fg …) и роли тонов
+ *      (--rose-<tone>-solid / -soft / …). Только они переключаются в тёмной теме,
+ *      компоненты используют исключительно их.
+ */
+
+/* Тёмная тема — по атрибуту data-theme="dark" на <html> (или любом контейнере). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ── 1. Ручки ─────────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    /* Бренд — приглушённая красная роза; danger сдвинут в тёплый киноварный, чтобы не спорить с брендом */
+    --rose-brand-h: 12;
+    --rose-brand-c: 0.13;
+    /* Серые — тёплый «камень»: без розового подтона, чтобы красным оставался только бренд */
+    --rose-gray-h: 70;
+    --rose-gray-c: 0.006;
+    --rose-success-h: 152;
+    --rose-success-c: 0.16;
+    --rose-warning-h: 72;
+    --rose-warning-c: 0.17;
+    --rose-danger-h: 33;
+    --rose-danger-c: 0.2;
+    --rose-info-h: 235;
+    --rose-info-c: 0.14;
+
+    /* Геометрия каркаса */
+    --rose-sidebar-w: 17rem;
+    --rose-sidebar-w-collapsed: 4.75rem;
+    --rose-header-h: 4rem;
+    --rose-content-max: 96rem;
+  }
+}
+
+/* ── 2. Палитры ───────────────────────────────────────────────────────────── */
+/* static: переменные выводятся всегда, т.к. на них ссылаются компоненты. */
+@theme static {
+  /* Шрифты задаёт стиль оформления (styles.css): --rose-font-body / --rose-font-display */
+  --font-sans: var(--rose-font-body);
+  --font-display: var(--rose-font-display);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-gray-50: oklch(0.985 calc(var(--rose-gray-c) * 0.3) var(--rose-gray-h));
+  --color-gray-100: oklch(0.967 calc(var(--rose-gray-c) * 0.4) var(--rose-gray-h));
+  --color-gray-200: oklch(0.925 calc(var(--rose-gray-c) * 0.6) var(--rose-gray-h));
+  --color-gray-300: oklch(0.87 calc(var(--rose-gray-c) * 0.8) var(--rose-gray-h));
+  --color-gray-400: oklch(0.71 var(--rose-gray-c) var(--rose-gray-h));
+  --color-gray-500: oklch(0.555 calc(var(--rose-gray-c) * 1.1) var(--rose-gray-h));
+  --color-gray-600: oklch(0.445 calc(var(--rose-gray-c) * 1.1) var(--rose-gray-h));
+  --color-gray-700: oklch(0.372 calc(var(--rose-gray-c) * 1.1) var(--rose-gray-h));
+  --color-gray-800: oklch(0.28 calc(var(--rose-gray-c) * 1.2) var(--rose-gray-h));
+  --color-gray-900: oklch(0.215 calc(var(--rose-gray-c) * 1.2) var(--rose-gray-h));
+  --color-gray-950: oklch(0.155 calc(var(--rose-gray-c) * 1.2) var(--rose-gray-h));
+
+  --color-brand-50: oklch(0.971 calc(var(--rose-brand-c) * 0.14) var(--rose-brand-h));
+  --color-brand-100: oklch(0.936 calc(var(--rose-brand-c) * 0.28) var(--rose-brand-h));
+  --color-brand-200: oklch(0.885 calc(var(--rose-brand-c) * 0.48) var(--rose-brand-h));
+  --color-brand-300: oklch(0.808 calc(var(--rose-brand-c) * 0.7) var(--rose-brand-h));
+  --color-brand-400: oklch(0.704 calc(var(--rose-brand-c) * 0.9) var(--rose-brand-h));
+  --color-brand-500: oklch(0.627 var(--rose-brand-c) var(--rose-brand-h));
+  --color-brand-600: oklch(0.556 calc(var(--rose-brand-c) * 0.97) var(--rose-brand-h));
+  --color-brand-700: oklch(0.48 calc(var(--rose-brand-c) * 0.85) var(--rose-brand-h));
+  --color-brand-800: oklch(0.41 calc(var(--rose-brand-c) * 0.7) var(--rose-brand-h));
+  --color-brand-900: oklch(0.355 calc(var(--rose-brand-c) * 0.55) var(--rose-brand-h));
+  --color-brand-950: oklch(0.26 calc(var(--rose-brand-c) * 0.42) var(--rose-brand-h));
+
+  --color-success-50: oklch(0.971 calc(var(--rose-success-c) * 0.14) var(--rose-success-h));
+  --color-success-100: oklch(0.936 calc(var(--rose-success-c) * 0.28) var(--rose-success-h));
+  --color-success-200: oklch(0.885 calc(var(--rose-success-c) * 0.48) var(--rose-success-h));
+  --color-success-300: oklch(0.808 calc(var(--rose-success-c) * 0.7) var(--rose-success-h));
+  --color-success-400: oklch(0.704 calc(var(--rose-success-c) * 0.9) var(--rose-success-h));
+  --color-success-500: oklch(0.627 var(--rose-success-c) var(--rose-success-h));
+  --color-success-600: oklch(0.556 calc(var(--rose-success-c) * 0.97) var(--rose-success-h));
+  --color-success-700: oklch(0.48 calc(var(--rose-success-c) * 0.85) var(--rose-success-h));
+  --color-success-800: oklch(0.41 calc(var(--rose-success-c) * 0.7) var(--rose-success-h));
+  --color-success-900: oklch(0.355 calc(var(--rose-success-c) * 0.55) var(--rose-success-h));
+  --color-success-950: oklch(0.26 calc(var(--rose-success-c) * 0.42) var(--rose-success-h));
+
+  --color-warning-50: oklch(0.977 calc(var(--rose-warning-c) * 0.16) var(--rose-warning-h));
+  --color-warning-100: oklch(0.95 calc(var(--rose-warning-c) * 0.34) var(--rose-warning-h));
+  --color-warning-200: oklch(0.91 calc(var(--rose-warning-c) * 0.56) var(--rose-warning-h));
+  --color-warning-300: oklch(0.86 calc(var(--rose-warning-c) * 0.8) var(--rose-warning-h));
+  --color-warning-400: oklch(0.8 calc(var(--rose-warning-c) * 0.98) var(--rose-warning-h));
+  --color-warning-500: oklch(0.75 var(--rose-warning-c) var(--rose-warning-h));
+  --color-warning-600: oklch(0.65 calc(var(--rose-warning-c) * 0.95) var(--rose-warning-h));
+  --color-warning-700: oklch(0.54 calc(var(--rose-warning-c) * 0.8) var(--rose-warning-h));
+  --color-warning-800: oklch(0.46 calc(var(--rose-warning-c) * 0.66) var(--rose-warning-h));
+  --color-warning-900: oklch(0.4 calc(var(--rose-warning-c) * 0.55) var(--rose-warning-h));
+  --color-warning-950: oklch(0.28 calc(var(--rose-warning-c) * 0.42) var(--rose-warning-h));
+
+  --color-danger-50: oklch(0.971 calc(var(--rose-danger-c) * 0.12) var(--rose-danger-h));
+  --color-danger-100: oklch(0.936 calc(var(--rose-danger-c) * 0.26) var(--rose-danger-h));
+  --color-danger-200: oklch(0.885 calc(var(--rose-danger-c) * 0.46) var(--rose-danger-h));
+  --color-danger-300: oklch(0.808 calc(var(--rose-danger-c) * 0.68) var(--rose-danger-h));
+  --color-danger-400: oklch(0.704 calc(var(--rose-danger-c) * 0.9) var(--rose-danger-h));
+  --color-danger-500: oklch(0.627 var(--rose-danger-c) var(--rose-danger-h));
+  --color-danger-600: oklch(0.565 calc(var(--rose-danger-c) * 0.97) var(--rose-danger-h));
+  --color-danger-700: oklch(0.5 calc(var(--rose-danger-c) * 0.85) var(--rose-danger-h));
+  --color-danger-800: oklch(0.43 calc(var(--rose-danger-c) * 0.7) var(--rose-danger-h));
+  --color-danger-900: oklch(0.37 calc(var(--rose-danger-c) * 0.55) var(--rose-danger-h));
+  --color-danger-950: oklch(0.26 calc(var(--rose-danger-c) * 0.42) var(--rose-danger-h));
+
+  --color-info-50: oklch(0.971 calc(var(--rose-info-c) * 0.14) var(--rose-info-h));
+  --color-info-100: oklch(0.936 calc(var(--rose-info-c) * 0.28) var(--rose-info-h));
+  --color-info-200: oklch(0.885 calc(var(--rose-info-c) * 0.48) var(--rose-info-h));
+  --color-info-300: oklch(0.808 calc(var(--rose-info-c) * 0.7) var(--rose-info-h));
+  --color-info-400: oklch(0.704 calc(var(--rose-info-c) * 0.9) var(--rose-info-h));
+  --color-info-500: oklch(0.627 var(--rose-info-c) var(--rose-info-h));
+  --color-info-600: oklch(0.556 calc(var(--rose-info-c) * 0.97) var(--rose-info-h));
+  --color-info-700: oklch(0.48 calc(var(--rose-info-c) * 0.85) var(--rose-info-h));
+  --color-info-800: oklch(0.41 calc(var(--rose-info-c) * 0.7) var(--rose-info-h));
+  --color-info-900: oklch(0.355 calc(var(--rose-info-c) * 0.55) var(--rose-info-h));
+  --color-info-950: oklch(0.26 calc(var(--rose-info-c) * 0.42) var(--rose-info-h));
+
+  /* ── 3. Семантика (светлая тема по умолчанию) ── */
+  --color-canvas: var(--color-gray-50);
+  --color-surface: var(--color-white);
+  --color-surface-2: var(--color-gray-50);
+  --color-surface-3: var(--color-gray-100);
+  --color-line: var(--color-gray-200);
+  --color-line-strong: var(--color-gray-300);
+  --color-fg: var(--color-gray-900);
+  --color-fg-muted: var(--color-gray-600);
+  --color-fg-subtle: var(--color-gray-400);
+  --color-ring: var(--color-brand-500);
+  --color-overlay: oklch(0.2 0.02 var(--rose-gray-h) / 0.45);
+
+  --shadow-card: 0 1px 2px 0 oklch(0.2 0.02 var(--rose-gray-h) / 0.04);
+  --shadow-pop:
+    0 12px 32px -8px oklch(0.2 0.03 var(--rose-gray-h) / 0.16),
+    0 2px 6px -2px oklch(0.2 0.03 var(--rose-gray-h) / 0.08);
+
+  --animate-pop-in: rose-pop-in 140ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-fade-in: rose-fade-in 160ms ease-out;
+
+  @keyframes rose-pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+  }
+  @keyframes rose-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* ── 3. Роли тонов + тёмная тема ──────────────────────────────────────────── */
+/*
+ * Каждый тон (brand, neutral, success, warning, danger, info) описан шестью ролями:
+ *   solid / solid-hover / on — заливка, её hover и цвет текста поверх
+ *   soft / soft-fg           — мягкий фон и текст на нём
+ *   line                     — рамка
+ * Компоненты читают их через --tone-* (см. utilities.css → tone-*).
+ *
+ * В тёмной теме мягкие цвета смешиваются с цветом поверхности, а не с прозрачностью:
+ * они остаются непрозрачными (важно для наложений — стопки аватаров, липкие ячейки).
+ */
+@layer base {
+  :root {
+    --rose-brand-solid: var(--color-brand-600);
+    --rose-brand-solid-hover: var(--color-brand-700);
+    --rose-brand-on: var(--color-white);
+    --rose-brand-soft: var(--color-brand-50);
+    --rose-brand-soft-fg: var(--color-brand-700);
+    --rose-brand-line: var(--color-brand-200);
+
+    --rose-neutral-solid: var(--color-gray-900);
+    --rose-neutral-solid-hover: var(--color-gray-800);
+    --rose-neutral-on: var(--color-white);
+    --rose-neutral-soft: var(--color-gray-100);
+    --rose-neutral-soft-fg: var(--color-gray-700);
+    --rose-neutral-line: var(--color-gray-300);
+
+    --rose-success-solid: var(--color-success-600);
+    --rose-success-solid-hover: var(--color-success-700);
+    --rose-success-on: var(--color-white);
+    --rose-success-soft: var(--color-success-50);
+    --rose-success-soft-fg: var(--color-success-700);
+    --rose-success-line: var(--color-success-200);
+
+    --rose-warning-solid: var(--color-warning-500);
+    --rose-warning-solid-hover: var(--color-warning-400);
+    --rose-warning-on: var(--color-gray-950);
+    --rose-warning-soft: var(--color-warning-50);
+    --rose-warning-soft-fg: var(--color-warning-800);
+    --rose-warning-line: var(--color-warning-200);
+
+    --rose-danger-solid: var(--color-danger-600);
+    --rose-danger-solid-hover: var(--color-danger-700);
+    --rose-danger-on: var(--color-white);
+    --rose-danger-soft: var(--color-danger-50);
+    --rose-danger-soft-fg: var(--color-danger-700);
+    --rose-danger-line: var(--color-danger-200);
+
+    --rose-info-solid: var(--color-info-600);
+    --rose-info-solid-hover: var(--color-info-700);
+    --rose-info-on: var(--color-white);
+    --rose-info-soft: var(--color-info-50);
+    --rose-info-soft-fg: var(--color-info-700);
+    --rose-info-line: var(--color-info-200);
+  }
+
+  /* Тёмные токены действуют и внутри акцентной карточки «Лепестка» (card.css → .card-feature) */
+  [data-theme='dark'],
+  :where(:root:not([data-style='rail'])) .card-feature {
+    --color-canvas: var(--color-gray-950);
+    --color-surface: var(--color-gray-900);
+    --color-surface-2: oklch(0.245 calc(var(--rose-gray-c) * 1.2) var(--rose-gray-h));
+    --color-surface-3: var(--color-gray-800);
+    --color-line: var(--color-gray-800);
+    --color-line-strong: var(--color-gray-700);
+    --color-fg: var(--color-gray-50);
+    --color-fg-muted: var(--color-gray-400);
+    --color-fg-subtle: var(--color-gray-500);
+    --color-ring: var(--color-brand-400);
+    --color-overlay: oklch(0.08 0.01 var(--rose-gray-h) / 0.65);
+    --shadow-card: 0 1px 2px 0 oklch(0 0 0 / 0.2);
+    --shadow-pop: 0 16px 40px -8px oklch(0 0 0 / 0.55), 0 0 0 1px oklch(1 0 0 / 0.04);
+
+    /* Бренд в тёмной теме не осветляем: роза остаётся глубокой, а не розовой */
+    --rose-brand-solid: var(--color-brand-600);
+    --rose-brand-solid-hover: var(--color-brand-500);
+    --rose-brand-soft: color-mix(in oklab, var(--color-brand-500) 16%, var(--color-gray-900));
+    --rose-brand-soft-fg: var(--color-brand-300);
+    --rose-brand-line: color-mix(in oklab, var(--color-brand-500) 40%, var(--color-gray-900));
+
+    --rose-neutral-solid: var(--color-gray-100);
+    --rose-neutral-solid-hover: var(--color-white);
+    --rose-neutral-on: var(--color-gray-900);
+    --rose-neutral-soft: var(--color-gray-800);
+    --rose-neutral-soft-fg: var(--color-gray-200);
+    --rose-neutral-line: var(--color-gray-700);
+
+    --rose-success-solid: var(--color-success-500);
+    --rose-success-solid-hover: var(--color-success-400);
+    --rose-success-soft: color-mix(in oklab, var(--color-success-500) 15%, var(--color-gray-900));
+    --rose-success-soft-fg: var(--color-success-300);
+    --rose-success-line: color-mix(in oklab, var(--color-success-500) 40%, var(--color-gray-900));
+
+    --rose-warning-soft: color-mix(in oklab, var(--color-warning-500) 14%, var(--color-gray-900));
+    --rose-warning-soft-fg: var(--color-warning-300);
+    --rose-warning-line: color-mix(in oklab, var(--color-warning-500) 40%, var(--color-gray-900));
+
+    --rose-danger-solid: var(--color-danger-500);
+    --rose-danger-solid-hover: var(--color-danger-400);
+    --rose-danger-soft: color-mix(in oklab, var(--color-danger-500) 16%, var(--color-gray-900));
+    --rose-danger-soft-fg: var(--color-danger-300);
+    --rose-danger-line: color-mix(in oklab, var(--color-danger-500) 40%, var(--color-gray-900));
+
+    --rose-info-solid: var(--color-info-500);
+    --rose-info-solid-hover: var(--color-info-400);
+    --rose-info-soft: color-mix(in oklab, var(--color-info-500) 16%, var(--color-gray-900));
+    --rose-info-soft-fg: var(--color-info-300);
+    --rose-info-line: color-mix(in oklab, var(--color-info-500) 40%, var(--color-gray-900));
+  }
+}

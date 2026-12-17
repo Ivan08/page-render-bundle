@@ -1,0 +1,16 @@
+/*
+ * PageRender theme "tailwind": Tailwind CSS v4 with its stock palette, no custom tokens.
+ *
+ * The bundle ships it prebuilt as public/themes/tailwind.css (page_render.theme: tailwind). With your own Tailwind
+ * build, import it after Tailwind and set "page_render.theme.stylesheet: false":
+ *
+ *     @import "tailwindcss";
+ *     @import "../../vendor/page-render/page-render-bundle/themes/tailwind/theme.css";
+ *
+ * Dark mode: <html data-theme="dark"> (bundles/pagerender/theme-head.js or "page_render.theme.color_scheme").
+ */
+@import '../core.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@source '../../templates';

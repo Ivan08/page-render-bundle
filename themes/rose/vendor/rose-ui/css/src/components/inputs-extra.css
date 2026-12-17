@@ -1,0 +1,211 @@
+/*
+ * Дополнительные элементы ввода и вывода: чипы, ползунок, зона загрузки, список характеристик.
+ */
+@layer components {
+  /* <span class="chip">Москва <button class="chip-remove" aria-label="Убрать"><svg/></button></span> */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.875rem;
+    padding: 0 0.375rem 0 0.75rem;
+    border: 1px solid var(--tone-line);
+    border-radius: 9999px;
+    background-color: var(--tone-soft);
+    color: var(--tone-soft-fg);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+
+    &:not(:has(.chip-remove)) {
+      padding-right: 0.75rem;
+    }
+
+    & > svg:first-child {
+      width: 0.875rem;
+      height: 0.875rem;
+      margin-left: -0.125rem;
+    }
+  }
+
+  .chip-remove {
+    display: grid;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 9999px;
+    color: inherit;
+    opacity: 0.65;
+    cursor: pointer;
+
+    &:hover {
+      opacity: 1;
+      background-color: color-mix(in oklab, currentColor 14%, transparent);
+    }
+
+    & > svg {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+  }
+
+  /* Поле с чипами внутри: <div class="chip-input"><span class="chip">…</span><input></div> */
+  .chip-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.5rem;
+    padding: 0.3125rem 0.5rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--rose-radius-input);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-card);
+
+    &:focus-within {
+      border-color: var(--color-ring);
+      box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ring) 22%, transparent);
+    }
+
+    & > input {
+      flex: 1;
+      min-width: 6rem;
+      height: 1.75rem;
+      padding: 0 0.25rem;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--color-fg);
+    }
+  }
+
+  /* <input type="range" class="range" style="--value: 40%"> — --value обновляет @rose-ui/js */
+  .range {
+    --value: 50%;
+
+    appearance: none;
+    width: 100%;
+    height: 1.25rem;
+    background: transparent;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      height: 0.375rem;
+      border-radius: 9999px;
+      background: linear-gradient(
+        to right,
+        var(--tone-solid) var(--value),
+        var(--color-surface-3) var(--value)
+      );
+    }
+
+    &::-moz-range-track {
+      height: 0.375rem;
+      border-radius: 9999px;
+      background-color: var(--color-surface-3);
+    }
+
+    &::-moz-range-progress {
+      height: 0.375rem;
+      border-radius: 9999px;
+      background-color: var(--tone-solid);
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 1.125rem;
+      height: 1.125rem;
+      margin-top: -0.375rem;
+      border: 2px solid var(--tone-solid);
+      border-radius: 9999px;
+      background-color: var(--color-white);
+      box-shadow: 0 1px 3px oklch(0 0 0 / 0.2);
+    }
+
+    &::-moz-range-thumb {
+      width: 0.875rem;
+      height: 0.875rem;
+      border: 2px solid var(--tone-solid);
+      border-radius: 9999px;
+      background-color: var(--color-white);
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::-webkit-slider-thumb {
+        box-shadow: 0 0 0 4px color-mix(in oklab, var(--tone-solid) 30%, transparent);
+      }
+    }
+  }
+
+  /* <label class="dropzone"><input type="file" class="sr-only"><svg/>…</label> */
+  .dropzone {
+    display: grid;
+    justify-items: center;
+    gap: 0.375rem;
+    padding: 2rem 1.5rem;
+    border: 1.5px dashed var(--color-line-strong);
+    border-radius: var(--rose-radius-card);
+    background-color: var(--color-surface-2);
+    color: var(--color-fg-muted);
+    text-align: center;
+    cursor: pointer;
+    transition:
+      border-color 120ms,
+      background-color 120ms;
+
+    & > svg {
+      width: 2rem;
+      height: 2rem;
+      margin-bottom: 0.25rem;
+      color: var(--color-fg-subtle);
+    }
+
+    &:hover,
+    &[data-dragover],
+    &:has(input:focus-visible) {
+      border-color: var(--color-fg-muted);
+      background-color: var(--color-surface-3);
+
+      & > svg {
+        color: var(--color-fg-muted);
+      }
+    }
+
+    & strong {
+      color: var(--color-fg);
+      font-weight: 600;
+    }
+  }
+
+  /* Пара «название — значение»: <dl class="desc-list"><div><dt>…</dt><dd>…</dd></div></dl> */
+  .desc-list {
+    display: grid;
+
+    & > div {
+      display: grid;
+      gap: 0.25rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--color-line);
+
+      @variant sm {
+        grid-template-columns: minmax(8rem, 12rem) 1fr;
+        gap: 1rem;
+      }
+    }
+
+    & > div:last-child {
+      border-bottom: 0;
+    }
+
+    & dt {
+      color: var(--color-fg-muted);
+    }
+
+    & dd {
+      color: var(--color-fg);
+      font-weight: 500;
+    }
+  }
+}

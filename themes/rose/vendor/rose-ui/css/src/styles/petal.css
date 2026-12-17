@@ -1,0 +1,1765 @@
+/*
+ * «Лепесток» — форма компонентов. Мягкий, тактильный, «бумажный» характер:
+ * таблетки и круги, заливки вместо рамок, крупные касательные зоны, заголовки с засечками.
+ *
+ * Подключается после components.css (index.css), поэтому перекрывает базовые правила.
+ * «Лепесток» — стиль по умолчанию: действует, пока на <html> не стоит data-style="rail".
+ */
+@layer components {
+  :root:not([data-style='rail']) {
+    /* ── Кнопки ── */
+    & .btn {
+      letter-spacing: -0.005em;
+    }
+
+    /* Вторичная кнопка — прозрачная с графитовой обводкой, без тени */
+    & .btn-outline:not([aria-pressed='true']) {
+      background-color: transparent;
+      border-color: color-mix(in oklab, var(--color-fg) 18%, transparent);
+      box-shadow: none;
+
+      &:hover {
+        background-color: color-mix(in oklab, var(--color-fg) 5%, transparent);
+        border-color: color-mix(in oklab, var(--color-fg) 30%, transparent);
+      }
+    }
+
+    /* ── Поля: залитые таблетки без рамки, фокус — графитовое кольцо ── */
+    & .field > .label {
+      padding-inline-start: 1rem;
+    }
+
+    & .label {
+      font-size: 0.8125rem;
+      color: var(--color-fg-muted);
+    }
+
+    & .field > .hint {
+      padding-inline-start: 1rem;
+    }
+
+    & .input,
+    & .select {
+      border-radius: 9999px;
+      padding-inline: 1.125rem;
+      font-size: 0.9375rem;
+    }
+
+    & .select {
+      padding-right: 2.75rem;
+      background-position: right 1rem center;
+    }
+
+    & .textarea {
+      border-radius: 1.375rem;
+      padding: 0.875rem 1.125rem;
+      font-size: 0.9375rem;
+    }
+
+    & :is(.input, .select, .textarea) {
+      &:hover:not(:disabled, :focus) {
+        border-color: transparent;
+        background-color: color-mix(in oklab, var(--color-fg) 4%, var(--rose-input-bg));
+      }
+
+      &:focus {
+        border-color: transparent;
+        background-color: var(--color-surface);
+        box-shadow:
+          0 0 0 1.5px var(--control-ring),
+          0 0 0 6px color-mix(in oklab, var(--control-ring) 10%, transparent);
+      }
+
+      &[aria-invalid='true'] {
+        background-color: var(--rose-danger-soft);
+      }
+    }
+
+    & :is(.input, .select, .textarea, .chip-input) {
+      --control-ring: var(--color-fg);
+    }
+
+    & :is(.input, .select, .textarea)[aria-invalid='true'] {
+      --control-ring: var(--rose-danger-solid);
+    }
+
+    & .input-group {
+      & > svg:first-child {
+        left: 1.125rem;
+      }
+
+      & > svg:first-child ~ .input {
+        padding-left: 2.875rem;
+      }
+
+      & > .input-addon:first-child + .input {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+      }
+
+      & > .input:has(+ .input-addon) {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+
+      & > .input-addon {
+        padding-inline: 1.125rem;
+        border: 0;
+        background-color: color-mix(in oklab, var(--color-fg) 7%, var(--rose-input-bg));
+
+        &:first-child {
+          border-radius: 9999px 0 0 9999px;
+        }
+
+        &:last-child {
+          border-radius: 0 9999px 9999px 0;
+        }
+      }
+    }
+
+    & .chip-input {
+      border-color: transparent;
+      border-radius: 1.375rem;
+      background-color: var(--rose-input-bg);
+    }
+
+    /* Флажки — круги; радио — «бублик»; переключатель — крупная таблетка */
+    & .checkbox,
+    & .radio {
+      width: 1.375rem;
+      height: 1.375rem;
+      border: 1.5px solid color-mix(in oklab, var(--color-fg) 22%, transparent);
+      border-radius: 9999px;
+    }
+
+    & .checkbox::before {
+      width: 0.8125rem;
+      height: 0.8125rem;
+    }
+
+    & .radio {
+      background-color: var(--color-surface);
+
+      &::before {
+        display: none;
+      }
+
+      &:checked {
+        background-color: var(--color-surface);
+        border: 0.4375rem solid var(--tone-solid);
+      }
+    }
+
+    & .choice {
+      gap: 0.75rem;
+    }
+
+    & .switch {
+      width: 3rem;
+      height: 1.75rem;
+      background-color: color-mix(in oklab, var(--color-fg) 14%, transparent);
+
+      &::before {
+        top: 0.1875rem;
+        left: 0.1875rem;
+        width: 1.375rem;
+        height: 1.375rem;
+        box-shadow:
+          0 1px 3px oklch(0 0 0 / 0.18),
+          0 0 0 0.5px oklch(0 0 0 / 0.04);
+      }
+
+      &:checked {
+        background-color: var(--tone-solid);
+      }
+
+      &:checked::before {
+        translate: 1.25rem 0;
+      }
+    }
+
+    & .range {
+      &::-webkit-slider-runnable-track {
+        height: 0.5rem;
+      }
+
+      &::-webkit-slider-thumb {
+        width: 1.375rem;
+        height: 1.375rem;
+        margin-top: -0.4375rem;
+        border: 0;
+        background-color: var(--color-white);
+        box-shadow:
+          0 1px 4px oklch(0 0 0 / 0.25),
+          0 0 0 0.5px oklch(0 0 0 / 0.06);
+      }
+    }
+
+    /* ── Вкладки: подчёркивания нет, выбранная — мягкая таблетка ── */
+    & .tab-list:not(.tab-list-pills) {
+      gap: 0.375rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 0;
+
+      & > .tab {
+        height: 2.5rem;
+        margin: 0;
+        padding-inline: 1.125rem;
+        border: 0;
+        border-radius: 9999px;
+
+        &:hover {
+          background-color: color-mix(in oklab, var(--color-fg) 5%, transparent);
+        }
+
+        &[aria-selected='true'] {
+          background-color: var(--rose-well);
+          color: var(--color-fg);
+        }
+      }
+    }
+
+    /* ── Бейджи, чипы, аватары, прогресс ── */
+    & .badge {
+      height: 1.5rem;
+      padding-inline: 0.625rem;
+    }
+
+    & .chip {
+      height: 2.125rem;
+      border-color: transparent;
+    }
+
+    & .progress {
+      height: 0.625rem;
+      background-color: var(--rose-well);
+    }
+
+    & .progress-sm {
+      height: 0.375rem;
+    }
+
+    & .step-marker {
+      width: 2.25rem;
+      height: 2.25rem;
+      border: 0;
+      background-color: var(--rose-well);
+
+      [data-state='done'] > & {
+        background-color: var(--rose-neutral-solid);
+        color: var(--rose-neutral-on);
+      }
+
+      [data-state='current'] > & {
+        background-color: var(--color-surface);
+        box-shadow:
+          0 0 0 1.5px var(--rose-neutral-solid),
+          0 0 0 6px var(--rose-neutral-soft);
+      }
+    }
+
+    & .step:not(:last-child)::after {
+      height: 0;
+      border-top: 2px dotted var(--color-line-strong);
+      background: none;
+    }
+
+    & .step[data-state='done']:not(:last-child)::after {
+      border-top-style: solid;
+      border-color: var(--rose-neutral-solid);
+    }
+
+    /* ── Меню, модальные окна, пагинация ── */
+    & .dropdown-menu {
+      padding: 0.5rem;
+      border-color: transparent;
+      box-shadow:
+        0 18px 48px -12px oklch(0.2 0.02 var(--rose-gray-h) / 0.22),
+        0 0 0 1px oklch(0.2 0.02 var(--rose-gray-h) / 0.05);
+    }
+
+    & .dropdown-item {
+      min-height: 2.5rem;
+      padding-inline: 0.875rem;
+      border-radius: 9999px;
+    }
+
+    & .dropdown-label {
+      padding-inline: 0.875rem;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+
+    & .dropdown-divider {
+      margin-inline: 0.5rem;
+    }
+
+    & .modal {
+      border: 0;
+      border-radius: 1.75rem;
+    }
+
+    & .modal-header {
+      padding: 1.75rem 1.75rem 0;
+    }
+
+    & .modal-title {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      line-height: 1.25;
+      font-weight: var(--rose-display-weight);
+    }
+
+    & .modal-close {
+      border-radius: 9999px;
+      background-color: var(--rose-well);
+    }
+
+    & .modal-body {
+      padding: 1.25rem 1.75rem;
+    }
+
+    & .modal-footer {
+      padding: 0.5rem 1.75rem 1.75rem;
+      border-top: 0;
+      background-color: transparent;
+    }
+
+    & .pagination {
+      gap: 0.375rem;
+    }
+
+    & .page-link {
+      min-width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 9999px;
+    }
+
+    & .toast {
+      border: 0;
+      border-radius: 1.25rem;
+    }
+
+    /* ── Календарь: дни — отдельные плитки, сегодня обведено ── */
+    & .calendar {
+      gap: 0.375rem;
+      padding: 0 calc(var(--rose-card-pad) * 0.6) calc(var(--rose-card-pad) * 0.6);
+      border: 0;
+    }
+
+    & .calendar-head {
+      padding: 0.25rem 0.5rem 0.375rem;
+      border: 0;
+      background: none;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.8125rem;
+      color: var(--color-fg-subtle);
+      text-align: left;
+    }
+
+    & .calendar-day {
+      gap: 0.3125rem;
+      padding: 0.5rem;
+      border: 0;
+      border-radius: 1rem;
+      background-color: var(--rose-well);
+
+      &[data-weekend] {
+        background-color: color-mix(in oklab, var(--rose-well) 55%, transparent);
+      }
+
+      &[data-outside] {
+        background-color: transparent;
+        box-shadow: inset 0 0 0 1px var(--color-line);
+      }
+
+      &[aria-current='date'] {
+        background-color: var(--color-surface);
+        box-shadow: inset 0 0 0 1.5px var(--color-fg);
+      }
+    }
+
+    & .calendar-date {
+      align-self: flex-start;
+      min-width: 1.875rem;
+      height: 1.875rem;
+      font-family: var(--font-display);
+      font-size: 0.9375rem;
+      color: var(--color-fg);
+      font-variant-numeric: lining-nums proportional-nums;
+
+      [aria-current='date'] > & {
+        background-color: var(--rose-neutral-solid);
+        color: var(--rose-neutral-on);
+      }
+    }
+
+    & .calendar-event {
+      position: relative;
+      padding: 0.25rem 0.5rem 0.25rem 1.25rem;
+      border-left: 0;
+      border-radius: 9999px;
+      background-color: var(--color-surface);
+      color: var(--color-fg);
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0.5rem;
+        width: 0.4375rem;
+        height: 0.4375rem;
+        translate: 0 -50%;
+        border-radius: 9999px;
+        background-color: var(--tone-solid, var(--rose-neutral-solid));
+      }
+    }
+
+    /* ── Чат ── */
+    & .chat-bubble {
+      padding: 0.75rem 1rem;
+      border-radius: 1.375rem 1.375rem 1.375rem 0.375rem;
+
+      [data-from='me'] & {
+        border-radius: 1.375rem 1.375rem 0.375rem 1.375rem;
+      }
+    }
+
+    & .chat-composer {
+      border-color: transparent;
+      border-radius: 1.75rem;
+      background-color: var(--rose-input-bg);
+
+      &:focus-within {
+        border-color: transparent;
+        background-color: var(--color-surface);
+        box-shadow: 0 0 0 1.5px var(--color-fg);
+      }
+    }
+
+    /* ── Календарь: компактная сетка, мини-месяц, неделя, список событий ── */
+    @container calendar (width < 42rem) {
+      & .calendar-day {
+        gap: 0.1875rem;
+        padding: 2.5rem 0.125rem 0.375rem;
+        border-radius: 0.875rem;
+      }
+
+      & .calendar-date {
+        top: 0.5rem;
+        min-width: 1.625rem;
+        height: 1.625rem;
+        font-size: 0.8125rem;
+      }
+
+      & .calendar-event {
+        padding: 0;
+        background-color: var(--tone-solid, var(--rose-neutral-solid));
+
+        &::before {
+          display: none;
+        }
+      }
+    }
+
+    & .calendar-mini-title {
+      font-size: 1.0625rem;
+    }
+
+    & .calendar-mini-dow {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.75rem;
+    }
+
+    & .calendar-mini-day {
+      font-family: var(--font-display);
+      font-size: 0.875rem;
+    }
+
+    /* Неделя: колонки-плитки, как дни месяца; сегодня — обведённая плитка */
+    & .calendar-week {
+      --calendar-hour: 3.75rem;
+      --calendar-line: color-mix(in oklab, var(--color-fg) 7%, transparent);
+    }
+
+    & .calendar-week-head,
+    & .calendar-week-allday,
+    & .calendar-week-body {
+      column-gap: 0.375rem;
+      padding-inline: calc(var(--rose-card-pad) * 0.6);
+    }
+
+    & .calendar-week-allday {
+      padding-bottom: 0.5rem;
+      border-bottom: 0;
+    }
+
+    & .calendar-week-body {
+      padding-bottom: calc(var(--rose-card-pad) * 0.6);
+    }
+
+    & .calendar-week-head {
+      border-bottom: 0;
+    }
+
+    & .calendar-week-day {
+      border-left: 0;
+      padding-block: 0.25rem 0.5rem;
+    }
+
+    & .calendar-week-dow {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--color-fg-subtle);
+    }
+
+    & .calendar-week-num {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 500;
+      font-variant-numeric: lining-nums proportional-nums;
+
+      [aria-current='date'] > & {
+        background-color: var(--rose-neutral-solid);
+        color: var(--rose-neutral-on);
+      }
+    }
+
+    & .calendar-week-gutter,
+    & .calendar-week-hours {
+      font-family: var(--font-display);
+      font-style: italic;
+    }
+
+    & .calendar-week-cell {
+      border-left: 0;
+      border-radius: 0.875rem;
+      background-color: var(--rose-well);
+    }
+
+    & .calendar-week-col {
+      border-left: 0;
+      border-radius: 1rem;
+      background-color: var(--rose-well);
+
+      &[data-weekend] {
+        background-color: color-mix(in oklab, var(--rose-well) 55%, transparent);
+      }
+
+      &[aria-current='date'] {
+        background-color: var(--color-surface);
+        box-shadow: inset 0 0 0 1.5px var(--color-fg);
+      }
+    }
+
+    & .calendar-week-event {
+      padding: 0.375rem 0.625rem;
+      border-left: 0;
+      border-radius: 0.875rem;
+      background-color: var(--color-surface);
+      color: var(--color-fg);
+      box-shadow: 0 1px 2px oklch(0 0 0 / 0.08);
+
+      &[data-short] {
+        gap: 0.25rem;
+        padding: 0.1875rem 0.5rem;
+      }
+    }
+
+    & .calendar-week-event[data-short] .calendar-week-event-title::before {
+      display: none;
+    }
+
+    & .calendar-week-col[aria-current='date'] .calendar-week-event {
+      background-color: var(--rose-well);
+      box-shadow: none;
+    }
+
+    & .calendar-week-event-title::before {
+      content: '';
+      display: inline-block;
+      width: 0.4375rem;
+      height: 0.4375rem;
+      margin-right: 0.375rem;
+      border-radius: 9999px;
+      background-color: var(--tone-solid, var(--rose-neutral-solid));
+      vertical-align: 0.0625em;
+    }
+
+    & .calendar-week-event-time,
+    & .calendar-week-event-meta {
+      color: var(--color-fg-muted);
+      opacity: 1;
+    }
+
+    /* Ближайшие события: мягкие строки, дата — белая плитка с засечками */
+    & .event-list-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.875rem;
+      font-weight: 400;
+    }
+
+    & .event-list {
+      gap: 0.5rem;
+    }
+
+    & .event-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      padding: 0.625rem 1.125rem 0.625rem 0.625rem;
+      border-radius: 1.25rem;
+      background-color: var(--rose-well);
+
+      &::after {
+        content: '';
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 9999px;
+        background-color: var(--tone-solid, var(--rose-neutral-solid));
+      }
+    }
+
+    & .event-date {
+      border-radius: 1rem;
+      background-color: var(--color-surface);
+      color: var(--color-fg);
+      font-family: var(--font-display);
+
+      &[aria-current='date'] {
+        background-color: var(--rose-neutral-solid);
+        color: var(--rose-neutral-on);
+      }
+    }
+
+    & .event-date-day {
+      font-size: 1.1875rem;
+      font-weight: 500;
+      font-variant-numeric: lining-nums proportional-nums;
+    }
+
+    & .event-date-dow {
+      font-style: italic;
+      font-size: 0.75rem;
+    }
+
+    /* Переключатели-календари: цвет — кружок */
+    & .nav-link[aria-pressed] > .nav-swatch {
+      border-radius: 9999px;
+    }
+
+    /* ── Мессенджер: просторные диалоги, круглые аватары, мягкая лента ── */
+    & .messenger {
+      gap: 1.5rem;
+    }
+
+    & .chat-item {
+      --chat-item-active: var(--rose-well);
+
+      border-radius: 1.25rem;
+
+      & .avatar {
+        --avatar-size: 2.75rem;
+      }
+    }
+
+    & .chat-item-name {
+      font-size: 0.9375rem;
+    }
+
+    & .chat-item-text {
+      font-size: 0.8125rem;
+    }
+
+    & .chat-head-name {
+      font-family: var(--font-display);
+      font-size: 1.1875rem;
+      font-weight: var(--rose-display-weight);
+    }
+
+    & .chat-log {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 1.25rem,
+        #000 calc(100% - 0.5rem),
+        transparent
+      );
+    }
+
+    & .chat-divider {
+      align-self: center;
+      padding: 0.25rem 0.875rem;
+      border-radius: 9999px;
+      background-color: var(--rose-well);
+      font-family: var(--font-display);
+      font-style: italic;
+
+      &::before,
+      &::after {
+        display: none;
+      }
+    }
+
+    & .chat-file-icon {
+      border-radius: 9999px;
+    }
+
+    & .chat-profile {
+      padding-block: 1.75rem;
+    }
+
+    & .chat-profile-title {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.875rem;
+      font-weight: 400;
+    }
+
+    /* ── KPI: подпись, крупное число с засечками и дельта текстом ── */
+    & .stat-icon {
+      border-radius: 9999px;
+    }
+
+    & .stat-spark {
+      display: none;
+    }
+
+    & .stat-delta,
+    & .stat-delta[data-trend] {
+      padding-inline: 0;
+      background-color: transparent;
+    }
+
+    /* Статусы в таблицах — цветная точка и текст, без плашки */
+    & .table .badge-dot {
+      height: auto;
+      padding-inline: 0;
+      background-color: transparent;
+      font-size: 0.8125rem;
+    }
+
+    /* Уведомление — мягкая плашка без рамки, иконка в белом круге */
+    & .alert:not(.alert-solid) {
+      border-color: transparent;
+      padding: 1rem 1.125rem;
+
+      & > svg {
+        box-sizing: content-box;
+        padding: 0.5rem;
+        margin-block: -0.375rem;
+        border-radius: 9999px;
+        background-color: var(--color-surface);
+      }
+    }
+
+    /* Подзаголовки меню — курсив с засечками, а не капитель */
+    & .nav-heading {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.875rem;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+  }
+
+  /* ── Быстрые фильтры и панель деталей ── */
+  :root:not([data-style='rail']) {
+    /* Фильтры — крупные таблетки без рамки; выбранная — графитовая, счётчик тише названия */
+    & .detail-layout-body {
+      --detail-w: 20.5rem;
+    }
+
+    & .filter-chips {
+      gap: 0.625rem;
+    }
+
+    & .filter-chip {
+      height: 2.75rem;
+      padding-inline: 1.25rem;
+      border-color: transparent;
+      font-size: 0.9375rem;
+
+      &:hover:not([aria-pressed='true']) {
+        border-color: transparent;
+        background-color: color-mix(in oklab, var(--color-fg) 5%, var(--color-surface));
+      }
+
+      &:not([aria-pressed='true']) > .filter-chip-count {
+        color: var(--color-fg-muted);
+      }
+    }
+
+    & .filter-chip-count {
+      font-size: 0.8125rem;
+    }
+
+    /* Блоки фильтров: строки, подписи групп и токены — под стать меню этого стиля */
+    & .filter-option {
+      min-height: 2.5rem;
+      padding-inline: 0.875rem;
+      border-radius: 9999px;
+    }
+
+    & :is(.filter-group-title, .sort-level-label) {
+      padding-inline: 0.875rem;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+
+    & .sort-level-label {
+      padding-inline: 0.5rem;
+    }
+
+    & .filter-token {
+      min-height: 2.25rem;
+      padding-left: 1rem;
+      font-size: 0.875rem;
+    }
+
+    & :is(.filter-sidebar-head, .filter-sidebar-foot) {
+      padding-inline: 1.5rem;
+    }
+
+    /* Панель деталей — парящая карточка: без рамки, мягкая тень; имя и сумма с засечками */
+    & .detail {
+      gap: 1.75rem;
+      border: 0;
+      box-shadow: 0 32px 64px -44px oklch(0.2 0.02 var(--rose-gray-h) / 0.35);
+    }
+
+    & .detail-eyebrow {
+      font-size: 0.9375rem;
+      font-weight: 400;
+    }
+
+    & .detail-close {
+      width: 2.75rem;
+      height: 2.75rem;
+      margin-block: -0.625rem;
+      background-color: var(--rose-well);
+
+      &:hover {
+        background-color: color-mix(in oklab, var(--color-fg) 10%, var(--rose-well));
+      }
+    }
+
+    & .detail-summary {
+      gap: 0.875rem;
+    }
+
+    & .detail-client > .avatar {
+      display: none;
+    }
+
+    & .detail-title {
+      font-size: 1.75rem;
+      line-height: 1.15;
+    }
+
+    & .detail-sub {
+      margin-top: 0.375rem;
+    }
+
+    & .detail-value {
+      font-size: 3rem;
+      line-height: 1;
+      letter-spacing: -0.025em;
+    }
+
+    & .detail-status {
+      height: 2rem;
+      padding-inline: 0.875rem;
+      font-size: 0.8125rem;
+
+      & > svg {
+        width: 1rem;
+        height: 1rem;
+      }
+    }
+
+    & .detail-section {
+      gap: 0.625rem;
+    }
+
+    & .detail-section-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    & .detail .desc-list dd {
+      font-weight: 600;
+    }
+
+    & .detail-lines > li {
+      padding-block: 0.25rem;
+    }
+
+    & .detail .timeline-meta {
+      margin-top: 0.1875rem;
+    }
+
+    & .detail-actions {
+      gap: 0.625rem;
+    }
+  }
+
+  /* Акцентная карточка в тёмной теме — чуть винная, чтобы отличаться от прочих */
+  :root[data-theme='dark']:not([data-style='rail']) .card-feature {
+    --rose-feature-bg: color-mix(in oklab, var(--color-brand-800) 12%, var(--color-gray-800));
+  }
+}
+
+/* ── «Лепесток»: канбан, большие формы, вход и ошибки, каталог значков ── */
+@layer components {
+  :root:not([data-style='rail']) {
+    /* Канбан: карточки без рамок на каменных «колодцах» */
+    & .sprint-meter > .progress {
+      width: 10rem;
+      height: 0.5rem;
+    }
+
+    & .board {
+      gap: 1rem;
+    }
+
+    & .board-column {
+      gap: 0.875rem;
+      padding: 0.875rem;
+      border-radius: 1.75rem;
+    }
+
+    & .board-column-header {
+      padding: 0.375rem 0.375rem 0;
+      font-size: 1rem;
+
+      & > h3 {
+        font-family: var(--font-display);
+        font-size: 1.1875rem;
+        font-weight: var(--rose-display-weight);
+      }
+
+      & > .board-column-dot {
+        width: 0.625rem;
+        height: 0.625rem;
+      }
+    }
+
+    & .board-column-count {
+      justify-content: center;
+      min-width: 1.75rem;
+      height: 1.75rem;
+      padding-inline: 0.4375rem;
+      border-radius: 9999px;
+      background-color: var(--color-surface);
+      color: var(--color-fg-muted);
+
+      &[data-over] {
+        background-color: var(--rose-danger-soft);
+        color: var(--rose-danger-soft-fg);
+      }
+    }
+
+    & .board-column-limit {
+      display: none;
+    }
+
+    & .board-card {
+      gap: 0.75rem;
+      padding: 1.125rem;
+      border-color: transparent;
+      border-radius: 1.375rem;
+      box-shadow:
+        0 1px 2px oklch(0.3 0.02 70 / 0.05),
+        0 8px 20px -14px oklch(0.3 0.02 70 / 0.2);
+
+      &:hover {
+        border-color: transparent;
+        translate: 0 -1px;
+        box-shadow:
+          0 2px 4px oklch(0.3 0.02 70 / 0.06),
+          0 16px 28px -14px oklch(0.3 0.02 70 / 0.3);
+      }
+
+      &[data-overdue] {
+        background-color: color-mix(in oklab, var(--rose-danger-soft) 55%, var(--color-surface));
+      }
+    }
+
+    & .board-card-title {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: -0.005em;
+    }
+
+    & .board-label {
+      height: 1.5rem;
+      padding-inline: 0.6875rem;
+      border-radius: 9999px;
+    }
+
+    & .board-card-meta {
+      gap: 0.875rem;
+    }
+
+    & .board-drop {
+      border-radius: 1.375rem;
+    }
+
+    /* Формы: разделы разделены воздухом и тонкой линией, заголовки с засечками */
+    & .form-section {
+      padding-block: 2rem;
+      border-top-color: var(--color-line);
+
+      &:first-child {
+        padding-top: 0;
+      }
+    }
+
+    & .form-section-title {
+      font-size: 1.1875rem;
+    }
+
+    & .form-section-text {
+      font-size: 0.8125rem;
+    }
+
+    /* Липкая панель действий — парящая таблетка с отступом от края окна */
+    & .form-actions {
+      --rose-actions-offset: 1rem;
+
+      padding: 0.625rem 0.625rem 0.625rem 1.5rem;
+      border-color: transparent;
+      border-radius: 9999px;
+      background-color: color-mix(in oklab, var(--color-surface) 94%, transparent);
+      box-shadow:
+        0 18px 44px -14px oklch(0.25 0.03 70 / 0.3),
+        0 0 0 1px oklch(0.25 0.03 70 / 0.05);
+    }
+
+    /* Вход и ошибки: мягкая карточка по центру на каменном фоне */
+    & .auth {
+      background-image:
+        radial-gradient(
+          50rem 26rem at 50% -6%,
+          color-mix(in oklab, var(--rose-brand-soft) 60%, transparent),
+          transparent
+        ),
+        radial-gradient(
+          36rem 24rem at 100% 100%,
+          color-mix(in oklab, var(--rose-well) 80%, transparent),
+          transparent
+        );
+    }
+
+    & .auth-card {
+      padding: 2.75rem 2.5rem;
+      border-radius: 2rem;
+      box-shadow:
+        0 28px 64px -36px oklch(0.3 0.03 70 / 0.35),
+        0 0 0 1px oklch(0.3 0.03 70 / 0.03);
+    }
+
+    & .auth-logo {
+      width: 3.75rem;
+      height: 3.75rem;
+      border-radius: 9999px;
+      background-color: var(--rose-brand-soft);
+
+      & > svg {
+        width: 2.125rem;
+        height: 2.125rem;
+      }
+    }
+
+    & .field > .label-row {
+      padding-inline: 1rem;
+    }
+
+    & .auth-title {
+      font-size: 2rem;
+    }
+
+    & .auth-card .label {
+      font-size: 0.8125rem;
+    }
+
+    & .error-code {
+      margin-bottom: 1.25rem;
+      font-size: clamp(6rem, 22vw, 9rem);
+      font-weight: 400;
+    }
+
+    /* Каталог значков: мягкие плитки без рамок */
+    & .glyph-grid {
+      gap: 0.375rem;
+    }
+
+    & .glyph {
+      padding: 1.375rem 0.5rem 1.125rem;
+      border-color: transparent;
+      border-radius: 1.5rem;
+
+      &:hover {
+        border-color: transparent;
+        background-color: var(--rose-well);
+      }
+    }
+  }
+}
+
+/* ── «Лепесток»: товары и скидки ── */
+@layer components {
+  :root:not([data-style='rail']) {
+    /* Карточка товара: мягкая, без рамки; медиа — вложенная плашка с иконкой в светлом круге */
+    & .product-grid {
+      --product-min: 16rem;
+      --product-gap: 1.25rem;
+    }
+
+    & .product-card {
+      padding: 0.625rem;
+      transition:
+        box-shadow 180ms ease,
+        translate 180ms ease;
+
+      &:hover {
+        translate: 0 -2px;
+        box-shadow: 0 18px 36px -20px oklch(0.2 0.02 var(--rose-gray-h) / 0.3);
+      }
+    }
+
+    & .product-media {
+      aspect-ratio: 5 / 4;
+      border-radius: 1.125rem;
+      isolation: isolate;
+
+      &::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        width: 6.5rem;
+        aspect-ratio: 1;
+        border-radius: 9999px;
+        background-color: color-mix(in oklab, var(--color-surface) 60%, transparent);
+      }
+
+      & > svg {
+        width: 3.25rem;
+        height: 3.25rem;
+        color: var(--tone-solid);
+      }
+    }
+
+    & .product-flags {
+      top: 1.375rem;
+      left: 1.375rem;
+    }
+
+    & .product-flags .badge {
+      height: 1.625rem;
+      padding-inline: 0.75rem;
+      background-color: var(--color-surface);
+      font-weight: 600;
+    }
+
+    & .product-body {
+      gap: 0.875rem;
+      padding: 1rem 0.625rem 0.5rem;
+    }
+
+    /* Над названием — курсивная рубрика, артикул — тихой строкой снизу */
+    & .product-category {
+      order: -1;
+      margin-bottom: 0.125rem;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.8125rem;
+    }
+
+    & .product-title {
+      font-size: 1.125rem;
+    }
+
+    & .product-sku {
+      margin-top: 0.125rem;
+
+      &::before {
+        content: 'Арт. ';
+      }
+    }
+
+    & .product-price {
+      font-size: 1.75rem;
+      font-variant-numeric: lining-nums proportional-nums;
+    }
+
+    /* Рейтинг · продажи слева, остаток «34 шт.» справа */
+    & .product-meta {
+      gap: 0.25rem 0.5rem;
+    }
+
+    & .product-rating + span::before {
+      content: '·';
+      margin-right: 0.25rem;
+      color: var(--color-fg-subtle);
+    }
+
+    & .product-rating > small,
+    & .product-stock > small {
+      display: none;
+    }
+
+    & .product-stock {
+      margin-left: auto;
+
+      & > b::after {
+        content: ' шт.';
+        font-weight: 400;
+        color: var(--color-fg-muted);
+      }
+    }
+
+    & .product-actions {
+      padding: 0.25rem 0.375rem 0.375rem;
+      gap: 0.375rem;
+    }
+
+    & .product-grid[data-view='list'] {
+      --product-gap: 0.75rem;
+
+      & .product-card {
+        padding: 0.625rem 1.25rem 0.625rem 0.625rem;
+        border-radius: 1.5rem;
+
+        &:hover {
+          translate: 0 0;
+        }
+      }
+
+      & .product-media {
+        aspect-ratio: 1;
+        border-radius: 1rem;
+
+        &::before {
+          width: 3.25rem;
+        }
+
+        & > svg {
+          width: 1.75rem;
+          height: 1.75rem;
+        }
+      }
+
+      & .product-body {
+        padding: 0;
+      }
+
+      & .product-category {
+        order: 0;
+        margin-bottom: 0;
+        font-style: normal;
+        font-family: inherit;
+        font-size: var(--text-xs);
+      }
+
+      & .product-title {
+        font-size: 1.0625rem;
+      }
+
+      & .product-price {
+        font-size: 1.375rem;
+      }
+
+      & .product-stock {
+        margin-left: 0;
+      }
+    }
+
+    /* Узкая сетка (телефон): плашка ниже, чтобы карточки не вытягивались */
+    @container (max-width: 30rem) {
+      & .product-grid:not([data-view='list']) .product-media {
+        aspect-ratio: 2 / 1;
+      }
+    }
+
+    /* Акция: крупное число на засечках; код — таблетка */
+    & .promo-card {
+      gap: 0.625rem;
+    }
+
+    & .promo-value {
+      margin-top: 1.25rem;
+      font-size: 3.75rem;
+    }
+
+    & .promo-title {
+      font-size: 1.25rem;
+    }
+
+    & .promo-period {
+      font-style: italic;
+      font-family: var(--font-display);
+      font-size: 0.8125rem;
+    }
+
+    & .promo-usage {
+      padding-top: 1rem;
+    }
+
+    & .promo-card.card-feature .progress {
+      background-color: color-mix(in oklab, var(--color-fg) 14%, transparent);
+    }
+
+    & .promo-code {
+      height: 2.25rem;
+      padding-left: 1rem;
+      background-color: color-mix(in oklab, var(--color-fg) 7%, transparent);
+      border-radius: 9999px;
+    }
+
+    & .promo-code-copy {
+      margin: 0.1875rem 0.1875rem 0.1875rem 0.375rem;
+      width: 1.875rem;
+      height: 1.875rem;
+      border-radius: 9999px;
+      background-color: var(--color-surface);
+      box-shadow: 0 1px 2px oklch(0 0 0 / 0.08);
+
+      &:hover {
+        background-color: var(--rose-neutral-solid);
+        color: var(--rose-neutral-on);
+      }
+    }
+
+    & .table .promo-code {
+      height: 2rem;
+      padding-left: 0.875rem;
+    }
+
+    & .table .promo-code-copy {
+      width: 1.625rem;
+      height: 1.625rem;
+      margin: 0.1875rem 0.1875rem 0.1875rem 0.25rem;
+    }
+  }
+}
+
+/* ── «Лепесток»: ссылки на странице ошибки ── */
+@layer components {
+  :root:not([data-style='rail']) {
+    & .auth-links {
+      gap: 0.5rem;
+    }
+
+    & .auth-link-row {
+      padding: 0.75rem 1rem;
+      border-radius: 1.25rem;
+      background-color: var(--rose-well);
+
+      &:hover {
+        background-color: color-mix(in oklab, var(--color-fg) 8%, var(--rose-well));
+      }
+    }
+
+    & .auth-links-title {
+      padding-inline-start: 0.25rem;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.875rem;
+    }
+  }
+}
+
+/* ── Настройки, тарифы, документ (страницы settings / pricing / invoice) ── */
+@layer components {
+  :root:not([data-style='rail']) {
+    /* Строки настроек: просторные, без линий; при наведении — мягкая заливка */
+    & .setting-list {
+      gap: 0.125rem;
+
+      & > * + * {
+        border-top: 0;
+      }
+    }
+
+    & .setting-row {
+      margin-inline: -1.125rem;
+      padding: 1rem 1.125rem;
+      border-radius: 1.25rem;
+      transition: background-color 120ms;
+
+      &:hover {
+        background-color: color-mix(in oklab, var(--color-fg) 4%, transparent);
+      }
+    }
+
+    & .setting-title {
+      font-size: 0.9375rem;
+    }
+
+    & .setting-hint {
+      font-size: 0.8125rem;
+    }
+
+    & .setting-group {
+      margin: 0 0 0.375rem;
+      padding-inline-start: 0.25rem;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--color-fg-subtle);
+    }
+
+    /* Карточки выбора: заливка без рамки; выбранная — белая с графитовым кольцом */
+    & .choice-card {
+      padding: 0.875rem;
+      border-color: transparent;
+      border-radius: 1.5rem;
+      background-color: var(--rose-well);
+
+      &:hover {
+        border-color: transparent;
+        background-color: color-mix(in oklab, var(--color-fg) 5%, var(--rose-well));
+      }
+
+      &[aria-pressed='true'] {
+        border-color: transparent;
+        background-color: var(--color-surface);
+        box-shadow: 0 0 0 2px var(--color-fg);
+      }
+    }
+
+    & .choice-card-preview {
+      border-radius: 1.125rem;
+    }
+
+    & .choice-card-title {
+      font-family: var(--font-display);
+      font-size: 1.1875rem;
+      font-weight: var(--rose-display-weight);
+    }
+
+    /* Опасная зона: мягкая розоватая подложка вместо рамки */
+    & .card-danger {
+      border-color: transparent;
+      background-color: var(--rose-danger-soft);
+
+      & .card-header {
+        border-color: transparent;
+      }
+
+      & .setting-row:hover {
+        background-color: color-mix(in oklab, var(--rose-danger-solid) 7%, transparent);
+      }
+    }
+
+    /* ── Тарифы: мягкие плитки, цены на засечках, рекомендуемый — тёмная плитка ── */
+    & .plans-intro {
+      gap: 1.75rem;
+    }
+
+    & .plans-title {
+      font-size: clamp(2rem, 5vw, 3.25rem);
+    }
+
+    & .plan {
+      --plan-pad: 2rem;
+
+      gap: 1.5rem;
+    }
+
+    & .plan-name {
+      font-size: 1.5rem;
+    }
+
+    & .plan-amount {
+      font-size: 3.5rem;
+    }
+
+    & .plan-currency {
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+    }
+
+    & .plan-period {
+      font-family: var(--font-display);
+      font-style: italic;
+    }
+
+    & .plan-note {
+      margin-top: -1rem;
+    }
+
+    & .plan-features {
+      padding-top: 0;
+      border-top: 0;
+
+      & > li > svg {
+        box-sizing: content-box;
+        width: 0.75rem;
+        height: 0.75rem;
+        padding: 0.1875rem;
+        margin-top: -0.0625rem;
+        border-radius: 9999px;
+        background-color: var(--rose-well);
+      }
+
+      & > li[data-off] > svg {
+        background-color: transparent;
+      }
+    }
+
+    & .plan-flag {
+      height: 1.625rem;
+      padding-inline: 0.75rem;
+    }
+
+    /* Внутри тёмной плитки подложки «колодцев» тоже тёмные */
+    & .card-feature {
+      --rose-well: var(--color-gray-800);
+    }
+
+    & .compare {
+      & thead th {
+        font-family: var(--font-display);
+        font-size: 1rem;
+        font-weight: var(--rose-display-weight);
+        color: var(--color-fg);
+      }
+
+      & col[data-featured] {
+        background-color: color-mix(in oklab, var(--rose-well) 60%, transparent);
+      }
+
+      & .compare-group {
+        padding-top: 1.25rem;
+        font-family: var(--font-display);
+        font-style: italic;
+        font-size: 0.9375rem;
+        font-weight: 400;
+        color: var(--color-fg-subtle);
+      }
+    }
+
+    /* Вопросы и ответы: единый мягкий блок вместо рамки */
+    & .accordion {
+      border-color: transparent;
+      border-radius: 1.5rem;
+      background-color: var(--rose-well);
+
+      & > .accordion-item + .accordion-item {
+        border-top-color: color-mix(in oklab, var(--color-fg) 8%, transparent);
+      }
+    }
+
+    & .accordion-trigger {
+      padding: 1.25rem 1.5rem;
+
+      &:hover {
+        background-color: color-mix(in oklab, var(--color-fg) 4%, transparent);
+      }
+    }
+
+    & .accordion-content {
+      padding: 0 1.5rem 1.375rem;
+    }
+
+    /* ── Документ: лист бумаги с крупным заголовком на засечках ── */
+    & .doc {
+      --doc-pad: clamp(1.5rem, 5vw, 3.5rem);
+
+      border-radius: 1.125rem;
+      box-shadow:
+        0 1px 2px oklch(0 0 0 / 0.05),
+        0 28px 60px -32px oklch(0.25 0.03 var(--rose-gray-h) / 0.35);
+    }
+
+    & .doc-head {
+      display: grid;
+      justify-items: start;
+      gap: 2.5rem;
+      padding-block: var(--doc-pad) 2rem;
+    }
+
+    & .doc-id {
+      justify-items: start;
+      gap: 0.5rem;
+      text-align: left;
+    }
+
+    & .doc-kind {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 1.0625rem;
+      color: var(--color-fg-muted);
+    }
+
+    & .doc-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 6vw, 3.25rem);
+      line-height: 1.05;
+      font-weight: var(--rose-display-weight);
+      letter-spacing: -0.02em;
+    }
+
+    & .doc-label {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.9375rem;
+      font-weight: 400;
+    }
+
+    & .doc-parties {
+      gap: 2rem;
+      margin-inline: var(--doc-pad);
+      padding: 1.75rem 0;
+      border-top: 1px solid var(--color-line);
+    }
+
+    & .doc-meta {
+      margin-inline: var(--doc-pad);
+      padding: 1.25rem 1.5rem;
+      border-radius: 1.25rem;
+      background-color: color-mix(in oklab, var(--rose-well) 55%, var(--color-surface));
+    }
+
+    & .doc-table {
+      margin-top: 1rem;
+    }
+
+    & .doc-totals {
+      gap: 0.625rem;
+
+      & dt {
+        font-family: var(--font-display);
+        font-style: italic;
+      }
+
+      & > .doc-total {
+        padding-top: 1rem;
+
+        & dt {
+          font-style: normal;
+          font-size: 1.0625rem;
+          white-space: nowrap;
+        }
+
+        & dd {
+          font-family: var(--font-display);
+          font-size: 1.75rem;
+          line-height: 1.1;
+          font-weight: var(--rose-display-weight);
+          letter-spacing: -0.02em;
+          font-variant-numeric: lining-nums proportional-nums;
+        }
+      }
+    }
+
+    & .doc-note {
+      border-radius: 1.25rem;
+      background-color: color-mix(in oklab, var(--rose-well) 55%, var(--color-surface));
+    }
+
+    & .doc-foot {
+      justify-content: center;
+      padding-block: 1.25rem var(--doc-pad);
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 0.9375rem;
+      text-align: center;
+    }
+
+    @media print {
+      & .doc {
+        --doc-pad: 0.5rem;
+
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      /* На листе логотип и номер — в одну строку, чтобы счёт уместился на странице */
+      & .doc-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-block: 0 1rem;
+      }
+
+      & .doc-id {
+        justify-items: end;
+        text-align: right;
+      }
+
+      & .doc-title {
+        font-size: 2rem;
+      }
+
+      & .doc-parties {
+        padding-block: 1rem;
+      }
+
+      & .doc-meta {
+        padding: 0.875rem 1.125rem;
+      }
+
+      & .doc-sign-item {
+        padding-top: 0.75rem;
+      }
+
+      & .doc-foot {
+        padding-block: 0.5rem 0;
+        font-size: 0.8125rem;
+      }
+
+      & .doc-summary {
+        padding-block: 0.5rem;
+      }
+    }
+  }
+}
+
+/* ── «Лепесток»: поля только для чтения и отключённые — без заливки, обводкой ── */
+@layer components {
+  :root:not([data-style='rail']) {
+    & :is(.input, .select, .textarea)[readonly] {
+      background-color: transparent;
+      box-shadow: inset 0 0 0 1.5px var(--color-line-strong);
+      color: var(--color-fg-muted);
+    }
+
+    & :is(.input, .select, .textarea):disabled {
+      background-color: transparent;
+      box-shadow: none;
+      border: 1.5px dashed var(--color-line-strong);
+      color: var(--color-fg-subtle);
+    }
+  }
+}
+
+/* ── «Лепесток»: панель действий в тёмной теме — светлая кромка вместо тени ── */
+@layer components {
+  :root[data-theme='dark']:not([data-style='rail']) .form-actions {
+    box-shadow:
+      0 18px 44px -14px oklch(0 0 0 / 0.6),
+      0 0 0 1px oklch(1 0 0 / 0.1);
+  }
+}
+
+/* ── «Лепесток»: свои сообщения в тёмной теме — графитовые, а не белые пятна ── */
+@layer components {
+  :root[data-theme='dark']:not([data-style='rail']) [data-from='me'] .chat-bubble {
+    background-color: var(--color-gray-600);
+    color: var(--color-gray-50);
+  }
+}

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace PageRender;
 
 use PageRender\DependencyInjection\RequirementsPass;
+use PageRender\DependencyInjection\ThemeTemplatesPass;
+use PageRender\Theme\Theme;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -14,6 +16,8 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
  * Configuration (config/packages/page_render.yaml):
  *
  *     page_render:
+ *         theme: rose                               # rose (default) | tailadmin | tailwind, or the full form:
+ *         # theme: { name: rose, stylesheet: true, color_scheme: auto, style: petal, fonts: true }
  *         layout: 'admin/base.html.twig'          # template the page template extends
  *         template: '@PageRender/page.html.twig'   # page template (fills title/stylesheets/body/javascripts)
  *         form_theme: '@PageRender/form/theme.html.twig'
@@ -33,6 +37,31 @@ final class PageRenderBundle extends AbstractBundle
     {
         $definition->rootNode()
             ->children()
+                ->arrayNode('theme')
+                    ->info('Visual theme: template overlay + prebuilt stylesheet. A string is the theme name.')
+                    ->addDefaultsIfNotSet()
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(static fn (string $name): array => ['name' => $name])
+                    ->end()
+                    ->children()
+                        ->enumNode('name')->values(Theme::names())->defaultValue(Theme::Rose->value)
+                            ->info('rose: Rose UI (default); tailadmin: TailAdmin tokens; tailwind: stock Tailwind palette.')
+                        ->end()
+                        ->booleanNode('stylesheet')->defaultTrue()
+                            ->info('Link the prebuilt bundles/pagerender/themes/<name>.css. Switch off when the application compiles themes/<name>/theme.css with its own Tailwind build.')
+                        ->end()
+                        ->enumNode('color_scheme')->values(['auto', 'light', 'dark'])->defaultValue('auto')
+                            ->info('auto: stored choice ("rose:theme" in localStorage) or the system preference, applied before first paint by bundles/pagerender/theme-head.js; light/dark: fixed html data-theme.')
+                        ->end()
+                        ->enumNode('style')->values(['petal', 'rail'])->defaultValue('petal')
+                            ->info('Rose UI style (html data-style): petal (floating panels, serif titles) or rail (dark rail, strict borders).')
+                        ->end()
+                        ->booleanNode('fonts')->defaultTrue()
+                            ->info('Rose UI: load the bundled web fonts (Manrope, Lora, Onest; SIL OFL 1.1). Off: system fonts.')
+                        ->end()
+                    ->end()
+                ->end()
                 ->scalarNode('layout')->cannotBeEmpty()->defaultValue('@PageRender/layout.html.twig')->end()
                 ->scalarNode('template')->cannotBeEmpty()->defaultValue('@PageRender/page.html.twig')->end()
                 ->scalarNode('form_theme')->cannotBeEmpty()->defaultValue('@PageRender/form/theme.html.twig')->end()
@@ -89,6 +118,7 @@ final class PageRenderBundle extends AbstractBundle
     {
         parent::build($container);
         $container->addCompilerPass(new RequirementsPass());
+        $container->addCompilerPass(new ThemeTemplatesPass());
     }
 
     /**
@@ -97,6 +127,7 @@ final class PageRenderBundle extends AbstractBundle
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $root = $config['breadcrumbs']['root'] ?? null;
+        $theme = Theme::from($config['theme']['name']);
 
         $container->parameters()
             ->set('page_render.layout', $config['layout'])
@@ -108,8 +139,40 @@ final class PageRenderBundle extends AbstractBundle
             ->set('page_render.pagination.window', $config['pagination']['window'])
             ->set('page_render.csrf_token_id', $config['csrf_token_id'])
             ->set('page_render.script', $config['script'])
-            ->set('page_render.form.widgets', $config['form']['widgets']);
+            ->set('page_render.form.widgets', $config['form']['widgets'])
+            ->set('page_render.theme.name', $theme->value)
+            ->set('page_render.theme', self::themeConfig($theme, $config['theme']));
 
         $container->import('../config/services.php');
+    }
+
+    /**
+     * Theme settings exposed to templates as page_render_config.theme.
+     *
+     * @param array{name: string, stylesheet: bool, color_scheme: string, style: string, fonts: bool} $config
+     *
+     * @return array<string, mixed>
+     */
+    private static function themeConfig(Theme $theme, array $config): array
+    {
+        $html = [];
+        if ($theme->hasStyles()) {
+            $html['data-style'] = $config['style'];
+        }
+        if ('auto' !== $config['color_scheme']) {
+            $html['data-theme'] = $config['color_scheme'];
+        }
+
+        return [
+            'name' => $theme->value,
+            'color_scheme' => $config['color_scheme'],
+            'style' => $theme->hasStyles() ? $config['style'] : null,
+            // public paths for asset(); null: not loaded
+            'stylesheet' => $config['stylesheet'] ? $theme->stylesheetPath() : null,
+            'fonts_stylesheet' => $config['fonts'] ? $theme->fontsStylesheetPath() : null,
+            'head_script' => 'auto' === $config['color_scheme'] ? Theme::PUBLIC_PREFIX.'theme-head.js' : null,
+            // attributes of <html> set by the server
+            'html_attributes' => $html,
+        ];
     }
 }

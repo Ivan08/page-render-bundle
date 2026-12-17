@@ -1,0 +1,509 @@
+{#
+    Design tokens of the bundle (Tailwind CSS v4 + TailAdmin v2 theme tokens: brand-*, success-*, error-*, warning-*,
+    blue-light-*, gray-*, shadow-theme-xs, text-theme-xs/sm). Every class string used by the bundle lives in templates,
+    so Tailwind only has to scan this bundle's "templates/" directory (@source).
+
+    Usage: {% import '@PageRender/components/_theme.html.twig' as theme %} ... class="{{ theme.button('primary') }}"
+    Override this file in templates/bundles/PageRenderBundle/components/_theme.html.twig to restyle everything.
+
+    Accessibility conventions of every macro below:
+    - keyboard focus is an opaque outline (focus_ring(): brand-500, brand-400 in dark mode, >= 3:1 against the page);
+      "focus:outline-hidden" only hides the native outline for mouse focus. Tailwind v4 "outline-hidden" sets
+      --tw-outline-style to none, so the focus-visible outline always comes with "outline-solid";
+    - text colors reach WCAG AA (4.5:1) on their background in light and dark mode;
+    - stateful custom controls (switch, choice buttons) opt out of forced colors ("forced-color-adjust-none") only to
+      paint their state with system colors (Canvas, CanvasText, Highlight, HighlightText) in Windows High Contrast.
+#}
+
+{#- Keyboard focus indicator for application templates; inset: drawn inside the element (lists, scroll containers) -#}
+{%- macro focus_ring(inset = false) -%}
+    {{- inset
+        ? 'focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400'
+        : 'focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400' -}}
+{%- endmacro -%}
+
+{%- macro button(variant = 'secondary', size = 'md', icon_only = false) -%}
+    {%- set base = 'inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 disabled:pointer-events-none disabled:opacity-50' -%}
+    {%- set sizes = {
+        sm: icon_only ? 'size-8 text-sm' : 'px-3 py-2 text-sm',
+        md: icon_only ? 'size-10 text-sm' : 'px-4 py-2.5 text-sm',
+    } -%}
+    {%- set variants = {
+        primary: 'bg-brand-500 text-white shadow-theme-xs hover:bg-brand-600',
+        secondary: 'bg-white text-gray-700 shadow-theme-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 hover:text-gray-800 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03] dark:hover:text-gray-300',
+        success: 'bg-success-500 text-white shadow-theme-xs hover:bg-success-600',
+        danger: 'bg-error-500 text-white shadow-theme-xs hover:bg-error-600',
+        warning: 'bg-warning-500 text-white shadow-theme-xs hover:bg-warning-600',
+        info: 'bg-blue-light-500 text-white shadow-theme-xs hover:bg-blue-light-600',
+    } -%}
+    {{- base ~ ' ' ~ (sizes[size] ?? sizes.md) ~ ' ' ~ (variants[variant] ?? variants.secondary) -}}
+{%- endmacro -%}
+
+{#- Compact button used for actions inside table rows: a square icon button, or a small text button (icon_only = false) -#}
+{%- macro row_action(variant = 'secondary', icon_only = true) -%}
+    {%- set base = icon_only
+        ? 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:text-gray-400'
+        : 'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-theme-sm font-medium whitespace-nowrap text-gray-500 transition focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:text-gray-400' -%}
+    {%- set variants = {
+        danger: 'hover:bg-error-50 hover:text-error-600 dark:hover:bg-error-500/15 dark:hover:text-error-400',
+        primary: 'hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/15 dark:hover:text-brand-400',
+    } -%}
+    {{- base ~ ' ' ~ (variants[variant] ?? 'hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-white/[0.05] dark:hover:text-white/90') -}}
+{%- endmacro -%}
+
+{#- Item inside a dropdown menu -#}
+{%- macro menu_item(variant = 'secondary') -%}
+    {{- 'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-theme-sm font-medium transition focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 focus-visible:bg-gray-100 dark:focus-visible:bg-white/5 ' ~ (variant == 'danger' ? 'text-error-700 hover:bg-error-50 dark:text-error-400 dark:hover:bg-error-500/15' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300') -}}
+{%- endmacro -%}
+
+{%- macro menu() -%}
+    {{- 'absolute right-0 z-50 mt-2 min-w-48 rounded-2xl border border-gray-200 bg-white p-2 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark' -}}
+{%- endmacro -%}
+
+{%- macro badge(variant = 'secondary') -%}
+    {%- set variants = {
+        primary: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400',
+        secondary: 'bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-white/80',
+        success: 'bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-500',
+        danger: 'bg-error-50 text-error-700 dark:bg-error-500/15 dark:text-error-400',
+        warning: 'bg-warning-50 text-warning-700 dark:bg-warning-500/15 dark:text-orange-400',
+        info: 'bg-blue-light-50 text-blue-light-700 dark:bg-blue-light-500/15 dark:text-blue-light-400',
+    } -%}
+    {{- 'inline-flex items-center justify-center gap-1 rounded-full px-2.5 py-0.5 text-theme-xs font-medium whitespace-nowrap ' ~ (variants[variant] ?? variants.secondary) -}}
+{%- endmacro -%}
+
+{%- macro alert(variant = 'info') -%}
+    {%- set variants = {
+        success: 'border-success-500 bg-success-50 text-success-700 dark:border-success-500/30 dark:bg-success-500/15 dark:text-success-400',
+        danger: 'border-error-500 bg-error-50 text-error-700 dark:border-error-500/30 dark:bg-error-500/15 dark:text-error-400',
+        warning: 'border-warning-500 bg-warning-50 text-warning-700 dark:border-warning-500/30 dark:bg-warning-500/15 dark:text-orange-400',
+        info: 'border-blue-light-500 bg-blue-light-50 text-blue-light-700 dark:border-blue-light-500/30 dark:bg-blue-light-500/15 dark:text-blue-light-400',
+    } -%}
+    {{- 'rounded-xl border p-4 text-sm ' ~ (variants[variant] ?? variants.info) -}}
+{%- endmacro -%}
+
+{%- macro card() -%}
+    {{- 'rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]' -}}
+{%- endmacro -%}
+
+{%- macro card_header() -%}
+    {{- 'flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800' -}}
+{%- endmacro -%}
+
+{%- macro card_title() -%}
+    {{- 'text-base font-medium text-gray-800 dark:text-white/90' -}}
+{%- endmacro -%}
+
+{%- macro card_description() -%}
+    {{- 'mt-1 text-theme-sm text-gray-500 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{%- macro card_body() -%}
+    {{- 'p-5 sm:p-6' -}}
+{%- endmacro -%}
+
+{%- macro link() -%}
+    {{- 'rounded-sm font-medium text-brand-500 hover:text-brand-600 hover:underline focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:text-brand-400' -}}
+{%- endmacro -%}
+
+{%- macro muted() -%}
+    {{- 'text-theme-sm text-gray-500 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{#- Form controls (used by the form theme) -#}
+{%- macro input(invalid = false) -%}
+    {{- 'w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-1 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-error-300 focus:border-error-500 focus:ring-error-500 dark:border-error-700 dark:focus:border-error-400 dark:focus:ring-error-400' : 'border-gray-300 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:focus:border-brand-400 dark:focus:ring-brand-400') -}}
+{%- endmacro -%}
+
+{%- macro label() -%}
+    {{- 'mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{%- macro help() -%}
+    {{- 'mt-1.5 text-theme-xs text-gray-500 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{%- macro error() -%}
+    {{- 'mt-1.5 text-theme-xs text-error-600 dark:text-error-400' -}}
+{%- endmacro -%}
+
+{%- macro checkbox() -%}
+    {{- 'size-4 shrink-0 rounded border-gray-300 accent-brand-500 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:border-gray-700' -}}
+{%- endmacro -%}
+
+{#- Tabs: the selected tab is styled through aria-selected (JS only toggles aria-selected / hidden) -#}
+{%- macro tab_list() -%}
+    {{- 'flex gap-1 overflow-x-auto rounded-lg bg-gray-100 p-1 dark:bg-gray-900' -}}
+{%- endmacro -%}
+
+{%- macro tab() -%}
+    {{- 'inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-theme-sm font-medium text-gray-600 transition hover:text-gray-800 focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 aria-selected:bg-white aria-selected:text-gray-900 aria-selected:shadow-theme-xs dark:text-gray-400 dark:hover:text-white/90 dark:aria-selected:bg-gray-800 dark:aria-selected:text-white' -}}
+{%- endmacro -%}
+
+{%- macro vertical_tab() -%}
+    {{- 'flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-theme-sm font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 aria-selected:bg-brand-50 aria-selected:text-brand-600 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white/90 dark:aria-selected:bg-brand-500/15 dark:aria-selected:text-brand-400' -}}
+{%- endmacro -%}
+
+{%- macro tab_error_dot() -%}
+    {{- 'inline-block size-2 rounded-full bg-error-500' -}}
+{%- endmacro -%}
+
+{%- macro counter() -%}
+    {{- 'inline-flex min-w-5 items-center justify-center rounded-full bg-gray-200 px-1.5 text-theme-xs font-medium text-gray-700 dark:bg-white/10 dark:text-gray-300' -}}
+{%- endmacro -%}
+
+{#- Details (definition list). columns: 1 = label next to the value, 2 = two columns of stacked items -#}
+{%- macro details_list(columns = 1) -%}
+    {{- columns == 2 ? 'grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2' : 'divide-y divide-gray-100 dark:divide-gray-800' -}}
+{%- endmacro -%}
+
+{%- macro details_item(columns = 1) -%}
+    {{- columns == 2 ? 'min-w-0' : 'py-3 first:pt-0 last:pb-0 sm:grid sm:grid-cols-3 sm:gap-4' -}}
+{%- endmacro -%}
+
+{%- macro details_term() -%}
+    {{- 'text-theme-sm font-medium text-gray-500 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{%- macro details_value(columns = 1) -%}
+    {{- columns == 2 ? 'mt-1 min-w-0 text-sm break-words text-gray-800 dark:text-white/90' : 'mt-1 min-w-0 text-sm break-words text-gray-800 sm:col-span-2 sm:mt-0 dark:text-white/90' -}}
+{%- endmacro -%}
+
+{#- Tab panel of TabsBlock (focusable: tabindex="0") -#}
+{%- macro details_tab_panel() -%}
+    {{- 'mt-4 space-y-6 rounded-lg focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400' -}}
+{%- endmacro -%}
+
+{#- GridBlock: one column, two from "md", the given number from "xl" -#}
+{%- macro details_grid(columns = 2) -%}
+    {%- set variants = {
+        1: 'grid grid-cols-1 gap-6',
+        2: 'grid grid-cols-1 gap-6 md:grid-cols-2',
+        3: 'grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3',
+        4: 'grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4',
+    } -%}
+    {{- variants[columns] ?? variants[2] -}}
+{%- endmacro -%}
+
+{%- macro details_grid_item(span = 1) -%}
+    {%- set variants = {
+        1: 'min-w-0',
+        2: 'min-w-0 md:col-span-2',
+        3: 'min-w-0 md:col-span-2 xl:col-span-3',
+        4: 'min-w-0 md:col-span-2 xl:col-span-4',
+    } -%}
+    {{- variants[span] ?? variants[1] -}}
+{%- endmacro -%}
+
+{#- Close button of dismissible alerts (inherits the alert text color) -#}
+{%- macro details_dismiss() -%}
+    {{- 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:opacity-100 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:hover:bg-white/10' -}}
+{%- endmacro -%}
+
+{#- Page rendering: default layout, page header, breadcrumbs, flash messages -#}
+{%- macro page_body() -%}
+    {{- 'min-h-screen bg-gray-50 text-gray-800 antialiased dark:bg-gray-900 dark:text-white/90' -}}
+{%- endmacro -%}
+
+{%- macro page_main() -%}
+    {{- 'mx-auto w-full max-w-(--breakpoint-2xl) p-4 focus:outline-hidden md:p-6' -}}
+{%- endmacro -%}
+
+{%- macro page_skip_link() -%}
+    {{- 'sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-99999 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-600 focus:shadow-theme-lg focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400' -}}
+{%- endmacro -%}
+
+{%- macro page_header() -%}
+    {{- 'mb-6 flex flex-wrap items-end justify-between gap-4' -}}
+{%- endmacro -%}
+
+{%- macro page_title() -%}
+    {{- 'text-xl font-semibold text-gray-800 dark:text-white/90' -}}
+{%- endmacro -%}
+
+{%- macro page_blocks() -%}
+    {{- 'space-y-6' -}}
+{%- endmacro -%}
+
+{%- macro page_breadcrumbs_link() -%}
+    {{- 'rounded-sm text-gray-500 transition hover:text-brand-500 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:text-gray-400 dark:hover:text-brand-400' -}}
+{%- endmacro -%}
+
+{%- macro page_breadcrumbs_text(current = false) -%}
+    {{- current ? 'font-medium text-gray-800 dark:text-white/90' : 'text-gray-500 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{#- Close button of flash messages (inherits the alert text color) -#}
+{%- macro page_dismiss() -%}
+    {{- 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg opacity-70 transition hover:bg-black/5 hover:opacity-100 focus-visible:opacity-100 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:hover:bg-white/10' -}}
+{%- endmacro -%}
+
+{#- Table area: data tables (blocks/table.html.twig), sort links and the pager (components/pagination.html.twig) -#}
+{%- macro table_container() -%}
+    {{- 'max-w-full overflow-x-auto' -}}
+{%- endmacro -%}
+
+{%- macro table() -%}
+    {{- 'min-w-full border-collapse text-left' -}}
+{%- endmacro -%}
+
+{%- macro table_head() -%}
+    {{- 'border-y border-gray-100 bg-gray-50 dark:border-gray-800 dark:bg-gray-900' -}}
+{%- endmacro -%}
+
+{%- macro table_body() -%}
+    {{- 'divide-y divide-gray-100 dark:divide-gray-800' -}}
+{%- endmacro -%}
+
+{#- Header cell; align: 'left' | 'center' | 'right' -#}
+{%- macro table_th(align = 'left', nowrap = false) -%}
+    {%- set aligns = {left: 'text-left', center: 'text-center', right: 'text-right'} -%}
+    {{- 'px-5 py-3 text-theme-xs font-medium text-gray-500 sm:px-6 dark:text-gray-400 ' ~ (aligns[align] ?? aligns.left) ~ (nowrap ? ' whitespace-nowrap' : '') -}}
+{%- endmacro -%}
+
+{#- Body cell; align: 'left' | 'center' | 'right' -#}
+{%- macro table_td(align = 'left', nowrap = false) -%}
+    {%- set aligns = {left: 'text-left', center: 'text-center', right: 'text-right'} -%}
+    {{- 'px-5 py-3 text-theme-sm text-gray-700 sm:px-6 dark:text-gray-400 ' ~ (aligns[align] ?? aligns.left) ~ (nowrap ? ' whitespace-nowrap' : '') -}}
+{%- endmacro -%}
+
+{#- Last column with row actions -#}
+{%- macro table_actions_cell() -%}
+    {{- 'w-px px-5 py-2 text-right whitespace-nowrap sm:px-6' -}}
+{%- endmacro -%}
+
+{%- macro table_row(clickable = false) -%}
+    {{- clickable ? 'cursor-pointer transition hover:bg-gray-50 focus-within:bg-gray-50 dark:hover:bg-white/[0.02] dark:focus-within:bg-white/[0.02]' : 'transition hover:bg-gray-50 dark:hover:bg-white/[0.02]' -}}
+{%- endmacro -%}
+
+{#- Accessible link of a clickable row: visually hidden until focused -#}
+{%- macro table_row_link() -%}
+    {{- 'sr-only rounded-sm font-medium text-brand-500 focus:not-sr-only focus:mr-2 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:text-brand-400' -}}
+{%- endmacro -%}
+
+{%- macro table_sort_link(active = false) -%}
+    {{- active
+        ? 'inline-flex items-center gap-1 rounded-sm text-gray-800 transition hover:text-brand-500 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:text-white/90 dark:hover:text-brand-400'
+        : 'inline-flex items-center gap-1 rounded-sm transition hover:text-gray-800 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:hover:text-white/90' -}}
+{%- endmacro -%}
+
+{%- macro table_empty() -%}
+    {{- 'px-5 py-10 text-center text-theme-sm text-gray-500 sm:px-6 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{%- macro table_footer() -%}
+    {{- 'flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800' -}}
+{%- endmacro -%}
+
+{#- Pager item; state: 'default' | 'current' | 'disabled' -#}
+{%- macro table_pagination_item(state = 'default') -%}
+    {%- set states = {
+        default: 'text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.05] dark:hover:text-white/90',
+        current: 'bg-brand-500 text-white shadow-theme-xs hover:bg-brand-600',
+        disabled: 'cursor-not-allowed text-gray-300 dark:text-gray-600',
+    } -%}
+    {{- 'inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg px-2.5 text-theme-sm font-medium transition focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 ' ~ (states[state] ?? states.default) -}}
+{%- endmacro -%}
+
+{%- macro table_pagination_ellipsis() -%}
+    {{- 'inline-flex h-9 min-w-9 items-center justify-center text-theme-sm text-gray-500 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{#- Forms (form_*): layout of FormBlock / TabbedFormBlock, the form theme (form/theme.html.twig) and the widgets -#}
+
+{#- Body of a form: rows, tabs and the remaining fields, one under another (hidden inputs take no space) -#}
+{%- macro form_body() -%}
+    {{- 'flex flex-col gap-5' -}}
+{%- endmacro -%}
+
+{#- A row of fields: 12-column grid, cells sized with form_col() -#}
+{%- macro form_grid() -%}
+    {{- 'grid grid-cols-12 gap-x-6 gap-y-5' -}}
+{%- endmacro -%}
+
+{#- Grid cell of a field by PageRender\Form\Width value; full width on small screens -#}
+{%- macro form_col(width = 'full') -%}
+    {%- set widths = {
+        full: 'col-span-12 min-w-0',
+        three_quarters: 'col-span-12 min-w-0 lg:col-span-9',
+        two_thirds: 'col-span-12 min-w-0 md:col-span-8',
+        half: 'col-span-12 min-w-0 md:col-span-6',
+        third: 'col-span-12 min-w-0 md:col-span-4',
+        quarter: 'col-span-12 min-w-0 sm:col-span-6 lg:col-span-3',
+    } -%}
+    {{- widths[width] ?? widths.full -}}
+{%- endmacro -%}
+
+{%- macro form_footer(compact = false) -%}
+    {{- compact
+        ? 'flex shrink-0 flex-wrap items-center gap-2'
+        : 'mt-6 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-5 dark:border-gray-800' -}}
+{%- endmacro -%}
+
+{#- Right part of the footer: reset, cancel, submit -#}
+{%- macro form_footer_main(compact = false) -%}
+    {{- compact ? 'flex flex-wrap items-center gap-2' : 'ms-auto flex flex-wrap items-center gap-2' -}}
+{%- endmacro -%}
+
+{%- macro form_errors_summary() -%}
+    {{- 'mt-2 list-disc space-y-1 ps-5' -}}
+{%- endmacro -%}
+
+{#- Required marker after a label (aria-hidden: the input itself has the required attribute) -#}
+{%- macro form_required() -%}
+    {{- 'ms-0.5 text-error-500' -}}
+{%- endmacro -%}
+
+{%- macro form_fieldset() -%}
+    {{- 'min-w-0' -}}
+{%- endmacro -%}
+
+{%- macro form_legend() -%}
+    {{- 'mb-3 block text-sm font-medium text-gray-700 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{#- Container of the fields of a compound form (fieldset content) -#}
+{%- macro form_compound() -%}
+    {{- 'flex flex-col gap-5' -}}
+{%- endmacro -%}
+
+{#- Parts of a date/time widget rendered as several selects, money/percent with their symbol -#}
+{%- macro form_inline_group() -%}
+    {{- 'flex flex-wrap items-center gap-2 sm:flex-nowrap' -}}
+{%- endmacro -%}
+
+{#- Checkbox / radio with its label on the right -#}
+{%- macro form_check_row() -%}
+    {{- 'flex items-center gap-3' -}}
+{%- endmacro -%}
+
+{%- macro form_check_label() -%}
+    {{- 'text-sm font-medium text-gray-700 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{%- macro form_radio() -%}
+    {{- 'size-4 shrink-0 rounded-full border-gray-300 accent-brand-500 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:border-gray-700' -}}
+{%- endmacro -%}
+
+{%- macro form_file(invalid = false) -%}
+    {{- 'block w-full cursor-pointer rounded-lg border bg-transparent text-sm text-gray-700 shadow-theme-xs file:me-4 file:cursor-pointer file:border-0 file:border-e file:border-solid file:border-gray-200 file:bg-gray-50 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-100 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-400 dark:file:border-gray-800 dark:file:bg-white/[0.03] dark:file:text-gray-400 ' ~ (invalid ? 'border-error-300 dark:border-error-700' : 'border-gray-300 dark:border-gray-700') -}}
+{%- endmacro -%}
+
+{%- macro form_range() -%}
+    {{- 'w-full cursor-pointer accent-brand-500 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 disabled:cursor-not-allowed disabled:opacity-60' -}}
+{%- endmacro -%}
+
+{%- macro form_color() -%}
+    {{- 'h-11 w-16 cursor-pointer rounded-lg border border-gray-300 bg-transparent p-1 shadow-theme-xs focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700' -}}
+{%- endmacro -%}
+
+{#- Expanded choice (radio / checkbox list) -#}
+{%- macro form_choice() -%}
+    {{- 'flex flex-col gap-3' -}}
+{%- endmacro -%}
+
+{%- macro form_choice_list() -%}
+    {{- 'flex flex-col gap-2.5' -}}
+{%- endmacro -%}
+
+{%- macro form_choice_option() -%}
+    {{- 'flex items-center gap-2.5' -}}
+{%- endmacro -%}
+
+{%- macro form_option_label() -%}
+    {{- 'text-sm text-gray-700 dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{#- "Select all / none" buttons of a long checkbox list -#}
+{%- macro form_check_all() -%}
+    {{- 'flex flex-wrap items-center gap-3 text-theme-xs' -}}
+{%- endmacro -%}
+
+{%- macro form_check_all_button() -%}
+    {{- 'rounded-sm font-medium text-brand-500 hover:text-brand-600 hover:underline focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 dark:text-brand-400' -}}
+{%- endmacro -%}
+
+{#-
+    Widget "choice_buttons": segmented buttons; the real input is visually hidden ("peer sr-only") before its label.
+    Forced colors: the checked label is painted with Highlight / HighlightText ("!" wins over the dark: variants).
+-#}
+{%- macro form_choice_buttons() -%}
+    {{- 'flex flex-wrap gap-2' -}}
+{%- endmacro -%}
+
+{%- macro form_choice_button() -%}
+    {{- 'inline-flex min-w-11 cursor-pointer select-none items-center justify-center rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 shadow-theme-xs transition hover:bg-gray-50 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-solid peer-focus-visible:outline-brand-500 peer-disabled:cursor-not-allowed peer-disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:peer-checked:border-brand-500 dark:peer-checked:bg-brand-500/15 dark:peer-checked:text-brand-400 dark:peer-focus-visible:outline-brand-400 forced-colors:peer-checked:forced-color-adjust-none forced-colors:peer-checked:border-[Highlight]! forced-colors:peer-checked:bg-[Highlight]! forced-colors:peer-checked:text-[HighlightText]! forced-colors:peer-focus-visible:outline-[Highlight]!' -}}
+{%- endmacro -%}
+
+{#-
+    Widget "switch": the real checkbox (role="switch") covers the track invisibly; the track follows it ("peer").
+    Forced colors: the track keeps its own colors (system colors only): CanvasText outline and knob, Highlight when on.
+-#}
+{%- macro form_switch() -%}
+    {{- 'relative inline-flex shrink-0' -}}
+{%- endmacro -%}
+
+{%- macro form_switch_input() -%}
+    {{- 'peer absolute inset-0 z-10 size-full cursor-pointer appearance-none rounded-full opacity-0 disabled:cursor-not-allowed' -}}
+{%- endmacro -%}
+
+{%- macro form_switch_track() -%}
+    {{- 'relative inline-flex h-6 w-11 items-center rounded-full bg-gray-200 transition after:absolute after:start-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-theme-xs after:transition peer-checked:bg-brand-500 peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-solid peer-focus-visible:outline-brand-500 peer-disabled:opacity-50 dark:bg-gray-700 dark:peer-checked:bg-brand-500 dark:peer-focus-visible:outline-brand-400 forced-colors:forced-color-adjust-none forced-colors:bg-[Canvas]! forced-colors:outline-1 forced-colors:outline-solid forced-colors:outline-[CanvasText] forced-colors:after:bg-[CanvasText] forced-colors:peer-checked:bg-[Highlight]! forced-colors:peer-checked:after:bg-[HighlightText] forced-colors:peer-focus-visible:outline-2 forced-colors:peer-focus-visible:outline-[Highlight]!' -}}
+{%- endmacro -%}
+
+{#- Widget "code": monospace textarea -#}
+{%- macro form_code(invalid = false) -%}
+    {{- 'w-full rounded-lg border bg-gray-50 px-4 py-3 font-mono text-sm leading-relaxed text-gray-800 shadow-theme-xs focus:outline-hidden focus:ring-1 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-gray-900 dark:text-white/90 ' ~ (invalid ? 'border-error-300 focus:border-error-500 focus:ring-error-500 dark:border-error-700 dark:focus:border-error-400 dark:focus:ring-error-400' : 'border-gray-300 focus:border-brand-500 focus:ring-brand-500 dark:border-gray-700 dark:focus:border-brand-400 dark:focus:ring-brand-400') -}}
+{%- endmacro -%}
+
+{#- Collections (data-pr-collection) -#}
+{%- macro form_collection() -%}
+    {{- 'flex flex-col items-start gap-3' -}}
+{%- endmacro -%}
+
+{%- macro form_collection_items() -%}
+    {{- 'flex w-full flex-col gap-3' -}}
+{%- endmacro -%}
+
+{%- macro form_collection_item() -%}
+    {{- 'flex items-start gap-3 rounded-xl border border-gray-200 p-4 dark:border-gray-800' -}}
+{%- endmacro -%}
+
+{#- "No items" text, visible only while the list is empty -#}
+{%- macro form_collection_empty() -%}
+    {{- 'hidden text-theme-sm text-gray-500 only:block dark:text-gray-400' -}}
+{%- endmacro -%}
+
+{#- Tabs of a tabbed form; vertical sub-tabs are a column next to their panels -#}
+{%- macro form_tabs(vertical = false) -%}
+    {{- vertical ? 'flex flex-col gap-6 md:flex-row' : 'flex flex-col gap-6' -}}
+{%- endmacro -%}
+
+{%- macro form_vertical_tab_list() -%}
+    {{- 'flex shrink-0 flex-col gap-1 md:w-56' -}}
+{%- endmacro -%}
+
+{%- macro form_tab_panels(vertical = false) -%}
+    {{- vertical ? 'min-w-0 flex-1' : 'min-w-0' -}}
+{%- endmacro -%}
+
+{%- macro form_tab_panel() -%}
+    {{- 'flex flex-col gap-5 rounded-lg focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400' -}}
+{%- endmacro -%}
+
+{#- Filter card (<details>) -#}
+{%- macro form_filter_summary() -%}
+    {{- 'flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-4 focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-brand-500 dark:focus-visible:outline-brand-400 sm:px-6 [&::-webkit-details-marker]:hidden' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_body() -%}
+    {{- 'border-t border-gray-100 px-5 py-4 sm:px-6 dark:border-gray-800' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_layout() -%}
+    {{- 'flex flex-col gap-4 lg:flex-row lg:items-end' -}}
+{%- endmacro -%}
+
+{%- macro form_filter_fields() -%}
+    {{- 'flex min-w-0 flex-1 flex-col gap-4' -}}
+{%- endmacro -%}

@@ -28,6 +28,14 @@ final class ExampleKernel extends Kernel
 {
     use MicroKernelTrait;
 
+    /**
+     * @param array<string, mixed> $pageRenderConfig merged into "page_render" (e.g. the theme of tests/bin/render-demo.php)
+     */
+    public function __construct(string $environment = 'test', bool $debug = true, private readonly array $pageRenderConfig = [])
+    {
+        parent::__construct($environment, $debug);
+    }
+
     public function registerBundles(): iterable
     {
         yield new FrameworkBundle();
@@ -46,7 +54,7 @@ final class ExampleKernel extends Kernel
     {
         $namespace = $_SERVER['PAGE_RENDER_TEST_CACHE'] ?? getenv('PAGE_RENDER_TEST_CACHE') ?: 'main';
 
-        return \dirname(__DIR__, 2).'/var/cache/'.$namespace.'/'.$this->environment.'/examples';
+        return \dirname(__DIR__, 2).'/var/cache/'.$namespace.'/'.$this->environment.'/examples'.([] === $this->pageRenderConfig ? '' : '-'.md5(serialize($this->pageRenderConfig)));
     }
 
     public function getLogDir(): string
@@ -101,6 +109,10 @@ final class ExampleKernel extends Kernel
             'providers' => ['admins' => ['entity' => ['class' => 'App\\Admin\\Entity\\Admin', 'property' => 'email']]],
             'firewalls' => ['main' => ['lazy' => true, 'provider' => 'admins']],
         ]);
+
+        if ([] !== $this->pageRenderConfig) {
+            $container->extension('page_render', $this->pageRenderConfig);
+        }
 
         $container->services()
             ->load('App\\Admin\\', $examples.'/')

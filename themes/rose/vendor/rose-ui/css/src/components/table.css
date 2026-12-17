@@ -1,0 +1,673 @@
+/*
+ * Таблица данных.
+ *   <div class="table-wrap"><table class="table">…</table></div>
+ *   .table-compact / .table-spacious — плотность; .table-striped — зебра; .table-bordered — рамка и сетка;
+ *   .table-static — без подсветки строки при наведении (по умолчанию она есть).
+ *   .table-scroll (на .table-wrap, высота — --table-h) + .table-sticky (шапка и tfoot) + .table-sticky-col
+ *   (первый столбец) — прокрутка внутри таблицы с закреплёнными краями.
+ *   .table-cards — на телефоне строки превращаются в карточки (у ячеек data-label), data-view="cards|table"
+ *   включает вид принудительно. <tfoot> — итоги (.table-total — строка «Итого»).
+ *   <tr class="table-detail" hidden> — детали под строкой, <button class="table-toggle" aria-expanded> — шеврон.
+ *   <button class="cell-edit"> — ячейка, которую правят по клику.
+ *   <tr aria-selected="true"> — строка, отмеченная флажком; <tr aria-current="true"> — открытая в панели деталей.
+ *
+ * Панель массовых действий — над таблицей, внутри карточки; показывается, когда что-то выбрано:
+ *   <div class="table-bulk" data-rose-table-bulk hidden>
+ *     <p class="table-bulk-count">Выбрано: <b data-rose-table-selected aria-live="polite">0</b></p>
+ *     <div class="table-bulk-actions"><button class="btn btn-outline btn-sm tone-neutral">…</button></div>
+ *     <button class="btn btn-ghost btn-sm tone-neutral table-bulk-clear" data-rose-table-clear>Снять выделение</button>
+ *   </div>
+ * Поведение — модуль table из @rose-ui/js (фильтры, поиск, многоуровневая сортировка, пагинация, выбор строк).
+ *
+ * Скрытые столбцы («Колонки», модуль columns): <th data-col="ключ"> и ячейки столбца получают data-col-off —
+ * display: none для любой таблицы, в том числе .table-cards. Отступ у края карточки переходит к первому и
+ * последнему видимому столбцу. Многоуровневая сортировка: у th стоят data-sort-level и data-sort-dir, а
+ * при двух уровнях и больше в кнопке .th-sort появляется номер уровня .th-sort-level.
+ */
+@layer components {
+  /* Столбец скрыт модулем columns (!important — чтобы перекрыть display у .table-cards и утилит) */
+  :is(th, td)[data-col-off] {
+    display: none !important;
+  }
+
+  .table-wrap {
+    /* relative — чтобы абсолютно позиционированные потомки (.sr-only) не растягивали страницу */
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .table {
+    --cell-px: 1.25rem;
+    --cell-py: var(--rose-cell-py);
+    --th-py: 0.625rem;
+
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-sm);
+    text-align: left;
+
+    & th {
+      padding: var(--th-py) var(--cell-px);
+      background-color: var(--rose-th-bg);
+      border-bottom: 1px solid var(--color-line);
+      color: var(--color-fg-muted);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    & td {
+      padding: var(--cell-py) var(--cell-px);
+      border-bottom: 1px solid var(--color-line);
+      color: var(--color-fg);
+      vertical-align: middle;
+    }
+
+    /* Заголовок строки (<th scope="row"> в tbody) — как обычная ячейка, только слева и полужирнее */
+    & tbody th {
+      padding: var(--cell-py) var(--cell-px);
+      background-color: transparent;
+      color: var(--color-fg);
+      font-size: inherit;
+      font-weight: 500;
+      white-space: normal;
+    }
+
+    /* Последняя видимая строка — без линии: строки, скрытые фильтром или пагинацией, не считаются */
+    & tbody tr:not([hidden]):not(:has(~ tr:not([hidden]))) :is(td, th) {
+      border-bottom: 0;
+    }
+
+    & tbody tr {
+      transition: background-color 100ms;
+    }
+
+    /* :where() не меняет вес селектора, поэтому .table-static отключает подсветку, а выбранные строки её по-прежнему перекрывают */
+    &:where(:not(.table-static)) tbody tr:hover :is(td, th) {
+      background-color: var(--color-surface-2);
+    }
+
+    /* Выбранная флажком строка и строка, открытая в панели деталей */
+    & tbody tr:is([aria-selected='true'], [aria-current='true']) :is(td, th) {
+      background-color: var(--rose-neutral-soft);
+    }
+
+    /* Заглушка «Ничего не найдено»: <tr data-rose-table-empty hidden><td colspan="…"><div class="empty">… */
+    & tbody tr[data-rose-table-empty] td {
+      padding: 0;
+      background-color: transparent;
+    }
+
+    & :is(th, td):first-child {
+      @variant sm {
+        padding-left: var(--rose-card-pad);
+      }
+    }
+
+    & :is(th, td):last-child {
+      @variant sm {
+        padding-right: var(--rose-card-pad);
+      }
+    }
+
+    /* Первый или последний столбец скрыт — отступ у края карточки переходит к первому и последнему видимому */
+    & :is(th, td)[data-col-off]:first-child + :is(th, td):not([data-col-off]),
+    &
+      :is(th, td)[data-col-off]:first-child
+      + :is(th, td)[data-col-off]
+      + :is(th, td):not([data-col-off]) {
+      @variant sm {
+        padding-left: var(--rose-card-pad);
+      }
+    }
+
+    & :is(th, td):not([data-col-off]):has(+ :is(th, td)[data-col-off]:last-child),
+    &
+      :is(th, td):not([data-col-off]):has(
+        + :is(th, td)[data-col-off] + :is(th, td)[data-col-off]:last-child
+      ) {
+      @variant sm {
+        padding-right: var(--rose-card-pad);
+      }
+    }
+
+    & .cell-num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .cell-actions {
+      width: 1%;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    & .cell-check {
+      width: 1%;
+      padding-right: 0;
+    }
+
+    & .cell-muted {
+      color: var(--color-fg-muted);
+    }
+  }
+
+  /* Плотность считается от --rose-cell-py стиля: «Лепесток» и «Рельс» уплотняются в одну и ту же долю */
+  .table-compact {
+    --cell-px: 0.875rem;
+    --cell-py: calc(var(--rose-cell-py) * 0.55);
+    --th-py: 0.4375rem;
+  }
+
+  .table-spacious {
+    --cell-px: 1.5rem;
+    --cell-py: calc(var(--rose-cell-py) * 1.4);
+    --th-py: 0.875rem;
+  }
+
+  /* Зебра. :where() — чтобы подсветка при наведении перекрывала полосу, а не наоборот */
+  :where(.table-striped tbody tr:nth-child(even)) :is(td, th) {
+    background-color: color-mix(in oklab, var(--color-surface-2) 70%, transparent);
+  }
+
+  /* Рамка вокруг таблицы и линии между столбцами; первый и последний столбцы — с обычным отступом, а не карточным */
+  .table-bordered {
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: calc(var(--rose-radius-card) * 0.7);
+
+    & :is(th, td) + :is(th, td) {
+      border-left: 1px solid var(--color-line);
+    }
+
+    & :is(th, td):first-child {
+      padding-left: var(--cell-px);
+    }
+
+    & :is(th, td):last-child {
+      padding-right: var(--cell-px);
+    }
+
+    /* Скрытый крайний столбец: у видимого соседа тоже обычный отступ, а не карточный */
+    & :is(th, td)[data-col-off]:first-child + :is(th, td):not([data-col-off]),
+    &
+      :is(th, td)[data-col-off]:first-child
+      + :is(th, td)[data-col-off]
+      + :is(th, td):not([data-col-off]) {
+      padding-left: var(--cell-px);
+    }
+
+    & :is(th, td):not([data-col-off]):has(+ :is(th, td)[data-col-off]:last-child),
+    &
+      :is(th, td):not([data-col-off]):has(
+        + :is(th, td)[data-col-off] + :is(th, td)[data-col-off]:last-child
+      ) {
+      padding-right: var(--cell-px);
+    }
+  }
+
+  /*
+   * Прокрутка внутри таблицы: <div class="table-wrap table-scroll" style="--table-h: 18rem" tabindex="0"
+   * role="region" aria-label="…">. Шапка (и <tfoot>) остаются на месте при прокрутке вниз —
+   * .table-sticky на таблице, первый столбец — при прокрутке вбок — .table-sticky-col.
+   * Закреплённые ячейки непрозрачные, иначе строки просвечивают сквозь них.
+   */
+  .table-scroll {
+    max-height: var(--table-h, 20rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .table-sticky {
+    & thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: var(--color-surface);
+      background-image: linear-gradient(var(--rose-th-bg), var(--rose-th-bg));
+    }
+
+    & tfoot :is(th, td) {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+    }
+  }
+
+  .table-sticky-col {
+    & :is(th, td):first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background-color: var(--color-surface);
+      box-shadow: inset -1px 0 0 var(--color-line);
+    }
+
+    /* Угловая ячейка перекрывает и шапку, и первый столбец */
+    & :is(thead, tfoot) :is(th, td):first-child {
+      z-index: 3;
+    }
+  }
+
+  /* Итоги: <tfoot><tr><th scope="row" colspan="3">Подытог</th><td class="cell-num">…</td></tr> */
+  .table tfoot {
+    /* Фон — подложка поверх surface: при закреплённом <tfoot> строки под ним не просвечивают */
+    & :is(th, td) {
+      padding: calc(var(--cell-py) * 0.75) var(--cell-px);
+      border-bottom: 0;
+      background-color: var(--color-surface);
+      background-image: linear-gradient(var(--rose-th-bg), var(--rose-th-bg));
+      color: var(--color-fg);
+      font-size: var(--text-sm);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      text-align: left;
+      white-space: normal;
+    }
+
+    & .cell-num {
+      text-align: right;
+    }
+
+    /* Линия отделяет итоги от строк; в «Лепестке» фон шапки прозрачный, поэтому линия нужна и там */
+    & tr:first-child :is(th, td) {
+      border-top: 1px solid var(--color-line-strong);
+    }
+
+    & .cell-muted {
+      color: var(--color-fg-muted);
+      font-weight: 400;
+    }
+
+    /* Строка «Итого к оплате» */
+    & .table-total :is(th, td) {
+      padding-block: var(--cell-py);
+      font-size: var(--text-base);
+      font-weight: 600;
+    }
+  }
+
+  /*
+   * Раскрывающаяся строка: в основной строке кнопка-шеврон с aria-expanded и aria-controls,
+   * сразу за ней — <tr class="table-detail" id="…" hidden><td colspan="N">…</td></tr>.
+   */
+  .table-toggle > svg {
+    transition: rotate 150ms ease;
+  }
+
+  .table-toggle[aria-expanded='true'] > svg {
+    rotate: 90deg;
+  }
+
+  .table tbody {
+    /* Раскрытая строка и её детали — одна подложка без линии между ними */
+    & tr:has(.table-toggle[aria-expanded='true']) :is(td, th) {
+      border-bottom-color: transparent;
+      background-color: var(--color-surface-2);
+    }
+
+    & tr.table-detail td,
+    & tr.table-detail:hover td {
+      padding-block: calc(var(--cell-py) * 1.1);
+      background-color: var(--color-surface-2);
+    }
+  }
+
+  /* Правка по клику: <td><button class="cell-edit" type="button">Значение<i data-icon="pencil"></i></button></td>;
+     при правке кнопку заменяет <input class="input input-sm cell-input"> */
+  .cell-edit {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin: -0.25rem -0.5rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px dashed transparent;
+    border-radius: var(--radius-md);
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: inherit;
+    text-align: inherit;
+    cursor: text;
+    transition:
+      border-color 120ms,
+      background-color 120ms;
+
+    &:hover {
+      border-color: var(--color-line-strong);
+      background-color: var(--color-surface);
+    }
+
+    /* Карандаш вынесен за границу кнопки и не занимает места: ширина столбца от него не растёт,
+       а число в .cell-num остаётся у правого края (там карандаш слева от значения) */
+    & > svg {
+      position: absolute;
+      top: 50%;
+      left: calc(100% + 0.25rem);
+      width: 0.875rem;
+      height: 0.875rem;
+      translate: 0 -50%;
+      color: var(--color-fg-subtle);
+      opacity: 0;
+      transition: opacity 120ms;
+    }
+
+    &:is(:hover, :focus-visible) > svg {
+      opacity: 1;
+    }
+
+    /* На сенсорных экранах наведения нет — подсказка о правке видна всегда */
+    @media (hover: none) {
+      border-color: var(--color-line);
+
+      & > svg {
+        opacity: 1;
+      }
+    }
+  }
+
+  .cell-num .cell-edit > svg {
+    right: calc(100% + 0.25rem);
+    left: auto;
+  }
+
+  .cell-edit[hidden] {
+    display: none;
+  }
+
+  .cell-input {
+    width: 100%;
+    min-width: 5rem;
+    max-width: 16rem;
+    margin-block: -0.25rem;
+  }
+
+  .cell-num .cell-input {
+    width: 7rem;
+    text-align: right;
+  }
+
+  /*
+   * На телефоне строки превращаются в карточки: <table class="table table-cards">, у каждой ячейки
+   * data-label — подпись столбца; первая ячейка без подписи становится заголовком карточки, последняя
+   * (обычно кнопки) прижимается вправо. data-view="cards" включает карточки при любой ширине,
+   * data-view="table" — оставляет таблицу и на телефоне. Правила повторены дважды: для медиа-запроса
+   * и для атрибута — иначе принудительный вид не включить без скрипта.
+   */
+  .table-cards {
+    @variant max-sm {
+      &:not([data-view='table']) {
+        & thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+
+        &,
+        & tbody,
+        & tr,
+        & td {
+          display: block;
+        }
+
+        & tbody {
+          display: grid;
+          gap: 0.75rem;
+          padding: calc(var(--rose-card-pad) * 0.7);
+        }
+
+        & tbody tr {
+          padding: 0.375rem 1rem;
+          border: 1px solid var(--color-line);
+          border-radius: calc(var(--rose-radius-card) * 0.7);
+        }
+
+        & tbody tr:hover {
+          background-color: var(--color-surface-2);
+        }
+
+        & tbody tr[hidden] {
+          display: none;
+        }
+
+        & td {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 1rem;
+          padding: 0.5rem 0;
+          border-bottom: 0;
+          text-align: right;
+        }
+
+        & tbody tr:hover td {
+          background-color: transparent;
+        }
+
+        & td + td {
+          border-top: 1px solid var(--color-line);
+        }
+
+        & td[data-label] {
+          justify-content: space-between;
+        }
+
+        & td[data-label]::before {
+          content: attr(data-label);
+          flex-shrink: 0;
+          color: var(--color-fg-muted);
+          font-size: var(--text-xs);
+          font-weight: 500;
+          text-align: left;
+        }
+
+        & td:first-child:not([data-label]) {
+          justify-content: flex-start;
+          font-weight: 600;
+          text-align: left;
+        }
+
+        & .cell-actions {
+          width: auto;
+        }
+      }
+    }
+
+    &[data-view='cards'] {
+      & thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      &,
+      & tbody,
+      & tr,
+      & td {
+        display: block;
+      }
+
+      & tbody {
+        display: grid;
+        gap: 0.75rem;
+        padding: calc(var(--rose-card-pad) * 0.7);
+      }
+
+      & tbody tr {
+        padding: 0.375rem 1rem;
+        border: 1px solid var(--color-line);
+        border-radius: calc(var(--rose-radius-card) * 0.7);
+      }
+
+      & tbody tr:hover {
+        background-color: var(--color-surface-2);
+      }
+
+      & tbody tr[hidden] {
+        display: none;
+      }
+
+      & td {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 1rem;
+        padding: 0.5rem 0;
+        border-bottom: 0;
+        text-align: right;
+      }
+
+      & tbody tr:hover td {
+        background-color: transparent;
+      }
+
+      & td + td {
+        border-top: 1px solid var(--color-line);
+      }
+
+      & td[data-label] {
+        justify-content: space-between;
+      }
+
+      & td[data-label]::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        color: var(--color-fg-muted);
+        font-size: var(--text-xs);
+        font-weight: 500;
+        text-align: left;
+      }
+
+      & td:first-child:not([data-label]) {
+        justify-content: flex-start;
+        font-weight: 600;
+        text-align: left;
+      }
+
+      & .cell-actions {
+        width: auto;
+      }
+    }
+  }
+
+  /* Сортируемый заголовок: <th aria-sort="ascending"><button class="th-sort">…</button></th> */
+  .th-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-fg);
+    }
+
+    & > svg {
+      width: 0.875rem;
+      height: 0.875rem;
+      opacity: 0.5;
+    }
+  }
+
+  th[aria-sort='ascending'] .th-sort,
+  th[aria-sort='descending'] .th-sort,
+  th[data-sort-level] .th-sort {
+    color: var(--color-fg);
+
+    & > svg {
+      opacity: 1;
+    }
+  }
+
+  th[aria-sort='descending'] .th-sort > svg,
+  th[data-sort-dir='desc'] .th-sort > svg {
+    rotate: 180deg;
+  }
+
+  /* Номер уровня при сортировке по нескольким столбцам (Shift + клик по заголовку) */
+  .th-sort-level {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1rem;
+    height: 1rem;
+    padding-inline: 0.25rem;
+    border-radius: 9999px;
+    background-color: var(--rose-neutral-soft);
+    color: var(--color-fg);
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Ячейка «аватар + две строки» */
+  .cell-user {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .cell-title {
+    font-weight: 500;
+    color: var(--color-fg);
+  }
+
+  .cell-sub {
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+  }
+
+  /* Панель массовых действий: появляется над таблицей, когда выбрана хотя бы одна строка */
+  .table-bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem calc(var(--rose-card-pad) * 0.85);
+    border-bottom: 1px solid var(--rose-card-divider);
+    background-color: var(--rose-neutral-soft);
+    font-size: var(--text-sm);
+
+    @variant sm {
+      padding-inline: var(--rose-card-pad);
+    }
+  }
+
+  .table-bulk-count {
+    font-weight: 500;
+    color: var(--color-fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* На телефоне: «Выбрано» и «Снять выделение» в одной строке, кнопки действий — под ними */
+  .table-bulk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    gap: 0.5rem;
+    order: 2;
+
+    @variant sm {
+      flex-basis: auto;
+      order: 1;
+    }
+  }
+
+  .table-bulk-clear {
+    margin-left: auto;
+    order: 1;
+
+    @variant sm {
+      order: 2;
+    }
+  }
+}

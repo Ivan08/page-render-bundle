@@ -35,7 +35,7 @@ final class PageViewListenerTest extends KernelTestCase
         $content = (string) $response->getContent();
         self::assertStringNotContainsString(RenderingController::XSS, $content);
         self::assertStringNotContainsString('<svg onload', $content);
-        self::assertSame(['/bundles/pagerender/page-render.js'], $crawler->filter('script')->each(static fn (Crawler $s): string => (string) $s->attr('src')));
+        self::assertSame(['/bundles/pagerender/page-render.js'], $crawler->filter('script[defer]')->each(static fn (Crawler $s): string => (string) $s->attr('src')));
     }
 
     public function testSubmittedInvalidFormGives422(): void

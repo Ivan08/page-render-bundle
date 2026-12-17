@@ -1,0 +1,75 @@
+/*
+ * Утилиты Rose UI. Живут в слое utilities, поэтому переопределяют компоненты.
+ *
+ * tone-* — переключает цветовую роль компонента:
+ *   <button class="btn tone-danger">…</button>
+ *   <span class="badge badge-solid tone-success">…</span>
+ * Тон можно повесить на любой элемент и читать переменные напрямую:
+ *   <div class="tone-info bg-(--tone-soft) text-(--tone-soft-fg)">…</div>
+ */
+@utility tone-brand {
+  --tone-solid: var(--rose-brand-solid);
+  --tone-solid-hover: var(--rose-brand-solid-hover);
+  --tone-on: var(--rose-brand-on);
+  --tone-soft: var(--rose-brand-soft);
+  --tone-soft-fg: var(--rose-brand-soft-fg);
+  --tone-line: var(--rose-brand-line);
+}
+
+@utility tone-neutral {
+  --tone-solid: var(--rose-neutral-solid);
+  --tone-solid-hover: var(--rose-neutral-solid-hover);
+  --tone-on: var(--rose-neutral-on);
+  --tone-soft: var(--rose-neutral-soft);
+  --tone-soft-fg: var(--rose-neutral-soft-fg);
+  --tone-line: var(--rose-neutral-line);
+}
+
+@utility tone-success {
+  --tone-solid: var(--rose-success-solid);
+  --tone-solid-hover: var(--rose-success-solid-hover);
+  --tone-on: var(--rose-success-on);
+  --tone-soft: var(--rose-success-soft);
+  --tone-soft-fg: var(--rose-success-soft-fg);
+  --tone-line: var(--rose-success-line);
+}
+
+@utility tone-warning {
+  --tone-solid: var(--rose-warning-solid);
+  --tone-solid-hover: var(--rose-warning-solid-hover);
+  --tone-on: var(--rose-warning-on);
+  --tone-soft: var(--rose-warning-soft);
+  --tone-soft-fg: var(--rose-warning-soft-fg);
+  --tone-line: var(--rose-warning-line);
+}
+
+@utility tone-danger {
+  --tone-solid: var(--rose-danger-solid);
+  --tone-solid-hover: var(--rose-danger-solid-hover);
+  --tone-on: var(--rose-danger-on);
+  --tone-soft: var(--rose-danger-soft);
+  --tone-soft-fg: var(--rose-danger-soft-fg);
+  --tone-line: var(--rose-danger-line);
+}
+
+@utility tone-info {
+  --tone-solid: var(--rose-info-solid);
+  --tone-solid-hover: var(--rose-info-solid-hover);
+  --tone-on: var(--rose-info-on);
+  --tone-soft: var(--rose-info-soft);
+  --tone-soft-fg: var(--rose-info-soft-fg);
+  --tone-line: var(--rose-info-line);
+}
+
+/* Прокручиваемая область без видимого скроллбара */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Табличные цифры для KPI и колонок с числами */
+@utility numeric {
+  font-variant-numeric: tabular-nums;
+}

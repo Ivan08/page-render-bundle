@@ -1,0 +1,252 @@
+/*
+ * Панель деталей — карточка выбранной записи (заказ, клиент, товар) рядом со списком.
+ *
+ * <div class="detail-layout">
+ *   <div class="detail-layout-body">
+ *     <div class="card">…список или таблица…</div>
+ *     <aside class="detail" aria-labelledby="order-title" data-rose-dismissible data-rose-dismiss-mode="hide">
+ *       <header class="detail-header">
+ *         <h2 class="detail-eyebrow" id="order-title">Заказ #1047</h2>
+ *         <button class="btn btn-ghost btn-icon btn-sm tone-neutral detail-close" data-rose-dismiss aria-label="Закрыть панель"><svg/></button>
+ *       </header>
+ *       <div class="detail-summary">
+ *         <div class="detail-client">
+ *           <span class="avatar">ВК</span>
+ *           <div><p class="detail-title">ООО «Вектор»</p><p class="detail-sub">billing@vector.ru</p></div>
+ *         </div>
+ *         <p class="detail-value">118 000 ₽</p>
+ *         <span class="badge detail-status tone-warning"><svg/>Ожидает оплаты · 5 дней</span>
+ *       </div>
+ *       <section class="detail-section"><dl class="desc-list"><div><dt>Менеджер</dt><dd>Иван Петров</dd></div></dl></section>
+ *       <section class="detail-section">
+ *         <h3 class="detail-section-title">Позиции</h3>
+ *         <ul class="detail-lines"><li>Лицензии × 12 <span class="detail-line-sum">106 800 ₽</span></li></ul>
+ *       </section>
+ *       <section class="detail-section"><h3 class="detail-section-title">История</h3><ol class="timeline">…</ol></section>
+ *       <footer class="detail-actions"><button class="btn">…</button><button class="btn btn-outline tone-neutral">…</button></footer>
+ *     </aside>
+ *   </div>
+ * </div>
+ *
+ * Раскладка измеряет ширину своего контейнера, а не окна: сайдбар и панель раздела по-разному
+ * съедают место. Широкий контейнер — панель колонкой справа, узкий — под списком.
+ * Закрытие — data-rose-dismiss с режимом hide: панель скрывается, список занимает всю ширину.
+ *
+ * «Лепесток»: парящая карточка, имя клиента и сумма с засечками.
+ * «Рельс»: строгая панель с рамкой, секции разделены линиями, плотные строки.
+ */
+@layer components {
+  .detail-layout {
+    container: detail-layout / inline-size;
+  }
+
+  .detail-layout-body {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+
+    @container detail-layout (width >= 52rem) {
+      grid-template-columns: minmax(0, 1fr) var(--detail-w, 21.5rem);
+    }
+
+    /* Панель закрыта — список занимает всё место */
+    &:has(> .detail[hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .detail {
+    display: grid;
+    gap: 1.5rem;
+    align-content: start;
+    min-width: 0;
+    padding: var(--rose-card-pad);
+    border: 1px solid var(--rose-card-border);
+    border-radius: var(--rose-radius-card);
+    background-color: var(--color-surface);
+    box-shadow: var(--rose-card-shadow);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .detail-eyebrow {
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .detail-close {
+    flex-shrink: 0;
+    margin-block: -0.25rem;
+  }
+
+  .detail-summary {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .detail-client {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .detail-title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    line-height: 1.2;
+    font-weight: var(--rose-display-weight);
+    letter-spacing: -0.01em;
+    color: var(--color-fg);
+    overflow-wrap: anywhere;
+  }
+
+  .detail-sub {
+    margin-top: 0.125rem;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+  }
+
+  .detail-value {
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    line-height: 1.1;
+    font-weight: var(--rose-display-weight);
+    letter-spacing: -0.02em;
+    color: var(--color-fg);
+    /* у шрифтов с засечками моноширинные цифры выглядят разреженно */
+    font-variant-numeric: lining-nums proportional-nums;
+    white-space: nowrap;
+  }
+
+  .detail-status {
+    height: 1.75rem;
+    padding-inline: 0.75rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+
+    & > svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+
+  .detail-section {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .detail-section-title {
+    color: var(--color-fg);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  /* Характеристики в узкой панели: название слева, значение справа */
+  .detail .desc-list > div {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.625rem 0;
+  }
+
+  .detail .desc-list dd {
+    text-align: right;
+  }
+
+  /* Позиции заказа: название — сумма */
+  .detail-lines {
+    display: grid;
+
+    & > li {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.3125rem 0;
+      color: var(--color-fg);
+    }
+  }
+
+  .detail-line-sum {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* История: компактная лента — точка, название, время */
+  .detail .timeline-item {
+    --tone-solid: var(--color-fg);
+
+    grid-template-columns: 1rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+
+    &:not(:last-child)::before {
+      top: 1.375rem;
+      bottom: 0.125rem;
+      left: calc(0.5rem - 0.5px);
+      width: 1px;
+      border-radius: 0;
+    }
+
+    /* Запланированное событие — пустая точка и приглушённый текст */
+    &[data-state='pending'] {
+      --tone-solid: var(--color-fg-subtle);
+
+      & .timeline-title {
+        color: var(--color-fg-muted);
+      }
+    }
+  }
+
+  .detail .timeline-dot {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.1875rem;
+    background: none;
+
+    &:empty::after {
+      width: 0.625rem;
+      height: 0.625rem;
+    }
+
+    [data-state='pending'] > &:empty::after {
+      box-sizing: border-box;
+      border: 1.5px solid currentColor;
+      background: none;
+    }
+  }
+
+  .detail .timeline-body {
+    padding-top: 0;
+  }
+
+  .detail .timeline-title {
+    font-weight: 500;
+  }
+
+  /* Кнопки делят строку поровну, а в узкой панели встают друг под друга на всю ширину */
+  .detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    & > .btn {
+      flex: 1 1 auto;
+    }
+  }
+}

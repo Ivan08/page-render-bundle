@@ -1,0 +1,37 @@
+/*
+ * Тон по умолчанию для «тонируемых» компонентов.
+ * :where() — нулевая специфичность; tone-* из слоя utilities всегда сильнее.
+ * Тон задаётся на самом компоненте и не протекает во вложенные компоненты.
+ */
+@layer components {
+  /* Бренд (винный) — только у главного действия. Остальное по умолчанию графитовое. */
+  :where(.btn) {
+    --tone-solid: var(--rose-brand-solid);
+    --tone-solid-hover: var(--rose-brand-solid-hover);
+    --tone-on: var(--rose-brand-on);
+    --tone-soft: var(--rose-brand-soft);
+    --tone-soft-fg: var(--rose-brand-soft-fg);
+    --tone-line: var(--rose-brand-line);
+  }
+
+  :where(
+    .badge,
+    .chip,
+    .alert,
+    .progress,
+    .checkbox,
+    .radio,
+    .switch,
+    .spinner,
+    .stat-icon,
+    .icon-tile,
+    .range
+  ) {
+    --tone-solid: var(--rose-neutral-solid);
+    --tone-solid-hover: var(--rose-neutral-solid-hover);
+    --tone-on: var(--rose-neutral-on);
+    --tone-soft: var(--rose-neutral-soft);
+    --tone-soft-fg: var(--rose-neutral-soft-fg);
+    --tone-line: var(--rose-neutral-line);
+  }
+}

@@ -1,0 +1,343 @@
+/*
+ * Карточка товара и сетка каталога.
+ *
+ * <div class="product-grid" data-view="grid|list">
+ *   <article class="card product-card tone-info" data-stock="low|out">
+ *     <div class="product-media">
+ *       <svg/>                                 ← крупная иконка товара; вместо неё можно <img>
+ *     </div>
+ *     <div class="product-body">
+ *       <div class="product-info">
+ *         <div class="product-flags"><span class="badge badge-dot tone-warning">Мало</span></div>
+ *         <p class="product-category">Аудио</p>
+ *         <h3 class="product-title"><a href="#">Наушники Aura Pro</a></h3>
+ *         <p class="product-sku">AU-2041</p>
+ *       </div>
+ *       <p class="product-price-row">
+ *         <span class="product-price">12 990 ₽</span><s class="product-price-old">15 490 ₽</s>
+ *       </p>
+ *       <div class="product-meta">
+ *         <span class="product-rating"><svg/><b>4,8</b><small>рейтинг</small></span>
+ *         <span><b>126</b><small>продаж</small></span>
+ *         <span class="product-stock"><b>34</b><small>в наличии</small></span>
+ *       </div>
+ *     </div>
+ *     <div class="product-actions"><button class="btn btn-outline btn-sm tone-neutral">…</button> <div class="dropdown">…</div></div>
+ *   </article>
+ * </div>
+ *
+ * Тон карточки (tone-*) красит медиа-плашку; по умолчанию она графитовая.
+ * data-stock="low|out" — остаток заканчивается / закончился: цифра остатка окрашивается,
+ * у «out» плашка и заголовок приглушены. Вид сетки: data-view="grid" (по умолчанию) или "list"
+ * (одна строка на товар; переключает приложение, например по rose:toggle:change).
+ * Сетка — контейнер: построчный вид раскладывается по её ширине, а не по ширине окна.
+ *
+ * Как выглядят карточки — решает стиль оформления (styles/petal.css, styles/rail.css).
+ */
+@layer components {
+  :where(.product-card) {
+    --tone-solid: var(--rose-neutral-solid);
+    --tone-solid-hover: var(--rose-neutral-solid-hover);
+    --tone-on: var(--rose-neutral-on);
+    --tone-soft: var(--rose-neutral-soft);
+    --tone-soft-fg: var(--rose-neutral-soft-fg);
+    --tone-line: var(--rose-neutral-line);
+  }
+
+  .product-grid {
+    --product-min: 15rem;
+    --product-gap: 1rem;
+    --product-meta-w: 13rem;
+
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--product-min)), 1fr));
+    gap: var(--product-gap);
+    container-type: inline-size;
+  }
+
+  .product-card {
+    /* Открытое меню действий должно лежать над соседними карточками */
+    &:has([data-state='open']) {
+      z-index: 2;
+    }
+  }
+
+  /* ── Медиа-плашка ── */
+  .product-media {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    border-radius: calc(var(--rose-radius-card) - 1px) calc(var(--rose-radius-card) - 1px) 0 0;
+    background-color: var(--tone-soft);
+    color: var(--tone-soft-fg);
+
+    & > svg {
+      width: 3.5rem;
+      height: 3.5rem;
+      stroke-width: 1.5;
+    }
+
+    & > img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      object-fit: cover;
+    }
+  }
+
+  /* Метки поверх плашки («Мало», «Нет в наличии»); в построчном виде идут под названием */
+  .product-flags {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    max-width: calc(100% - 1.5rem);
+  }
+
+  /* ── Тело ── */
+  .product-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 1rem;
+  }
+
+  .product-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  .product-category {
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+  }
+
+  .product-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    line-height: 1.35;
+    font-weight: var(--rose-display-weight);
+    color: var(--color-fg);
+    text-wrap: balance;
+
+    & > a {
+      color: inherit;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+    }
+  }
+
+  .product-sku {
+    font-size: var(--text-xs);
+    color: var(--color-fg-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .product-price-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.5rem;
+    margin-top: auto;
+  }
+
+  .product-price {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-weight: var(--rose-display-weight);
+    letter-spacing: -0.01em;
+    color: var(--color-fg);
+    white-space: nowrap;
+  }
+
+  .product-price-old {
+    font-size: var(--text-sm);
+    color: var(--color-fg-subtle);
+    text-decoration: line-through;
+    white-space: nowrap;
+  }
+
+  /* Рейтинг, продажи, остаток: <span><b>значение</b><small>подпись</small></span> */
+  .product-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.875rem;
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+
+    & > span {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.25rem;
+      white-space: nowrap;
+    }
+
+    & b {
+      font-weight: 600;
+      color: var(--color-fg);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & small {
+      font-size: inherit;
+    }
+  }
+
+  .product-rating > svg {
+    align-self: center;
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--rose-warning-solid);
+    fill: currentColor;
+  }
+
+  .product-card[data-stock='low'] .product-stock b {
+    color: var(--rose-warning-soft-fg);
+  }
+
+  .product-card[data-stock='out'] {
+    & .product-stock b {
+      color: var(--rose-danger-soft-fg);
+    }
+
+    & .product-media > svg {
+      opacity: 0.4;
+    }
+
+    & .product-title,
+    & .product-price {
+      color: var(--color-fg-muted);
+    }
+  }
+
+  /* ── Быстрые действия ── */
+  .product-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1rem 1rem;
+
+    & > .btn:first-child:not(.btn-icon) {
+      flex: 1;
+    }
+  }
+
+  /* ── Построчный вид ── */
+  .product-grid[data-view='list'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--product-gap) * 0.5);
+
+    & .product-card {
+      display: grid;
+      grid-template-columns: 4rem minmax(0, 1fr) auto;
+      grid-template-areas:
+        'media info info'
+        'media price actions'
+        'media meta meta';
+      align-items: center;
+      gap: 0.5rem 1rem;
+      padding: 0.75rem;
+    }
+
+    & .product-body {
+      display: contents;
+    }
+
+    & .product-media {
+      grid-area: media;
+      align-self: start;
+      aspect-ratio: 1;
+      border-radius: calc(var(--rose-radius-card) * 0.6);
+
+      & > svg {
+        width: 2rem;
+        height: 2rem;
+      }
+    }
+
+    & .product-info {
+      grid-area: info;
+    }
+
+    /* Текст растягивается по ширине ячеек и не раздувает соседние колонки */
+    & :is(.product-info, .product-meta) {
+      contain: inline-size;
+    }
+
+    & .product-flags {
+      position: static;
+      max-width: none;
+      margin-top: 0.25rem;
+    }
+
+    & .product-price-row {
+      grid-area: price;
+      margin-top: 0;
+    }
+
+    & .product-meta {
+      grid-area: meta;
+    }
+
+    & .product-actions {
+      grid-area: actions;
+      justify-self: end;
+      padding: 0;
+    }
+
+    /* Узкая строка: «Изменить» сворачивается в кнопку-иконку (подпись остаётся для чтения с экрана) */
+    @container (max-width: 33.99rem) {
+      & .product-actions > .btn:first-child:not(.btn-icon) {
+        flex: none;
+        gap: 0;
+        width: 2.25rem;
+        padding-inline: 0;
+        font-size: 0;
+      }
+    }
+
+    @container (min-width: 34rem) {
+      & .product-card {
+        grid-template-areas:
+          'media info price'
+          'media meta actions';
+      }
+
+      & .product-price-row {
+        justify-self: end;
+      }
+    }
+
+    @container (min-width: 50rem) {
+      & .product-card {
+        grid-template-columns: 4rem minmax(0, 1fr) 8rem var(--product-meta-w) auto;
+        grid-template-areas: 'media info price meta actions';
+        gap: 1rem;
+      }
+
+      & .product-price-row {
+        justify-self: start;
+      }
+    }
+  }
+}

@@ -1,0 +1,231 @@
+/*
+ * Тарифы: вступление с переключателем периода, карточки планов, таблица сравнения.
+ *
+ * <header class="plans-intro">
+ *   <div class="plans-intro-text">
+ *     <span class="badge badge-dot tone-neutral">14 дней бесплатно</span>
+ *     <h2 class="plans-title">Простые тарифы</h2>
+ *     <p class="plans-lead">Пояснение</p>
+ *   </div>
+ *   <div class="btn-group" data-rose-toggle>…период…</div>
+ * </header>
+ *
+ * <div class="plans">
+ *   <article class="card plan">
+ *     <div class="plan-head"><span class="icon-tile"><i data-icon="flag"></i></span><h3 class="plan-name">Старт</h3></div>
+ *     <p class="plan-desc">Для небольших команд</p>
+ *     <p class="plan-price"><span class="plan-amount">990</span><span class="plan-currency">₽</span><span class="plan-period">/мес</span></p>
+ *     <p class="plan-note">Оплата ежемесячно</p>
+ *     <button class="btn btn-outline tone-neutral btn-lg btn-block">Выбрать</button>
+ *     <ul class="plan-features">
+ *       <li><i data-icon="check"></i>До 3 участников</li>
+ *       <li data-off><i data-icon="x"></i>Экспорт отчётов</li>
+ *     </ul>
+ *   </article>
+ *   <!-- рекомендуемый: class="card plan plan-featured card-feature", в .plan-head — <span class="plan-flag">Популярный</span> -->
+ * </div>
+ *
+ * <table class="table compare"> + <colgroup><col><col><col data-featured><col></colgroup>;
+ * строки-разделы — <th scope="colgroup" colspan="4" class="compare-group">; в ячейках — иконки check / minus.
+ *
+ * «Лепесток»: мягкие отдельные плитки, рекомендуемый план — тёмная плитка, цены с засечками.
+ * «Рельс»: планы склеены в одну рамку с линиями, шапка-полоса с капителью, рекомендуемый — в рамке-акценте,
+ * цены табличными цифрами (см. styles/petal.css и styles/rail.css).
+ */
+@layer components {
+  /* ── Вступление ── */
+  .plans-intro {
+    display: grid;
+    justify-items: center;
+    gap: 1.5rem;
+    max-width: 44rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .plans-intro-text {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+  }
+
+  .plans-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    line-height: 1.1;
+    font-weight: var(--rose-display-weight);
+    letter-spacing: -0.02em;
+    color: var(--color-fg);
+    text-wrap: balance;
+  }
+
+  .plans-lead {
+    max-width: 36rem;
+    color: var(--color-fg-muted);
+    text-wrap: pretty;
+  }
+
+  /* ── Планы ── */
+  .plans {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 28rem;
+    margin-inline: auto;
+
+    @variant lg {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      max-width: none;
+    }
+  }
+
+  .plan {
+    --plan-pad: calc(var(--rose-card-pad) * 1.15);
+
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: var(--plan-pad);
+  }
+
+  .plan-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+  }
+
+  .plan-name {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-weight: var(--rose-display-weight);
+    letter-spacing: -0.01em;
+    color: var(--color-fg);
+  }
+
+  /* Метка у плана: «Популярный», «Текущий» */
+  .plan-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.5rem;
+    margin-left: auto;
+    padding-inline: 0.625rem;
+    border-radius: var(--rose-radius-badge);
+    background-color: var(--rose-neutral-soft);
+    color: var(--rose-neutral-soft-fg);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+
+    & > svg {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+
+    .plan-featured & {
+      background-color: var(--rose-neutral-solid);
+      color: var(--rose-neutral-on);
+    }
+  }
+
+  .plan-desc {
+    color: var(--color-fg-muted);
+
+    @variant lg {
+      min-height: 2.75rem;
+    }
+  }
+
+  .plan-price {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    color: var(--color-fg);
+  }
+
+  .plan-amount {
+    font-family: var(--font-display);
+    font-size: 2.75rem;
+    line-height: 1;
+    font-weight: var(--rose-display-weight);
+    letter-spacing: -0.03em;
+    font-variant-numeric: lining-nums proportional-nums;
+  }
+
+  .plan-currency {
+    font-size: 1.25rem;
+    font-weight: 500;
+  }
+
+  .plan-period {
+    color: var(--color-fg-muted);
+  }
+
+  .plan-note {
+    min-height: 1rem;
+    margin-top: -0.75rem;
+    font-size: var(--text-xs);
+    color: var(--color-fg-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .plan-features {
+    display: grid;
+    gap: 0.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-line);
+
+    & > li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.625rem;
+    }
+
+    & > li > svg {
+      flex-shrink: 0;
+      width: 1.125rem;
+      height: 1.125rem;
+      margin-top: 0.125rem;
+      color: var(--color-fg);
+    }
+
+    & > li[data-off] {
+      color: var(--color-fg-subtle);
+
+      & > svg {
+        color: var(--color-fg-subtle);
+      }
+    }
+  }
+
+  /* ── Таблица сравнения ── */
+  .compare {
+    & :is(th, td):not(:first-child) {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    & td > svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-inline: auto;
+      color: var(--color-fg);
+    }
+
+    & td > svg[data-icon='minus'] {
+      color: var(--color-fg-subtle);
+    }
+
+    /* Столбец рекомендуемого плана */
+    & col[data-featured] {
+      background-color: var(--rose-well);
+    }
+
+    & .compare-group {
+      color: var(--color-fg);
+      font-weight: 600;
+      text-align: left;
+    }
+  }
+}

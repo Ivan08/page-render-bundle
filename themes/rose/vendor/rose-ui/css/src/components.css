@@ -1,0 +1,44 @@
+/*
+ * Все компоненты. Можно подключать выборочно:
+ *   @import "@rose-ui/css/components/button.css";
+ */
+@import './components/tone.css';
+@import './components/layout.css';
+@import './components/sidebar.css';
+@import './components/topbar.css';
+@import './components/button.css';
+@import './components/card.css';
+@import './components/form.css';
+@import './components/badge.css';
+@import './components/alert.css';
+@import './components/avatar.css';
+@import './components/table.css';
+@import './components/dropdown.css';
+@import './components/modal.css';
+@import './components/tabs.css';
+@import './components/navigation.css';
+@import './components/feedback.css';
+@import './components/stat.css';
+@import './components/disclosure.css';
+@import './components/progression.css';
+@import './components/toast.css';
+@import './components/inputs-extra.css';
+@import './components/patterns.css';
+@import './components/command.css';
+@import './components/subnav.css';
+@import './components/filter-chips.css';
+@import './components/detail.css';
+@import './components/toolbar.css';
+@import './components/kanban.css';
+@import './components/form-layout.css';
+@import './components/auth.css';
+@import './components/error-page.css';
+@import './components/glyph-grid.css';
+@import './components/product.css';
+@import './components/promo.css';
+@import './components/settings.css';
+@import './components/pricing.css';
+@import './components/document.css';
+@import './components/calendar-views.css';
+@import './components/messenger.css';
+@import './components/docs.css';

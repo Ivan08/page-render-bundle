@@ -1,0 +1,148 @@
+/*
+ * Модальное окно на нативном <dialog>: фокус-ловушка, Esc и top-layer — от браузера.
+ *
+ * <button data-rose-modal-open="confirm">Открыть</button>
+ * <dialog id="confirm" class="modal">
+ *   <div class="modal-header"><h2 class="modal-title">…</h2>
+ *     <button class="modal-close" data-rose-modal-close aria-label="Закрыть"><svg/></button></div>
+ *   <div class="modal-body">…</div>
+ *   <div class="modal-footer">…</div>
+ * </dialog>
+ *
+ * .modal-sm / -lg / -xl — ширина; .modal-drawer — боковая панель справа.
+ */
+@layer components {
+  .modal {
+    --modal-w: 32rem;
+
+    width: calc(100% - 2rem);
+    max-width: var(--modal-w);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: calc(var(--rose-radius-pop) * 1.25);
+    box-shadow: var(--shadow-pop);
+    color: var(--color-fg);
+
+    &[open] {
+      display: flex;
+      flex-direction: column;
+      animation: var(--animate-pop-in);
+    }
+
+    &::backdrop {
+      background-color: var(--color-overlay);
+      backdrop-filter: blur(2px);
+      animation: var(--animate-fade-in);
+    }
+  }
+
+  .modal-sm {
+    --modal-w: 24rem;
+  }
+
+  .modal-lg {
+    --modal-w: 44rem;
+  }
+
+  .modal-xl {
+    --modal-w: 64rem;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem 0;
+  }
+
+  .modal-title {
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+    font-weight: 600;
+  }
+
+  .modal-description {
+    margin-top: 0.25rem;
+    color: var(--color-fg-muted);
+  }
+
+  .modal-close {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin: -0.25rem -0.5rem 0 0;
+    border-radius: var(--radius-md);
+    color: var(--color-fg-subtle);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--color-surface-3);
+      color: var(--color-fg);
+    }
+
+    & > svg {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+  }
+
+  .modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    background-color: var(--color-surface-2);
+    border-top: 1px solid var(--color-line);
+  }
+
+  /* Иконка-маркер в диалогах подтверждения */
+  .icon-tile {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background-color: var(--tone-soft);
+    color: var(--tone-solid);
+
+    & > svg {
+      width: 1.375rem;
+      height: 1.375rem;
+    }
+  }
+
+  /* Боковая панель (drawer) */
+  .modal-drawer {
+    --modal-w: 28rem;
+
+    height: 100dvh;
+    max-height: none;
+    margin: 0 0 0 auto;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+
+    &[open] {
+      animation: rose-drawer-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+  }
+
+  @keyframes rose-drawer-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+}

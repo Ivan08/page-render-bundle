@@ -1,0 +1,123 @@
+/*
+ * KPI-плитка.
+ * <div class="card stat">
+ *   <div class="stat-icon tone-info"><svg/></div>
+ *   <p class="stat-label">Выручка</p>
+ *   <p class="stat-value">₽ 1,2 млн</p>
+ *   <div class="stat-footer"><span class="stat-delta" data-trend="up">+12,4%</span> к прошлому месяцу</div>
+ *   <svg class="stat-spark" viewBox="0 0 96 28" preserveAspectRatio="none"><polyline points="…"/></svg>
+ * </div>
+ *
+ * Плитки кладутся в <div class="stat-group sm:grid-cols-2 xl:grid-cols-4">.
+ * Иконка и спарклайн — необязательные; что из них показывать и как, решает стиль оформления.
+ */
+@layer components {
+  .stat {
+    display: grid;
+    gap: 0.25rem;
+    padding: calc(var(--rose-card-pad) * 0.8);
+
+    @variant sm {
+      padding: var(--rose-card-pad);
+    }
+  }
+
+  .stat-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 1rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--tone-soft);
+    color: var(--tone-solid);
+
+    & > svg {
+      width: 1.375rem;
+      height: 1.375rem;
+    }
+  }
+
+  .stat-label {
+    color: var(--color-fg-muted);
+  }
+
+  .stat-value {
+    font-family: var(--font-display);
+    font-size: var(--rose-stat-size);
+    line-height: 1.15;
+    font-weight: var(--rose-display-weight);
+    letter-spacing: -0.02em;
+    color: var(--color-fg);
+    /* у шрифтов с засечками моноширинные цифры выглядят разреженно */
+    font-variant-numeric: lining-nums proportional-nums;
+  }
+
+  .stat-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+  }
+
+  .stat-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: 9999px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background-color: var(--rose-neutral-soft);
+    color: var(--rose-neutral-soft-fg);
+
+    &[data-trend='up'] {
+      background-color: var(--rose-success-soft);
+      color: var(--rose-success-soft-fg);
+    }
+
+    &[data-trend='down'] {
+      background-color: var(--rose-danger-soft);
+      color: var(--rose-danger-soft-fg);
+    }
+
+    & > svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+
+  /* Ряд KPI-плиток. Колонки задаются утилитами (sm:grid-cols-2 …), отступы — стилем */
+  .stat-group {
+    display: grid;
+    gap: 1rem;
+
+    @variant md {
+      gap: 1.5rem;
+    }
+  }
+
+  /* Мини-график тренда */
+  .stat-spark {
+    display: block;
+    width: 100%;
+    height: 1.75rem;
+    margin-top: 0.75rem;
+    overflow: visible;
+    color: var(--color-fg-subtle);
+
+    & > polyline,
+    & > path {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+  }
+}

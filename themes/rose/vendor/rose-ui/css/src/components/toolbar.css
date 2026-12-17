@@ -1,0 +1,47 @@
+/*
+ * Панель инструментов над списком, доской или сеткой: фильтры слева, поиск и сортировка справа.
+ *
+ * <div class="toolbar">
+ *   <div class="toolbar-group"><div class="tabs">…</div></div>
+ *   <div class="toolbar-group">
+ *     <div class="input-group toolbar-search"><svg/><input class="input" type="search"></div>
+ *     <select class="select input-sm" aria-label="Сортировка" data-rose-table-sort>
+ *       <option value="">Рекомендуемые</option><option value="price:asc">Цена: по возрастанию</option>
+ *     </select>
+ *   </div>
+ * </div>
+ *
+ * Сортировка карточек — <select data-rose-table-sort> модуля table (value="поле:asc|desc");
+ * в узком окне поле сортировки может сжиматься (flex-initial), чтобы ряд не вылезал за край.
+ *
+ * Панель лежит прямо на фоне страницы, поэтому поля внутри получают белую заливку:
+ * в «Лепестке» поле по умолчанию окрашено цветом фона и без этого на странице не видно.
+ */
+@layer components {
+  .toolbar {
+    --rose-input-bg: var(--color-surface);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .toolbar-search {
+    width: 100%;
+
+    @variant sm {
+      width: 15rem;
+    }
+  }
+}

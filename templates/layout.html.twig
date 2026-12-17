@@ -1,7 +1,9 @@
 {#-
     Default layout ("page_render.layout"): a minimal standalone HTML5 document.
 
-    It loads no CSS. Build your Tailwind CSS with the bundle sources (assets/page-render.css), then either
+    It loads the theme assets ("page_render.theme": prebuilt stylesheet, web fonts, colour scheme script) through
+    "@PageRender/components/theme_head.html.twig" and sets the theme attributes of <html> (data-style, data-theme).
+    For a real application either
       - point "page_render.layout" to your own base template (recommended), e.g.
 
             # config/packages/page_render.yaml
@@ -10,6 +12,7 @@
 
         That template must define the blocks "title", "stylesheets", "body" and "javascripts" (the page template
         fills them and calls parent()); it also receives "page" (e.g. page.activeMenu for the menu) and "page_render".
+        It includes the theme assets and attributes the same way as this file (see below);
         If your layout uses other block names, set "page_render.template" to your own page template that extends it and
         includes "@PageRender/_page_content.html.twig" where the content goes;
       - or override this file in templates/bundles/PageRenderBundle/layout.html.twig.
@@ -23,10 +26,11 @@
     {%- set lang = app.request.locale|default(null) -%}
 {%- endif -%}
 <!DOCTYPE html>
-<html{{ page_render_attrs({lang: lang is not null ? lang|replace({'_': '-'}) : null}) }}>
+<html{{ page_render_attrs({lang: lang is not null ? lang|replace({'_': '-'}) : null}|merge(page_render_config.theme.html_attributes)) }}>
 <head>
     <meta charset="{{ _charset }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{- include('@PageRender/components/theme_head.html.twig') }}
     <title>{% block title %}{% endblock %}</title>
     {%- block stylesheets %}{% endblock %}
     {%- block javascripts %}{% endblock %}

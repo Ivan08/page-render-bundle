@@ -1,0 +1,181 @@
+/*
+ * Кнопки.
+ *   .btn                    — сплошная заливка (тон brand по умолчанию)
+ *   .btn-soft / -outline / -ghost / -link — варианты оформления
+ *   .btn-sm / -lg / -icon / -block        — размеры и форма
+ *   + любой tone-*: <button class="btn btn-outline tone-neutral">
+ *
+ * Состояние загрузки: aria-busy="true" (+ .spinner внутри).
+ */
+@layer components {
+  .btn {
+    --btn-h: var(--rose-control-h);
+    --btn-px: var(--rose-btn-px);
+    --btn-fs: var(--text-sm);
+    --btn-icon: 1.125rem;
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: var(--btn-h);
+    padding-inline: var(--btn-px);
+    border: 1px solid transparent;
+    border-radius: var(--rose-radius-btn);
+    background-color: var(--tone-solid);
+    color: var(--tone-on);
+    font-size: var(--btn-fs);
+    font-weight: var(--rose-btn-weight);
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color 120ms,
+      border-color 120ms,
+      color 120ms,
+      box-shadow 120ms;
+
+    & > svg {
+      width: var(--btn-icon);
+      height: var(--btn-icon);
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      background-color: var(--tone-solid-hover);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px color-mix(in oklab, var(--tone-solid) 35%, transparent);
+    }
+
+    &:disabled,
+    &[aria-disabled='true'] {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    &[aria-busy='true'] {
+      pointer-events: none;
+      opacity: 0.85;
+    }
+  }
+
+  /* ── Варианты ── */
+  .btn-soft {
+    background-color: var(--tone-soft);
+    color: var(--tone-soft-fg);
+
+    &:hover {
+      background-color: color-mix(in oklab, var(--tone-soft-fg) 12%, var(--tone-soft));
+    }
+  }
+
+  .btn-outline {
+    background-color: var(--color-surface);
+    border-color: var(--tone-line);
+    color: var(--tone-soft-fg);
+    box-shadow: var(--shadow-card);
+
+    &:hover {
+      background-color: var(--tone-soft);
+    }
+  }
+
+  .btn-ghost {
+    background-color: transparent;
+    color: var(--tone-soft-fg);
+
+    &:hover {
+      background-color: var(--tone-soft);
+    }
+  }
+
+  .btn-link {
+    height: auto;
+    padding-inline: 0;
+    background-color: transparent;
+    color: var(--tone-soft-fg);
+
+    &:hover {
+      background-color: transparent;
+      text-decoration: underline;
+    }
+  }
+
+  /* ── Размеры ── */
+  .btn-xs {
+    --btn-h: 1.75rem;
+    --btn-px: 0.625rem;
+    --btn-fs: var(--text-xs);
+    --btn-icon: 0.875rem;
+    border-radius: calc(var(--rose-radius-btn) * 0.8);
+  }
+
+  .btn-sm {
+    --btn-h: 2.125rem;
+    --btn-px: 0.75rem;
+    --btn-fs: var(--text-sm);
+    --btn-icon: 1rem;
+  }
+
+  .btn-lg {
+    --btn-h: 3rem;
+    --btn-px: 1.25rem;
+    --btn-fs: var(--text-base);
+    --btn-icon: 1.25rem;
+  }
+
+  .btn-icon {
+    width: var(--btn-h);
+    padding-inline: 0;
+  }
+
+  .btn-block {
+    display: flex;
+    width: 100%;
+  }
+
+  /* Группа кнопок, склеенных в одну */
+  .btn-group {
+    display: inline-flex;
+    isolation: isolate;
+
+    & > .btn {
+      border-radius: 0;
+
+      &:first-child {
+        border-start-start-radius: var(--rose-radius-btn);
+        border-end-start-radius: var(--rose-radius-btn);
+      }
+
+      &:last-child {
+        border-start-end-radius: var(--rose-radius-btn);
+        border-end-end-radius: var(--rose-radius-btn);
+      }
+
+      & + .btn {
+        margin-left: -1px;
+      }
+
+      &:hover,
+      &:focus-visible {
+        z-index: 1;
+      }
+    }
+
+    /* Сегментированный выбор: выбранная кнопка — aria-pressed="true" */
+    & > .btn[aria-pressed='true'] {
+      z-index: 1;
+      background-color: var(--rose-seg-active-bg);
+      border-color: var(--rose-seg-active-bg);
+      color: var(--rose-seg-active-fg);
+      font-weight: 600;
+    }
+  }
+}

@@ -1,0 +1,89 @@
+/*
+ * Раскрывающиеся блоки на нативном <details>: JS не нужен.
+ *
+ * <div class="accordion">
+ *   <details class="accordion-item" name="faq" open>
+ *     <summary class="accordion-trigger">Вопрос <svg class="accordion-caret"/></summary>
+ *     <div class="accordion-content">Ответ</div>
+ *   </details>
+ * </div>
+ * Атрибут name="…" у <details> делает группу эксклюзивной (открыт один пункт).
+ */
+@layer components {
+  .accordion {
+    display: grid;
+    border: 1px solid var(--color-line);
+    border-radius: calc(var(--rose-radius-card) * 0.75);
+    background-color: var(--color-surface);
+    overflow: clip;
+
+    & > .accordion-item + .accordion-item {
+      border-top: 1px solid var(--color-line);
+    }
+  }
+
+  .accordion-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    font-weight: 500;
+    color: var(--color-fg);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: background-color 120ms;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background-color: var(--color-surface-2);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    & > svg {
+      width: 1.125rem;
+      height: 1.125rem;
+      flex-shrink: 0;
+      color: var(--color-fg-subtle);
+    }
+
+    & > .accordion-caret {
+      margin-left: auto;
+      transition: rotate 200ms ease;
+    }
+  }
+
+  .accordion-item[open] > .accordion-trigger .accordion-caret {
+    rotate: 180deg;
+  }
+
+  .accordion-content {
+    padding: 0 1.25rem 1.125rem;
+    color: var(--color-fg-muted);
+  }
+
+  /* Плавное раскрытие там, где браузер умеет анимировать height: auto */
+  @supports (interpolate-size: allow-keywords) {
+    .accordion-item {
+      interpolate-size: allow-keywords;
+
+      &::details-content {
+        height: 0;
+        overflow: clip;
+        transition:
+          height 220ms ease,
+          content-visibility 220ms allow-discrete;
+      }
+
+      &[open]::details-content {
+        height: auto;
+      }
+    }
+  }
+}

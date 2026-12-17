@@ -1,12 +1,19 @@
 {
-    "name": "page-render-bundle-js-tests",
+    "name": "page-render-bundle-dev",
     "private": true,
-    "description": "Tests of public/page-render.js (node --test + jsdom). The bundle itself has no JavaScript dependencies.",
+    "description": "Development tools of the bundle: tests of public/page-render.js (node --test + jsdom) and the prebuilt theme stylesheets (npm run build:css). Applications need none of them.",
     "type": "module",
     "scripts": {
-        "test": "node --test tests/js/*.test.mjs"
+        "test": "node --test tests/js/*.test.mjs",
+        "build:css": "node bin/build-themes.mjs",
+        "check:css": "node bin/build-themes.mjs --check"
     },
     "devDependencies": {
-        "jsdom": "^31.3.0"
+        "@fontsource-variable/lora": "5.3.1",
+        "@fontsource-variable/manrope": "5.3.2",
+        "@fontsource-variable/onest": "5.3.2",
+        "@tailwindcss/cli": "4.3.5",
+        "jsdom": "^31.3.0",
+        "tailwindcss": "4.3.5"
     }
 }

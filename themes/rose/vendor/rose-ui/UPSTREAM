@@ -1,0 +1,5 @@
+repository: https://github.com/Ivan08/rose-ui.git
+commit: 2aa14c2ca95b0c6b01d808830335dcdd9c8c6053
+date: 2026-12-17
+version: 0.1.0
+copied: packages/css/src -> css/src, packages/icons/svg -> icons/svg, LICENSE

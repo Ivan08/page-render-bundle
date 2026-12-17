@@ -1,8 +1,7 @@
 /*
- * TailAdmin v2 design tokens (MIT, https://tailadmin.com) used by PageRender templates.
- * Import it only if the application does not use the TailAdmin theme already: it redefines the gray palette.
+ * TailAdmin v2 design tokens (MIT, https://tailadmin.com) used by the PageRender theme "tailadmin".
+ * They redefine the gray palette: skip this file if the application defines the TailAdmin tokens already.
  */
-@custom-variant dark (&:is(.dark *));
 
 @theme {
     --text-theme-xl: 20px;

@@ -1,0 +1,696 @@
+/*
+ * Мессенджер: список диалогов в панели раздела, лента с шапкой и композером, карточка собеседника.
+ * Лента сообщений (.chat, .chat-bubble, .chat-composer) лежит в patterns.css.
+ * Поведение (переключение диалогов, отправка, список ↔ диалог на узком экране) — модуль chat
+ * из @rose-ui/js, атрибуты data-rose-chat-*; без него разметка остаётся статичной, но целой.
+ *
+ * Список диалогов — в панели раздела (.subnav). Диалог (шапка, лента, карточка собеседника)
+ * состоит из нескольких частей, у всех часть одного диалога одинаковый data-rose-chat-panel;
+ * видны части открытого диалога, остальные — hidden.
+ * <div class="app-body" data-rose-chat data-view="list">
+ *   <aside class="subnav" aria-label="Диалоги" style="--rose-subnav-w: 19rem">
+ *     <div class="subnav-header"><p class="subnav-title">Диалоги</p><button class="btn …">…</button></div>
+ *     <div class="subnav-search"><div class="input-group">…</div></div>
+ *     <div class="chat-list-empty" data-rose-chat-empty hidden>…Ничего не найдено…</div>   ← результат поиска
+ *     <ul class="chat-list">
+ *       <li><a class="chat-item" href="#" data-rose-chat-open="anna" aria-current="true" data-unread>
+ *         <span class="avatar" data-status="online">АК</span>
+ *         <span class="chat-item-body">
+ *           <span class="chat-item-row"><span class="chat-item-name">Анна Ковалёва</span><time class="chat-item-time">10:42</time></span>
+ *           <span class="chat-item-row"><span class="chat-item-text">Договорились!</span><span class="badge badge-solid">3</span></span>
+ *         </span></a></li>
+ *     </ul>
+ *   </aside>
+ *   <main class="page">…</main>
+ * </div>
+ *
+ * Лента: карточка из шапки, прокручиваемой ленты и композера; справа — карточка собеседника
+ * (показывается от 90rem).
+ * <div class="messenger">
+ *   <section class="card messenger-main" aria-label="Диалог">
+ *     <header class="chat-head">
+ *       <button class="btn … chat-back" data-rose-chat-back aria-label="К списку">…</button>   ← только < lg
+ *       <div class="chat-head-who" data-rose-chat-panel="anna"><span class="avatar">…</span>
+ *         <div class="chat-head-info"><h2 class="chat-head-name">Анна</h2><p class="chat-head-status">в сети</p></div></div>
+ *       …общие действия</header>
+ *     <div class="chat-log" role="log" tabindex="0" data-rose-chat-panel="anna" data-rose-chat-log><div class="chat">…</div></div>
+ *     <div class="chat-foot"><form class="chat-composer" data-rose-chat-form>…</form><p class="chat-hint">…</p></div>
+ *   </section>
+ *   <aside class="card chat-profile" aria-label="О собеседнике">
+ *     <div class="chat-profile-pane" data-rose-chat-panel="anna">
+ *       <div class="chat-profile-head"><span class="avatar avatar-xl">…</span>
+ *         <h2 class="chat-profile-name">…</h2><p class="chat-profile-role">…</p>
+ *         <div class="chat-profile-actions">…</div></div>
+ *       <dl class="chat-profile-facts"><div><dt>Почта</dt><dd>…</dd></div></dl>
+ *       <section><h3 class="chat-profile-title">Вложения</h3>
+ *         <div class="chat-file">
+ *           <span class="chat-file-icon"><i data-icon="file-text"></i></span>
+ *           <span class="chat-file-body"><span class="chat-file-name">brief.pdf</span><span class="chat-file-size">2,4 МБ</span></span></div></section>
+ *     </div>
+ *   </aside>
+ * </div>
+ *
+ * Действия с диалогом (модуль chat: data-rose-chat-action): карточка собеседника скрывается и показывается
+ * (data-profile="open|closed" на корне; от 90rem стоит рядом с лентой, уже — выезжает шторкой с затемнением
+ * и кнопкой .chat-profile-close), «без звука» отмечается значком .chat-muted у имени (data-muted),
+ * когда диалогов не осталось, корень получает data-empty и карточка диалога прячется.
+ *
+ * Узкий экран (< lg): сначала список диалогов, по выбору — диалог с кнопкой «назад» в шапке.
+ * Что показано, задаёт data-view на корне ("list" или "dialog"): разметка приходит со значением
+ * "list", а модуль переключает его — страница не мигает. На широком экране видны и список, и диалог.
+ *
+ * «Лепесток»: диалоги — просторные строки с выбранной «пастилкой», круглые аватары, свои сообщения графитовые.
+ * «Рельс»: плотный список с кромкой у выбранного диалога, квадратные аватары, реплики в рамке
+ * с заголовком «автор · время» над ними.
+ */
+@layer components {
+  /* ── Шапка панели раздела с действием и поиск ── */
+  .subnav-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+
+    /* В полосе-таблетках заголовки панели скрыты, а здесь панель — сам список */
+    & > .subnav-title {
+      display: block;
+      padding-bottom: 0;
+    }
+  }
+
+  .subnav-search {
+    padding: 0 0.25rem 0.75rem;
+  }
+
+  /* ── Список диалогов ── */
+  .chat-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .chat-item {
+    --chat-item-bg: var(--color-surface);
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--rose-radius-input);
+    background-color: var(--chat-item-bg);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 120ms;
+
+    &:hover {
+      --chat-item-bg: var(--color-surface-2);
+    }
+
+    &[aria-current='true'] {
+      --chat-item-bg: var(--chat-item-active, var(--color-surface-3));
+    }
+
+    /* Кольцо статуса «в сети» берёт цвет подложки строки */
+    & .avatar[data-status]::after {
+      box-shadow: 0 0 0 2px var(--chat-item-bg, var(--color-surface));
+    }
+  }
+
+  .chat-item-body {
+    display: grid;
+    flex: 1;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  .chat-item-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .chat-item-name {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    color: var(--color-fg);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    [data-unread] > * > * > & {
+      font-weight: 700;
+    }
+  }
+
+  .chat-item-time {
+    flex-shrink: 0;
+    font-size: var(--text-xs);
+    color: var(--color-fg-subtle);
+    font-variant-numeric: tabular-nums;
+
+    [data-unread] > * > * > & {
+      color: var(--color-fg);
+      font-weight: 600;
+    }
+  }
+
+  .chat-item-text {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-fg-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Счётчик непрочитанных */
+  .chat-item-row > .badge {
+    flex-shrink: 0;
+  }
+
+  /* Диалог без звука: значок и приглушённый счётчик */
+  .chat-muted {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-self: center;
+    color: var(--color-fg-subtle);
+
+    & > svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+
+  .chat-item-row > .chat-muted {
+    margin-left: auto;
+  }
+
+  .chat-head-name > .chat-muted {
+    margin-left: 0.5rem;
+    vertical-align: -0.1em;
+  }
+
+  .chat-item[data-muted] .badge-solid {
+    background-color: var(--color-surface-3);
+    color: var(--color-fg-muted);
+  }
+
+  /* Пункт-кнопка (выбор собеседника в окне «Новый диалог»): та же строка, что и в списке диалогов */
+  button.chat-item {
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* Прокручиваемый список людей в окне: полосы не прячутся под тенью окна */
+  .chat-people {
+    max-height: min(22rem, 48dvh);
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    overflow-y: auto;
+  }
+
+  /* Ничего не найдено: поиск по диалогам и по людям */
+  .chat-list-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 2rem 1rem;
+    color: var(--color-fg-muted);
+    font-size: var(--text-sm);
+    text-align: center;
+    text-wrap: balance;
+
+    & > svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      margin-bottom: 0.25rem;
+      color: var(--color-fg-subtle);
+    }
+  }
+
+  .chat-list-empty-title {
+    font-weight: 600;
+    color: var(--color-fg);
+  }
+
+  /* Диалог, где ещё ничего не написали: подсказка по центру ленты, пока нет первого сообщения */
+  .chat-empty {
+    margin: 0;
+    padding: 2rem 1rem;
+    color: var(--color-fg-muted);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .chat-log > .chat:has(> .chat-empty) {
+    margin-block: auto;
+  }
+
+  /* ── Диалог: карточка + карточка собеседника ── */
+  .messenger {
+    display: flex;
+    gap: var(--messenger-gap, 1rem);
+    height: calc(100dvh - 15rem);
+    min-height: 34rem;
+  }
+
+  /* Диалогов не осталось: вместо ленты — заглушка [data-rose-chat-none] */
+  [data-rose-chat][data-empty] .messenger {
+    display: none;
+  }
+
+  .messenger-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .chat-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem calc(var(--rose-card-pad) * 0.85);
+    border-bottom: 1px solid var(--rose-card-divider);
+
+    @variant sm {
+      padding-inline: var(--rose-card-pad);
+    }
+  }
+
+  /* Кнопка «к списку»: нужна только когда список и диалог показываются по очереди */
+  .chat-head > .chat-back {
+    margin-left: -0.375rem;
+
+    @variant lg {
+      display: none;
+    }
+  }
+
+  /* Собеседник в шапке: у каждого диалога свой, переключается вместе с лентой */
+  .chat-head-who {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .chat-head-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .chat-head-name {
+    overflow: hidden;
+    font-weight: 600;
+    color: var(--color-fg);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-head-status {
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+
+    &[data-status='online'] {
+      color: var(--rose-success-soft-fg);
+    }
+  }
+
+  /* Лента: новые сообщения внизу, прокрутка стартует от них (column-reverse) */
+  .chat-log {
+    display: flex;
+    flex: 1;
+    flex-direction: column-reverse;
+    min-height: 0;
+    padding: 1.25rem calc(var(--rose-card-pad) * 0.85);
+    overflow-y: auto;
+
+    @variant sm {
+      padding-inline: var(--rose-card-pad);
+    }
+
+    & > .chat {
+      flex-shrink: 0;
+    }
+  }
+
+  .chat-foot {
+    padding: 0.75rem calc(var(--rose-card-pad) * 0.85) 1rem;
+    border-top: 1px solid var(--rose-card-divider);
+
+    @variant sm {
+      padding-inline: var(--rose-card-pad);
+    }
+  }
+
+  .chat-hint {
+    display: none;
+    margin-top: 0.5rem;
+    font-size: var(--text-xs);
+    color: var(--color-fg-subtle);
+
+    @variant sm {
+      display: block;
+    }
+  }
+
+  /* Автор реплики: подпись над группой сообщений показывает только «Рельс» */
+  .chat-author {
+    display: none;
+    font-weight: 600;
+    color: var(--color-fg-muted);
+  }
+
+  /* Вложение: плитка-иконка, имя и размер (в пузыре и в карточке собеседника) */
+  .chat-file {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .chat-file-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    color: var(--color-fg-muted);
+
+    & > svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+
+  .chat-file-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .chat-file-name {
+    display: block;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-file-size {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+  }
+
+  .chat-bubble:has(> .chat-file) {
+    padding: 0.5rem 0.5rem 0.5rem 0.625rem;
+  }
+
+  /* ── Карточка собеседника: только на широких экранах ── */
+  .chat-profile {
+    display: none;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: 16rem;
+    min-height: 0;
+    padding: 1.5rem 1.25rem;
+    overflow-y: auto;
+
+    @media (width >= 90rem) {
+      display: flex;
+    }
+
+    & .chat-file-icon {
+      background-color: var(--color-surface-3);
+    }
+  }
+
+  /* Скрыта выбором пользователя («Скрыть профиль» в меню диалога) */
+  [data-rose-chat][data-profile='closed'] .chat-profile {
+    display: none;
+  }
+
+  /* Кнопка закрытия есть только у шторки */
+  .chat-profile > .chat-profile-close {
+    display: none;
+  }
+
+  /* Уже 90rem карточка не помещается рядом с лентой и выезжает поверх неё, лента затемняется */
+  @media (width < 90rem) {
+    .messenger {
+      position: relative;
+    }
+
+    [data-rose-chat][data-profile='open'] {
+      & .messenger::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        border-radius: var(--rose-radius-card);
+        background-color: var(--color-overlay);
+        animation: var(--animate-fade-in);
+      }
+
+      & .chat-profile {
+        position: absolute;
+        inset-block: 0;
+        right: 0;
+        z-index: 11;
+        display: flex;
+        width: min(20rem, 100%);
+        box-shadow: var(--shadow-pop);
+        animation: rose-chat-sheet-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+
+        & > .chat-profile-close {
+          position: absolute;
+          top: 0.625rem;
+          right: 0.625rem;
+          display: inline-flex;
+        }
+      }
+    }
+  }
+
+  @keyframes rose-chat-sheet-in {
+    from {
+      opacity: 0;
+      translate: 1.5rem 0;
+    }
+  }
+
+  /* Содержимое карточки одного диалога: в разметке их несколько, виден один */
+  .chat-profile-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .chat-profile-head {
+    display: grid;
+    justify-items: center;
+    gap: 0.125rem;
+    text-align: center;
+
+    & > .avatar {
+      margin-bottom: 0.625rem;
+    }
+  }
+
+  .chat-profile-name {
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: var(--rose-display-weight);
+    color: var(--color-fg);
+  }
+
+  .chat-profile-role {
+    font-size: var(--text-xs);
+    color: var(--color-fg-muted);
+  }
+
+  .chat-profile-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
+  }
+
+  /* «Без звука» нажата: фон как у наведённой кнопки */
+  .chat-profile-actions > .btn[aria-pressed='true'] {
+    background-color: var(--tone-soft);
+  }
+
+  .chat-profile-title {
+    margin-bottom: 0.625rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-fg-subtle);
+  }
+
+  .chat-profile-facts {
+    display: grid;
+    gap: 0.75rem;
+
+    & dt {
+      font-size: var(--text-xs);
+      color: var(--color-fg-subtle);
+    }
+
+    & dd {
+      overflow-wrap: anywhere;
+      color: var(--color-fg);
+    }
+  }
+
+  /* Поиск по диалогу (его строку и подсветку делает страница): реплики с совпадением в рамке, текущая — ярче */
+  .chat-bubble[data-find] {
+    outline: 2px solid color-mix(in oklab, var(--rose-warning-solid) 40%, transparent);
+    outline-offset: 2px;
+
+    &[data-find='current'] {
+      outline-color: var(--rose-warning-solid);
+    }
+  }
+
+  /* ── Реплики, добавленные скриптом ── */
+  /* Входящие выравниваются по левому краю сами, без утилит в разметке */
+  .chat-msg:not([data-from='me']) > .chat-stack {
+    justify-items: start;
+  }
+
+  [data-from='me'] .chat-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .chat-meta > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  /* «Печатает…»: пузырь с тремя точками; текст — для скринридера */
+  .chat-typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    padding-block: 0;
+  }
+
+  .chat-typing-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .chat-typing-dot {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: currentColor;
+    opacity: 0.4;
+    animation: rose-chat-typing 1.2s ease-in-out infinite;
+
+    &:nth-child(3) {
+      animation-delay: 0.15s;
+    }
+
+    &:nth-child(4) {
+      animation-delay: 0.3s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes rose-chat-typing {
+    0%,
+    60%,
+    100% {
+      opacity: 0.35;
+      transform: translateY(0);
+    }
+
+    30% {
+      opacity: 1;
+      transform: translateY(-0.1875rem);
+    }
+  }
+
+  /*
+   * ── Узкий экран (< lg): список и диалог по очереди ──
+   * Показано то, что названо в data-view на корне .app-body[data-rose-chat].
+   */
+  @media (width < 64rem) {
+    /* Панель с диалогами — обычный список на всю ширину, а не полоса-таблетки */
+    .subnav:has(> .chat-list) {
+      flex-direction: column;
+      gap: 0;
+      padding: 1.25rem 0.75rem;
+      overflow: visible;
+      background-color: var(--color-surface);
+    }
+
+    /* «Лепесток»: список — карточка, как панель на широком экране */
+    :root:not([data-style='rail']) .subnav:has(> .chat-list),
+    [data-style='petal'] .subnav:has(> .chat-list) {
+      margin: 1rem;
+      border-radius: var(--rose-radius-card);
+    }
+
+    /* «Рельс»: список — полоса с линиями, выбранный диалог — с кромкой, как на широком экране */
+    [data-style='rail'] {
+      & .subnav:has(> .chat-list) {
+        border-bottom: 1px solid var(--rose-subnav-border, var(--color-line));
+      }
+
+      & .chat-list > li {
+        border-bottom: 1px solid var(--color-line);
+
+        &:last-child {
+          border-bottom: 0;
+        }
+      }
+
+      & .chat-item[aria-current='true'] {
+        box-shadow: inset 2px 0 0 var(--rose-neutral-solid);
+      }
+    }
+
+    .app-body[data-view='list'] > .page {
+      display: none;
+    }
+
+    .app-body[data-view='dialog'] {
+      & > .subnav,
+      & .page-header {
+        display: none;
+      }
+
+      /* Заголовок страницы скрыт — диалог занимает весь экран под шапкой */
+      & .messenger {
+        height: calc(100dvh - var(--rose-header-h) - 2rem);
+        min-height: 0;
+
+        @variant md {
+          height: calc(100dvh - var(--rose-header-h) - 3rem);
+        }
+      }
+    }
+  }
+}

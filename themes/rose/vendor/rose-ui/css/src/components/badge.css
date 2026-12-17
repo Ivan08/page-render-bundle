@@ -1,0 +1,54 @@
+/*
+ * Бейдж / метка статуса.
+ *   <span class="badge tone-success">Оплачен</span>
+ *   .badge-solid / .badge-outline — варианты; .badge-dot — точка-индикатор слева.
+ */
+@layer components {
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.375rem;
+    padding-inline: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--rose-radius-badge);
+    background-color: var(--tone-soft);
+    color: var(--tone-soft-fg);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    & > svg {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+  }
+
+  .badge-solid {
+    background-color: var(--tone-solid);
+    color: var(--tone-on);
+  }
+
+  .badge-outline {
+    background-color: transparent;
+    border-color: var(--tone-line);
+  }
+
+  .badge-dot::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: currentColor;
+  }
+
+  .badge-solid.badge-dot::before {
+    background-color: currentColor;
+  }
+
+  .badge-square {
+    border-radius: var(--radius-sm);
+  }
+}

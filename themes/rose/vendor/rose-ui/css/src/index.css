@@ -1,0 +1,19 @@
+/*
+ * Rose UI — точка входа.
+ *
+ * Подключение в проекте на Tailwind v4:
+ *   @import "tailwindcss";
+ *   @import "@rose-ui/css";
+ *
+ * Порядок слоёв: theme → base → components → utilities.
+ * Компоненты лежат в @layer components, поэтому любая утилита Tailwind
+ * (и tone-* из этого пакета) их переопределяет без !important.
+ */
+@import './theme.css';
+@import './styles.css';
+@import './base.css';
+@import './components.css';
+/* Форма компонентов в каждом стиле оформления — после компонентов, чтобы перекрывать их */
+@import './styles/petal.css';
+@import './styles/rail.css';
+@import './utilities.css';

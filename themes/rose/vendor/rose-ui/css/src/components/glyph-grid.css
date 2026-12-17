@@ -1,0 +1,59 @@
+/*
+ * Сетка значков (каталог иконок, выбор картинки): плитка = значок + подпись.
+ *
+ * <div class="glyph-grid">
+ *   <button class="glyph" data-tooltip="Скопировать"><svg/><span class="glyph-name">search</span></button>
+ * </div>
+ *
+ * Размер значка задаёт класс на <svg> (size-4/5/6). «Лепесток» — мягкие плитки без рамок,
+ * «Рельс» — жёсткая сетка с линиями между ячейками (styles/*.css).
+ */
+@layer components {
+  .glyph-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .glyph {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    padding: 1.125rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: calc(var(--rose-radius-card) * 0.6);
+    color: var(--color-fg);
+    cursor: pointer;
+    transition:
+      background-color 120ms,
+      border-color 120ms;
+
+    &:hover {
+      border-color: var(--color-line);
+      background-color: var(--color-surface-2);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  .glyph-name {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .glyph-empty {
+    grid-column: 1 / -1;
+    padding: 2.5rem 1rem;
+    color: var(--color-fg-muted);
+    text-align: center;
+  }
+}

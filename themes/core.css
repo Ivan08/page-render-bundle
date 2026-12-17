@@ -1,0 +1,10 @@
+/*
+ * PageRender core rules shared by every theme (imported by themes/<theme>/theme.css).
+ */
+@layer components {
+    /* Dropdown menus and tab panels are toggled with the "hidden" attribute. */
+    [data-pr-dropdown-menu][hidden],
+    [data-pr-tab-panel][hidden] {
+        display: none !important;
+    }
+}

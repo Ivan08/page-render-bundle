@@ -1,0 +1,112 @@
+/*
+ * Вкладки (ARIA tabs). Переключение и стрелки — в @rose-ui/js.
+ *
+ * <div class="tabs" data-rose-tabs>
+ *   <div class="tab-list" role="tablist">
+ *     <button class="tab" role="tab" aria-selected="true" aria-controls="p1">Обзор</button>
+ *     <button class="tab" role="tab" aria-selected="false" aria-controls="p2">Логи</button>
+ *   </div>
+ *   <div class="tab-panel" role="tabpanel" id="p1">…</div>
+ *   <div class="tab-panel" role="tabpanel" id="p2" hidden>…</div>
+ * </div>
+ *
+ * .tab-list-pills — сегментированный переключатель.
+ */
+@layer components {
+  /* Без min-width:0 вкладки в сетке растягивают страницу; длинный ряд вкладок прокручивается внутри */
+  .tabs {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .tab-list {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding-inline: 0.75rem;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--color-fg-muted);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color 120ms,
+      border-color 120ms,
+      background-color 120ms;
+
+    & > svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    & > .badge {
+      height: 1.125rem;
+    }
+
+    &:hover {
+      color: var(--color-fg);
+    }
+
+    &[aria-selected='true'] {
+      color: var(--color-fg);
+      border-bottom-color: var(--color-fg);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .tab-list-pills {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 0.125rem;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: var(--rose-radius-btn);
+    background-color: var(--rose-well);
+
+    & > .tab {
+      height: 2rem;
+      margin: 0;
+      padding-inline: 0.875rem;
+      border: 0;
+      border-radius: calc(var(--rose-radius-btn) * 0.8);
+
+      &[aria-selected='true'] {
+        background-color: var(--rose-seg-active-bg);
+        color: var(--rose-seg-active-fg);
+        box-shadow: var(--rose-seg-active-shadow);
+
+        & > .badge:not([class*='tone-']) {
+          --tone-soft: color-mix(in oklab, currentColor 16%, transparent);
+          --tone-soft-fg: currentColor;
+        }
+      }
+    }
+  }
+
+  .tab-panel {
+    padding-top: 1.25rem;
+
+    &:focus-visible {
+      outline-offset: 4px;
+      border-radius: var(--radius-sm);
+    }
+  }
+}

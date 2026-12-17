@@ -69,6 +69,7 @@ return static function (ContainerConfigurator $container): void {
             'pagination_window' => param('page_render.pagination.window'),
             'script' => param('page_render.script'),
             'script_path' => AssetCollector::SCRIPT_PATH,
+            'theme' => param('page_render.theme'),
         ]])
         ->tag('twig.extension');
 

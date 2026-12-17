@@ -330,7 +330,7 @@ final class ThemeMacrosTest extends KernelTestCase
      */
     private function tokens(): array
     {
-        $css = (string) file_get_contents(\dirname(__DIR__, 3).'/assets/tailadmin-theme.css');
+        $css = (string) file_get_contents(\dirname(__DIR__, 3).'/themes/tailadmin/tokens.css');
         preg_match_all('/--color-([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/i', $css, $matches, \PREG_SET_ORDER);
         $tokens = ['white' => '#ffffff', 'black' => '#000000'];
         foreach ($matches as $match) {

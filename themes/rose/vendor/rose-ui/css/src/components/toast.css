@@ -1,0 +1,107 @@
+/*
+ * Всплывающие уведомления. Создаются из JS: toast({ title, text, tone }) или
+ * кнопкой <button data-rose-toast='{"title":"Сохранено","tone":"success"}'>.
+ * Контейнер .toast-region создаётся автоматически (правый нижний угол).
+ */
+@layer components {
+  .toast-region {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 80;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.625rem;
+    width: min(24rem, calc(100vw - 2rem));
+    pointer-events: none;
+  }
+
+  .toast {
+    --tone-solid: var(--rose-neutral-solid);
+
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--rose-radius-pop);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-pop);
+    pointer-events: auto;
+    animation: rose-toast-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+
+    & > svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      flex-shrink: 0;
+      color: var(--tone-solid);
+    }
+
+    &[data-state='closing'] {
+      animation: rose-toast-out 160ms ease-in forwards;
+    }
+  }
+
+  .toast-content {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  .toast-title {
+    font-weight: 600;
+    color: var(--color-fg);
+  }
+
+  .toast-text {
+    color: var(--color-fg-muted);
+  }
+
+  .toast-action {
+    margin-top: 0.375rem;
+    justify-self: start;
+    font-weight: 600;
+    color: var(--rose-brand-soft-fg);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .toast-close {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.25rem -0.375rem 0 0;
+    border-radius: var(--radius-md);
+    color: var(--color-fg-subtle);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--color-surface-3);
+      color: var(--color-fg);
+    }
+
+    & > svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  @keyframes rose-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem) scale(0.97);
+    }
+  }
+
+  @keyframes rose-toast-out {
+    to {
+      opacity: 0;
+      transform: translateX(1rem);
+    }
+  }
+}

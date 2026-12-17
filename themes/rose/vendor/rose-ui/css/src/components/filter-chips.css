@@ -1,0 +1,527 @@
+/*
+ * Фильтры списка: быстрые фильтры-таблетки над таблицей и выпадающая панель фильтров.
+ *
+ * <div class="filter-chips" role="group" aria-label="Быстрые фильтры" data-rose-toggle>
+ *   <button class="filter-chip" aria-pressed="true" data-value="all">Все <span class="filter-chip-count">1 284</span></button>
+ *   <button class="filter-chip" aria-pressed="false" data-value="mine">Мои <span class="filter-chip-count">64</span></button>
+ * </div>
+ *
+ * Поведение — группа переключателей из @rose-ui/js: data-rose-toggle — выбран один фильтр,
+ * data-rose-toggle="multiple" — несколько. Выбранный — aria-pressed="true".
+ * Отличается от .chip (метка с крестиком) и вкладок: это переключатель выборки, а не тег и не раздел.
+ *
+ * «Лепесток»: крупные таблетки без рамки, выбранная — графитовая.
+ * «Рельс»: плотные плашки с тонкой рамкой, выбранная — «нажатая клавиша».
+ *
+ * Панель фильтров — выпадающая панель с полями (role="dialog", не меню): группы флажков или радио,
+ * счётчик выбранных на кнопке и «Сбросить» внизу. Вид у неё как у .dropdown-menu своего стиля.
+ *
+ * <div class="dropdown" data-rose-dropdown data-rose-table-filters>
+ *   <button class="btn btn-outline btn-sm tone-neutral" data-rose-dropdown-trigger aria-haspopup="dialog">
+ *     <svg/>Фильтры<span class="badge badge-solid tone-neutral filter-badge" data-rose-table-filter-count hidden>0</span>
+ *   </button>
+ *   <div class="dropdown-menu filter-panel" role="dialog" aria-label="Фильтры" data-align="end" data-rose-keep-open>
+ *     <div class="filter-group" role="group" aria-labelledby="f-role">
+ *       <p class="dropdown-label" id="f-role">Роль</p>
+ *       <label class="dropdown-item"><input type="checkbox" class="checkbox" data-rose-filter="role:admin">
+ *         <span>Администратор</span><span class="filter-option-count">3</span></label>
+ *     </div>
+ *     <div class="filter-panel-footer"><button class="btn btn-ghost btn-sm tone-neutral" data-rose-table-filters-clear>Сбросить</button></div>
+ *   </div>
+ * </div>
+ *
+ * Поведение — модуль table (флажки одного поля — «ИЛИ», разные поля — «И») и dropdown.
+ *
+ * ── Блоки фильтров над таблицей ──
+ *
+ * Полоса фильтров — поля в ряд, внутри .card между шапкой и таблицей; под ней — токены активных фильтров:
+ *
+ * <div class="filter-bar" role="group" aria-label="Фильтры">
+ *   <div class="filter-field filter-field-grow"><label class="filter-field-label" for="q">Поиск</label>
+ *     <div class="input-group"><svg/><input class="input input-sm" id="q" type="search" data-rose-table-search></div></div>
+ *   <div class="filter-field"><label class="filter-field-label" for="st">Статус</label>
+ *     <select class="select input-sm" id="st" data-rose-filter="status" data-rose-filter-label="Статус">…</select></div>
+ *   <div class="filter-field"><span class="filter-field-label" id="sum">Сумма, ₽</span>
+ *     <div class="filter-range" role="group" aria-labelledby="sum" data-rose-filter-label="Сумма" data-rose-filter-unit="₽">
+ *       <input class="input input-sm" type="number" aria-label="Сумма от" data-rose-filter-min="amount">
+ *       <span class="filter-range-dash" aria-hidden="true">—</span>
+ *       <input class="input input-sm" type="number" aria-label="Сумма до" data-rose-filter-max="amount"></div></div>
+ * </div>
+ * <div class="filter-tokens" data-rose-table-active hidden></div>   ← токены рисует модуль table
+ *
+ * Токен — .filter-token (подпись поля, значение и крестик .filter-token-remove); «Сбросить всё» — в конце ряда.
+ *
+ * Боковая панель фильтров — колонка слева от таблицы на экране от xl и шторка слева на узких. Это <dialog>:
+ * шторку открывает и закрывает модуль modal (data-rose-modal-open / data-rose-modal-close), а от xl она просто
+ * стоит в странице (модуль table закрывает уже открытую шторку, когда окно стало широким):
+ *
+ * <div class="filter-layout">
+ *   <dialog class="filter-sidebar" id="fs" aria-label="Фильтры" data-rose-table-filters>
+ *     <div class="filter-sidebar-head"><h2 class="filter-sidebar-title">Фильтры</h2>
+ *       <button class="modal-close filter-sidebar-close" data-rose-modal-close aria-label="Закрыть">…</button></div>
+ *     <div class="filter-sidebar-body">
+ *       <div class="filter-group" role="group" aria-labelledby="fs-status"><p class="filter-group-title" id="fs-status">Статус</p>
+ *         <label class="filter-option"><input type="checkbox" class="checkbox" data-rose-filter="status:paid"><span>Оплачены</span>
+ *           <span class="filter-option-count" data-rose-table-count="status:paid">6</span></label></div>
+ *     </div>
+ *     <div class="filter-sidebar-foot"><button class="btn btn-sm filter-sidebar-apply" data-rose-modal-close>Показать</button>
+ *       <button class="btn btn-ghost btn-sm tone-neutral" data-rose-table-filters-clear>Сбросить</button></div>
+ *   </dialog>
+ *   <div class="card">… таблица …
+ *     <button class="btn btn-outline btn-sm tone-neutral filter-sidebar-open" data-rose-modal-open="fs">Фильтры
+ *       <span class="badge badge-solid tone-neutral filter-badge" data-rose-table-filter-count="#fs" hidden>0</span></button>
+ *   </div>
+ * </div>
+ *
+ * Панель сортировки — выпадающая, как панель фильтров (role="dialog"). Строки «Сортировать по … / Затем по …»
+ * рисует модуль table в .sort-levels, а «Добавить уровень» и «Сбросить» — обычные кнопки в .filter-panel-footer:
+ *
+ * <div class="dropdown" data-rose-dropdown data-rose-table-sort-panel>
+ *   <button class="btn btn-outline btn-sm tone-neutral" data-rose-dropdown-trigger aria-haspopup="dialog">Сортировка
+ *     <span class="badge badge-solid tone-neutral filter-badge" data-rose-table-sort-count hidden>0</span></button>
+ *   <div class="dropdown-menu filter-panel sort-panel" role="dialog" aria-label="Сортировка" data-rose-keep-open>
+ *     <div class="sort-levels" data-rose-sort-levels></div>
+ *     <div class="filter-panel-footer"><button class="btn btn-ghost btn-sm tone-neutral" data-rose-sort-add>Добавить уровень</button>
+ *       <button class="btn btn-ghost btn-sm tone-neutral" data-rose-sort-reset>Сбросить</button></div>
+ *   </div>
+ * </div>
+ *
+ * Выбор столбцов («Колонки») — та же панель с флажками: см. модуль columns и table.css.
+ */
+@layer components {
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--rose-radius-btn);
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 120ms,
+      border-color 120ms,
+      color 120ms;
+
+    &:hover:not([aria-pressed='true']) {
+      background-color: var(--color-surface-2);
+      border-color: var(--color-fg-subtle);
+    }
+
+    &[aria-pressed='true'] {
+      background-color: var(--rose-seg-active-bg);
+      border-color: var(--rose-seg-active-bg);
+      color: var(--rose-seg-active-fg);
+      box-shadow: var(--rose-seg-active-shadow);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    & > svg {
+      width: 1rem;
+      height: 1rem;
+      margin-left: -0.25rem;
+    }
+  }
+
+  /* Счётчик: тише названия, у выбранного фильтра наследует цвет таблетки */
+  .filter-chip-count {
+    color: var(--color-fg-subtle);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+
+    [aria-pressed='true'] > & {
+      color: inherit;
+      opacity: 0.7;
+    }
+  }
+
+  /* ── Панель фильтров ── */
+  .filter-panel {
+    width: 17.5rem;
+    max-width: calc(100vw - 2rem);
+  }
+
+  /* Два поля «дд.мм.гггг» в ряд не помещаются в узкую панель: с диапазоном дат она шире */
+  .filter-panel:has(input[type='date']) {
+    width: 21.5rem;
+  }
+
+  /* Подпись группы — .dropdown-label; строки — .dropdown-item с флажком или радио слева */
+  .filter-panel .dropdown-item {
+    justify-content: flex-start;
+    white-space: normal;
+  }
+
+  /* Сколько записей даст значение — справа, тише названия */
+  .filter-option-count {
+    margin-left: auto;
+    color: var(--color-fg-subtle);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* «Сбросить» остаётся на виду, когда панель длиннее экрана и прокручивается */
+  .filter-panel-footer {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem 0.5rem;
+    margin: 0.375rem -0.375rem 0;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    border-radius: 0 0 var(--rose-radius-pop) var(--rose-radius-pop);
+
+    /* Две кнопки — «Добавить уровень» и «Сбросить», «Показать все» и «По умолчанию» — по краям */
+    &:has(> :nth-child(2)) {
+      justify-content: space-between;
+    }
+  }
+
+  /* Недоступная строка панели: обязательный столбец, последний видимый */
+  .filter-panel .dropdown-item:has(:disabled),
+  .filter-option:has(:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* Счётчик выбранных на кнопке: компактный, не растягивает кнопку по высоте */
+  .filter-badge {
+    height: 1.125rem;
+    min-width: 1.125rem;
+    justify-content: center;
+    padding-inline: 0.3125rem;
+    margin-right: -0.25rem;
+  }
+
+  /* ── Поля фильтров: подпись сверху, поле снизу ── */
+  .filter-field {
+    display: grid;
+    align-content: start;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  .filter-field-label {
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+
+  /* Диапазон: «от — до». Поля сжимаются, но не уже, чем нужно для числа */
+  .filter-range {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+
+    & > .input {
+      flex: 1 1 4.5rem;
+      min-width: 0;
+      width: 5.5rem;
+    }
+
+    & > input[type='date'] {
+      width: 8.5rem;
+      flex-basis: 7.75rem;
+    }
+
+    /* Стрелки «больше / меньше» в числовом поле съедают место, а цифры нужны целиком */
+    & > input[type='number'] {
+      appearance: textfield;
+
+      &::-webkit-inner-spin-button,
+      &::-webkit-outer-spin-button {
+        margin: 0;
+        appearance: none;
+      }
+    }
+  }
+
+  .filter-range-dash {
+    flex-shrink: 0;
+    color: var(--color-fg-subtle);
+  }
+
+  /* ── Полоса фильтров над таблицей ── */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem 1rem;
+    padding: calc(var(--rose-card-pad) * 0.75) calc(var(--rose-card-pad) * 0.85);
+    border-bottom: 1px solid var(--rose-card-divider);
+
+    @variant sm {
+      padding-inline: var(--rose-card-pad);
+    }
+
+    /* На телефоне поля друг под другом на всю ширину, от sm — в ряд */
+    & > .filter-field {
+      flex: 1 1 100%;
+
+      @variant sm {
+        flex: 0 1 auto;
+      }
+    }
+
+    /* Поле, которое забирает свободное место в ряду (поиск) */
+    & > .filter-field-grow {
+      @variant sm {
+        flex: 1 1 10rem;
+        max-width: 22rem;
+      }
+    }
+
+    /* Кнопка «Ещё фильтры» и подобные встают по нижней линии полей */
+    & > .dropdown {
+      align-self: flex-end;
+    }
+  }
+
+  /* ── Токены активных фильтров ── */
+  .filter-tokens {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem calc(var(--rose-card-pad) * 0.85);
+    border-bottom: 1px solid var(--rose-card-divider);
+
+    @variant sm {
+      padding-inline: var(--rose-card-pad);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /* Токен выглядит как поле ввода своего стиля: «Лепесток» — заливка без рамки, «Рельс» — рамка */
+  .filter-token {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    max-width: 100%;
+    min-height: 1.875rem;
+    padding: 0 0.25rem 0 0.75rem;
+    border: 1px solid var(--rose-input-border);
+    border-radius: var(--rose-radius-btn);
+    background-color: var(--rose-input-bg);
+    color: var(--color-fg);
+    font-size: var(--text-sm);
+    line-height: 1.25;
+  }
+
+  .filter-token-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .filter-token-label {
+    color: var(--color-fg-muted);
+  }
+
+  .filter-token-remove {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 9999px;
+    color: var(--color-fg-subtle);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--color-surface-3);
+      color: var(--color-fg);
+    }
+
+    & > svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+
+  /* ── Боковая панель фильтров: колонка от xl, шторка слева на узких экранах ── */
+  .filter-layout {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+
+    @variant xl {
+      grid-template-columns: 15.5rem minmax(0, 1fr);
+    }
+  }
+
+  .filter-sidebar {
+    /* Шторка: <dialog>, который открывает data-rose-modal-open */
+    width: min(20rem, calc(100% - 2.5rem));
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0 auto 0 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--color-surface);
+    border: 0;
+    border-radius: 0 var(--rose-radius-card) var(--rose-radius-card) 0;
+    box-shadow: var(--shadow-pop);
+    color: var(--color-fg);
+
+    &[open] {
+      display: flex;
+      flex-direction: column;
+      animation: rose-filter-sheet-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    &::backdrop {
+      background-color: var(--color-overlay);
+      backdrop-filter: blur(2px);
+      animation: var(--animate-fade-in);
+    }
+
+    /* От xl — обычная колонка страницы: закреплена под шапкой, листается внутри себя */
+    @variant xl {
+      position: sticky;
+      top: calc(var(--rose-header-h) + 1rem);
+      display: flex;
+      flex-direction: column;
+      width: auto;
+      height: auto;
+      max-height: calc(100dvh - var(--rose-header-h) - 2rem);
+      margin: 0;
+      border: 1px solid var(--rose-card-border);
+      border-radius: var(--rose-radius-card);
+      box-shadow: var(--rose-card-shadow);
+
+      &[open] {
+        animation: none;
+      }
+    }
+  }
+
+  @keyframes rose-filter-sheet-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+
+  .filter-sidebar-head,
+  .filter-sidebar-foot {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem;
+  }
+
+  .filter-sidebar-head {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .filter-sidebar-title {
+    font-family: var(--font-display);
+    font-size: var(--rose-card-title-size);
+    font-weight: var(--rose-display-weight);
+    line-height: 1.3;
+  }
+
+  /* Закрывать нечего, когда это колонка страницы */
+  .filter-sidebar-close,
+  .filter-sidebar-apply,
+  .filter-sidebar-open {
+    @variant xl {
+      display: none;
+    }
+  }
+
+  .filter-sidebar-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .filter-sidebar-foot {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .filter-group + .filter-group {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .filter-group-title {
+    padding: 0.5rem 0.625rem 0.25rem;
+    color: var(--color-fg-subtle);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+
+  /* Строка с флажком или радио: как пункт меню, но вне меню */
+  .filter-option {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.625rem;
+    border-radius: calc(var(--rose-radius-pop) * 0.6);
+    color: var(--color-fg);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--color-surface-3);
+    }
+  }
+
+  /* ── Панель сортировки ── */
+  .sort-panel {
+    width: 21rem;
+  }
+
+  .sort-levels {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.5rem 0.5rem 0.25rem;
+  }
+
+  .sort-level {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.25rem 0.375rem;
+
+    & > .select {
+      min-width: 0;
+    }
+  }
+
+  .sort-level-label {
+    grid-column: 1 / -1;
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+}

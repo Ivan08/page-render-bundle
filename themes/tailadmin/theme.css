@@ -1,0 +1,19 @@
+/*
+ * PageRender theme "tailadmin": Tailwind CSS v4 with the TailAdmin v2 design tokens.
+ *
+ * The bundle ships it prebuilt as public/themes/tailadmin.css (page_render.theme: tailadmin). With your own Tailwind
+ * build, import it after Tailwind and set "page_render.theme.stylesheet: false":
+ *
+ *     @import "tailwindcss";
+ *     @import "../../vendor/page-render/page-render-bundle/themes/tailadmin/theme.css";
+ *
+ * Dark mode: <html data-theme="dark"> (bundles/pagerender/theme-head.js or "page_render.theme.color_scheme").
+ */
+@import './tokens.css';
+@import '../core.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@source '../../templates';
+@source './templates';
+@source not '../../templates/components/_theme.html.twig';

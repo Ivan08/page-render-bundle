@@ -1,0 +1,473 @@
+/*
+ * Канбан-доска: шапка спринта, метки, чек-лист задачи, состояния карточек.
+ * Основа доски (.board, .board-column, .board-card …) — в patterns.css, здесь — её продолжение.
+ *
+ * Шапка доски (внутри .page-header):
+ *   <div class="sprint-meter">
+ *     <span>1–18 декабря · 13 задач</span>
+ *     <div class="progress progress-sm" style="--value: 62%"><div class="progress-bar"></div></div>
+ *     <span class="numeric">62%</span>
+ *   </div>
+ *
+ * Колонка и карточка:
+ *   <header class="board-column-header">
+ *     <span class="board-column-dot tone-info"></span><h3>В работе</h3>
+ *     <span class="board-column-count">3<span class="board-column-limit"> / 4</span></span>
+ *     <button class="btn btn-ghost btn-icon btn-sm">+</button>
+ *   </header>
+ *   <article class="board-card" data-overdue>      ← data-overdue — просрочена, data-done — готова
+ *     <div class="board-labels"><span class="board-label tone-info">Аналитика</span></div>
+ *     <h4 class="board-card-title">…</h4>
+ *     <p class="board-card-text">…</p>
+ *     <div class="board-progress">
+ *       <span class="board-progress-label"><svg/>Чек-лист</span><span class="numeric">3/5</span>
+ *       <div class="progress progress-sm" style="--value: 60%"><div class="progress-bar"></div></div>
+ *     </div>
+ *     <div class="board-card-meta">…</div>
+ *   </article>
+ *   <div class="board-drop">Перетащите задачу сюда</div>
+ *
+ * Как выглядят метка, счётчик и чек-лист — решает стиль оформления (styles/petal.css, styles/rail.css).
+ *
+ * Перенос карточек (поведение — модуль kanban из @rose-ui/js, атрибуты data-rose-kanban*):
+ *   <div class="board" data-rose-kanban>
+ *     <section class="board-column" data-rose-kanban-column="progress" data-rose-kanban-limit="3">
+ *       <div class="board-cards" data-rose-kanban-cards>
+ *         <article class="board-card" data-rose-kanban-card tabindex="0">…</article>
+ *   Состояния, которые ставит модуль: data-dragging (взятая карточка — скрыта, на её месте плейсхолдер
+ *   .board-drop[data-placeholder]), data-ghost (копия, которая летит за курсором), data-grabbed
+ *   (карточка «поднята» с клавиатуры), data-dragover (колонка под курсором).
+ */
+@layer components {
+  .sprint-meter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.875rem;
+    margin-top: 0.625rem;
+    color: var(--color-fg-muted);
+
+    & > .progress {
+      width: 9rem;
+    }
+
+    & > .numeric {
+      color: var(--color-fg);
+      font-weight: 600;
+    }
+  }
+
+  .board-column-count {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    color: var(--color-fg-subtle);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    &[data-over] {
+      color: var(--rose-danger-soft-fg);
+    }
+
+    & + .btn {
+      margin-left: 0;
+    }
+  }
+
+  .board-column-limit {
+    font-weight: 500;
+    white-space: pre;
+    color: var(--color-fg-subtle);
+  }
+
+  .board-labels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .board-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3125rem;
+    height: 1.375rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--rose-radius-badge);
+    background-color: var(--tone-soft);
+    color: var(--tone-soft-fg);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+
+    & > svg {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+  }
+
+  .board-card-text {
+    color: var(--color-fg-muted);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  /* Чек-лист: подпись и счёт над полоской */
+  .board-progress {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    color: var(--color-fg-subtle);
+    font-size: var(--text-xs);
+
+    & > .progress {
+      grid-column: 1 / -1;
+    }
+
+    & > .numeric {
+      font-weight: 500;
+    }
+  }
+
+  .board-progress-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+
+    & > svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+
+  .board-card[data-done] .board-card-title {
+    color: var(--color-fg-muted);
+  }
+
+  /* Пустое место в колонке, куда можно бросить карточку */
+  .board-drop {
+    display: grid;
+    place-items: center;
+    min-height: 3.5rem;
+    padding: 0.75rem;
+    border: 1.5px dashed var(--color-line-strong);
+    border-radius: calc(var(--rose-radius-card) * 0.6);
+    color: var(--color-fg-subtle);
+    font-size: var(--text-xs);
+    text-align: center;
+  }
+
+  /* ── Перенос карточек ── */
+
+  .board-card[data-rose-kanban-card] {
+    -webkit-touch-callout: none;
+
+    /* Фокус внутри карточки: на краю доски внешнюю рамку обрезала бы прокрутка */
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    /* Палец: долгое нажатие не должно выделять текст */
+    @media (pointer: coarse) {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+  }
+
+  /* Взятая карточка прячется: на её месте — плейсхолдер, «в руке» — копия-призрак */
+  .board-card[data-dragging] {
+    display: none;
+  }
+
+  /* Карточка, взятая с клавиатуры: рамка и тень, пока её двигают стрелками */
+  .board-card[data-grabbed] {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -2px;
+    filter: drop-shadow(0 10px 14px var(--color-overlay));
+  }
+
+  /* Копия, которая следует за курсором (позицию задаёт модуль через transform) */
+  .board-card[data-ghost] {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 80;
+    margin: 0;
+    pointer-events: none;
+    cursor: grabbing;
+    rotate: 0deg;
+    scale: 1;
+    filter: drop-shadow(0 16px 20px var(--color-overlay));
+    transition:
+      rotate 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    &[data-lifted] {
+      rotate: 2deg;
+      scale: 1.02;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+
+      &[data-lifted] {
+        rotate: 0deg;
+        scale: 1;
+      }
+    }
+  }
+
+  /* Место, куда встанет карточка: пунктирная рамка высотой с неё */
+  .board-drop[data-placeholder] {
+    min-height: 0;
+    padding: 0;
+    border-color: var(--color-fg-subtle);
+    background-color: color-mix(in oklab, var(--color-fg) 5%, transparent);
+  }
+
+  /* Колонка под курсором: «Лепесток» — колодец чуть темнее, «Рельс» — линия под заголовком */
+  :root:not([data-style='rail']) .board-column[data-dragover] {
+    background-color: color-mix(in oklab, var(--rose-well) 100%, var(--color-fg) 5%);
+  }
+
+  [data-style='rail'] .board-column[data-dragover] .board-column-header {
+    border-bottom-color: var(--color-fg);
+  }
+
+  /* Пока несут карточку, прилипание колонок к краю не мешает автопрокрутке */
+  .board[data-dragging] {
+    scroll-snap-type: none;
+  }
+
+  :root[data-rose-kanban-dragging],
+  :root[data-rose-kanban-dragging] * {
+    cursor: grabbing !important;
+    user-select: none;
+  }
+
+  /* ── Виды «Список» и «Таймлайн» (страница задач строит их из карточек доски) ── */
+
+  /* Точка статуса в заголовке группы: тон задаёт tone-* */
+  .task-dot {
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background-color: var(--tone-solid, var(--color-fg-subtle));
+  }
+
+  [data-style='rail'] .task-dot {
+    border-radius: 0.125rem;
+  }
+
+  /*
+   * Таймлайн: сетка «название + дни», у задачи — полоса от начала до срока, заливка — готовность.
+   *   <div class="gantt"><div class="gantt-grid" style="--days: 31">
+   *     <div class="gantt-columns"><span data-weekend></span>…</div>     ← полосы выходных и «сегодня»
+   *     <div class="gantt-corner">Декабрь 2026</div>
+   *     <div class="gantt-day" data-today><span class="gantt-month">дек</span><span>16</span></div> …
+   *     <div class="gantt-group"><span>Бэклог</span></div>
+   *     <div class="gantt-label"><span class="gantt-label-title">…</span><span class="gantt-label-meta">…</span></div>
+   *     <div class="gantt-track"><span class="gantt-bar tone-info" style="--from: 3; --span: 5; --progress: 60%"></span></div>
+   */
+  .gantt {
+    --gantt-label: 9rem;
+    --gantt-day: 1.625rem;
+
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+
+    @variant sm {
+      --gantt-label: 15rem;
+      --gantt-day: 1.75rem;
+    }
+  }
+
+  .gantt-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--gantt-label) repeat(var(--days), minmax(var(--gantt-day), 1fr));
+    min-width: calc(var(--gantt-label) + var(--days) * var(--gantt-day));
+    font-size: var(--text-xs);
+  }
+
+  /* Полосы под строками: выходные чуть темнее, «сегодня» — линия посередине столбца */
+  .gantt-columns {
+    position: absolute;
+    inset: 0 0 0 var(--gantt-label);
+    display: grid;
+    grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+    pointer-events: none;
+
+    & > span {
+      border-left: 1px solid color-mix(in oklab, var(--color-line) 60%, transparent);
+    }
+
+    & > [data-weekend] {
+      background-color: color-mix(in oklab, var(--color-fg) 3.5%, transparent);
+    }
+
+    & > [data-today] {
+      background-image: linear-gradient(
+        to right,
+        transparent calc(50% - 1px),
+        var(--color-fg) calc(50% - 1px),
+        var(--color-fg) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      );
+    }
+  }
+
+  /* Левая колонка остаётся на месте при прокрутке шкалы */
+  .gantt-corner,
+  .gantt-label {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: var(--color-surface);
+    padding: 0.5rem 0.75rem;
+
+    @variant sm {
+      padding-inline: var(--rose-card-pad, 1.25rem) 0.75rem;
+    }
+  }
+
+  .gantt-corner {
+    display: flex;
+    align-items: end;
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-fg-muted);
+    font-weight: 600;
+  }
+
+  .gantt-day {
+    display: grid;
+    align-content: end;
+    justify-items: center;
+    gap: 0.125rem;
+    padding-block: 0.375rem;
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-fg-muted);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+
+    &[data-weekend] {
+      color: var(--color-fg-subtle);
+    }
+
+    &[data-today] > span:last-child {
+      min-width: 1.375rem;
+      padding-inline: 0.25rem;
+      border-radius: 9999px;
+      background-color: var(--color-fg);
+      color: var(--color-surface);
+      font-weight: 600;
+      text-align: center;
+    }
+  }
+
+  .gantt-month {
+    color: var(--color-fg-subtle);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .gantt-group {
+    grid-column: 1 / -1;
+    position: relative;
+    z-index: 1;
+    border-bottom: 1px solid var(--color-line);
+    background-color: var(--color-surface-2);
+
+    /* Название группы не уезжает при прокрутке */
+    & > span {
+      position: sticky;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      color: var(--color-fg-muted);
+      font-weight: 600;
+
+      @variant sm {
+        padding-left: var(--rose-card-pad, 1.25rem);
+      }
+    }
+  }
+
+  .gantt-label {
+    display: grid;
+    align-content: center;
+    gap: 0.125rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .gantt-label-title {
+    overflow: hidden;
+    color: var(--color-fg);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gantt-label-meta {
+    overflow: hidden;
+    color: var(--color-fg-subtle);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gantt-track {
+    grid-column: 2 / -1;
+    display: grid;
+    grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+    align-items: center;
+    min-height: 2.75rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .gantt-bar {
+    position: relative;
+    grid-column: var(--from) / span var(--span);
+    grid-row: 1;
+    height: 1.5rem;
+    overflow: hidden;
+    border-radius: var(--rose-radius-badge);
+    background-color: var(--tone-soft);
+    box-shadow: inset 0 0 0 1px var(--tone-line);
+
+    /* Заливка — выполненная часть чек-листа */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--progress, 0%);
+      background-color: var(--tone-solid);
+      opacity: 0.7;
+    }
+  }
+
+  /*
+   * Панель проектов: графитовый квадратик выбранного проекта слился бы с заливкой выбранного пункта
+   * (в «Лепестке» она тоже графитовая), поэтому берёт цвет текста пункта.
+   */
+  .subnav .nav-link[aria-current='page'] > .nav-swatch.tone-neutral {
+    background-color: var(--nav-active-fg);
+  }
+
+  /* «Без срока» стоит у левого края шкалы, даже если её прокрутили */
+  .gantt-nodue {
+    position: sticky;
+    left: calc(var(--gantt-label) + 0.75rem);
+    grid-column: 1 / -1;
+    width: max-content;
+    color: var(--color-fg-subtle);
+  }
+}

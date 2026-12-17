@@ -29,6 +29,9 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 final class PageRendererTest extends KernelTestCase
 {
+    /** Theme assets of <head> (components/theme_head.html.twig) are covered by ThemeTest. */
+    private const string NOT_THEME_ASSET = ':not([src$="/theme-head.js"]):not([href*="/bundles/pagerender/themes/"])';
+
     private const string XSS_SCRIPT = '<script>alert(1)</script>';
     private const string XSS_ATTR = '"><svg onload=alert(1)>';
     private const string XSS_COMMENT = '<!--<script>';
@@ -128,8 +131,8 @@ final class PageRendererTest extends KernelTestCase
             ->add(new ContainerBlock(new AssetBlock(['css/block.css', 'css/page.css'], ['js/block.js'], ['editor'])), new AssetBlock([], [], ['editor']));
         $crawler = $this->crawler($this->renderer()->render($page));
 
-        self::assertSame(['/css/page.css', '/css/block.css', '/css/editor.css'], $crawler->filter('head link[rel="stylesheet"]')->each(static fn (Crawler $l): string => (string) $l->attr('href')));
-        $scripts = $crawler->filter('script');
+        self::assertSame(['/css/page.css', '/css/block.css', '/css/editor.css'], $crawler->filter('head link[rel="stylesheet"]'.self::NOT_THEME_ASSET)->each(static fn (Crawler $l): string => (string) $l->attr('href')));
+        $scripts = $crawler->filter('script'.self::NOT_THEME_ASSET);
         self::assertSame(['/js/page.js', '/js/block.js', '/js/editor.js', '/'.AssetCollector::SCRIPT_PATH], $scripts->each(static fn (Crawler $s): string => (string) $s->attr('src')));
         self::assertSame([true, true, true, true], $scripts->each(static fn (Crawler $s): bool => null !== $s->attr('defer')));
         self::assertSame(['', '', '', ''], $scripts->each(static fn (Crawler $s): string => $s->text()), 'no inline scripts');
@@ -137,13 +140,13 @@ final class PageRendererTest extends KernelTestCase
 
     public function testBundleScriptCanBeDisabled(): void
     {
-        $this->bootKernel(['script' => false]);
+        $this->bootKernel(['script' => false, 'theme' => ['color_scheme' => 'light']]);
         $this->pushRequest('/items');
 
         $html = $this->renderer()->render(Page::create('Items'));
 
         self::assertStringNotContainsString('page-render.js', $html);
-        self::assertCount(0, $this->crawler($html)->filter('script'));
+        self::assertCount(0, $this->crawler($html)->filter('script'), 'a fixed colour scheme needs no head script either');
     }
 
     public function testPageVariablesReachBlockTemplatesAndNestedBlocks(): void
@@ -184,7 +187,7 @@ final class PageRendererTest extends KernelTestCase
         self::assertStringNotContainsString(self::XSS_COMMENT, $html);
         self::assertCount(0, $crawler->filter('svg[onload]'));
         self::assertCount(0, $crawler->filter('[href^="javascript"]'));
-        self::assertSame(['/bundles/pagerender/page-render.js'], $crawler->filter('script')->each(static fn (Crawler $s): string => (string) $s->attr('src')));
+        self::assertSame(['/bundles/pagerender/page-render.js'], $crawler->filter('script'.self::NOT_THEME_ASSET)->each(static fn (Crawler $s): string => (string) $s->attr('src')));
         self::assertSame('Title '.self::XSS_SCRIPT.' '.self::XSS_COMMENT, $crawler->filter('h1')->text());
         self::assertSame('Title '.self::XSS_SCRIPT.' '.self::XSS_COMMENT, $crawler->filter('title')->text());
         self::assertSame(['Home '.self::XSS_ATTR, 'Crumb '.self::XSS_ATTR, 'Current '.self::XSS_SCRIPT], $crawler->filter('nav li')->each(static fn (Crawler $li): string => $li->text()));
@@ -310,8 +313,8 @@ final class PageRendererTest extends KernelTestCase
         self::assertSame('custom', $crawler->filter('body')->attr('data-layout'));
         self::assertSame('users', $crawler->filter('body')->attr('data-active-menu'));
         self::assertSame('Users | Custom admin', $crawler->filter('title')->text());
-        self::assertSame(['/app.css', '/css/users.css'], $crawler->filter('link[rel="stylesheet"]')->each(static fn (Crawler $l): string => (string) $l->attr('href')), 'parent() keeps the layout assets');
-        self::assertSame(['/app.js', '/bundles/pagerender/page-render.js'], $crawler->filter('script')->each(static fn (Crawler $s): string => (string) $s->attr('src')));
+        self::assertSame(['/app.css', '/css/users.css'], $crawler->filter('link[rel="stylesheet"]'.self::NOT_THEME_ASSET)->each(static fn (Crawler $l): string => (string) $l->attr('href')), 'parent() keeps the layout assets');
+        self::assertSame(['/app.js', '/bundles/pagerender/page-render.js'], $crawler->filter('script'.self::NOT_THEME_ASSET)->each(static fn (Crawler $s): string => (string) $s->attr('src')));
         self::assertSame('Users', $crawler->filter('#app-content header h1')->text());
         self::assertCount(1, $crawler->filter('#app-content #body'));
     }

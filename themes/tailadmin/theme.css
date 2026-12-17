@@ -17,3 +17,14 @@
 @source '../../templates';
 @source './templates';
 @source not '../../templates/components/_theme.html.twig';
+
+@layer base {
+    /* Native parts (scrollbars, checkboxes, date pickers, select popups) follow the colour scheme of the page. */
+    [data-theme='light'] {
+        color-scheme: light;
+    }
+
+    [data-theme='dark'] {
+        color-scheme: dark;
+    }
+}

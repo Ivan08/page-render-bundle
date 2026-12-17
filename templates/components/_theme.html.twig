@@ -220,7 +220,7 @@
 
 {#- Form controls (used by the form theme); context: 'form' (form blocks) | 'filter' (fields of a filter form) -#}
 {%- macro input(invalid = false, context = 'form') -%}
-    {{- 'w-full rounded-lg border bg-white px-4 py-2.5 text-sm text-gray-900 shadow-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-1 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-red-400 focus:border-red-600 focus:ring-red-600 dark:border-red-500 dark:focus:border-red-400 dark:focus:ring-red-400' : 'border-gray-300 focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-700 dark:focus:border-indigo-400 dark:focus:ring-indigo-400') -}}
+    {{- 'w-full rounded-lg border bg-white px-4 py-2.5 text-sm text-gray-900 shadow-xs placeholder:text-gray-500 focus:outline-hidden focus:ring-1 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-red-400 focus:border-red-600 focus:ring-red-600 dark:border-red-500 dark:focus:border-red-400 dark:focus:ring-red-400' : 'border-gray-300 focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-700 dark:focus:border-indigo-400 dark:focus:ring-indigo-400') -}}
 {%- endmacro -%}
 
 {#- Label of a field; required: the field is required (form_required('label') follows the text) -#}
@@ -404,7 +404,7 @@
 {%- endmacro -%}
 
 {%- macro table_container() -%}
-    {{- 'max-w-full overflow-x-auto' -}}
+    {{- 'relative max-w-full overflow-x-auto' -}}
 {%- endmacro -%}
 
 {%- macro table() -%}
@@ -634,11 +634,11 @@
 {%- endmacro -%}
 
 {%- macro form_select(invalid = false, context = 'form') -%}
-    {{- 'w-full rounded-lg border bg-white px-4 py-2.5 text-sm text-gray-900 shadow-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-1 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-red-400 focus:border-red-600 focus:ring-red-600 dark:border-red-500 dark:focus:border-red-400 dark:focus:ring-red-400' : 'border-gray-300 focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-700 dark:focus:border-indigo-400 dark:focus:ring-indigo-400') -}}
+    {{- 'w-full rounded-lg border bg-white px-4 py-2.5 text-sm text-gray-900 shadow-xs placeholder:text-gray-500 focus:outline-hidden focus:ring-1 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-red-400 focus:border-red-600 focus:ring-red-600 dark:border-red-500 dark:focus:border-red-400 dark:focus:ring-red-400' : 'border-gray-300 focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-700 dark:focus:border-indigo-400 dark:focus:ring-indigo-400') -}}
 {%- endmacro -%}
 
 {%- macro form_textarea(invalid = false, context = 'form') -%}
-    {{- 'w-full rounded-lg border bg-white px-4 py-2.5 text-sm text-gray-900 shadow-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-1 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-500 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-red-400 focus:border-red-600 focus:ring-red-600 dark:border-red-500 dark:focus:border-red-400 dark:focus:ring-red-400' : 'border-gray-300 focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-700 dark:focus:border-indigo-400 dark:focus:ring-indigo-400') -}}
+    {{- 'w-full rounded-lg border bg-white px-4 py-2.5 text-sm text-gray-900 shadow-xs placeholder:text-gray-500 focus:outline-hidden focus:ring-1 dark:bg-gray-950 dark:text-white dark:placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60 ' ~ (invalid ? 'border-red-400 focus:border-red-600 focus:ring-red-600 dark:border-red-500 dark:focus:border-red-400 dark:focus:ring-red-400' : 'border-gray-300 focus:border-indigo-600 focus:ring-indigo-600 dark:border-gray-700 dark:focus:border-indigo-400 dark:focus:ring-indigo-400') -}}
 {%- endmacro -%}
 
 {#- Checkbox / radio with its label on the right -#}

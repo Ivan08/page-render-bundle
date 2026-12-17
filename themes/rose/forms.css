@@ -8,6 +8,11 @@
  * colors fallbacks are unlayered on purpose.
  */
 @layer components {
+    /* Placeholders: Rose UI uses --color-fg-subtle (2.3:1 on white); muted text keeps them readable (WCAG AA) */
+    :is(.input, .textarea)::placeholder {
+        color: var(--color-fg-muted);
+    }
+
     /* Required marker of a filter label (Rose UI draws it for .label only) */
     .filter-field-label.label-required::after {
         content: ' *';

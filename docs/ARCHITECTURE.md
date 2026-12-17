@@ -213,7 +213,11 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
   загрузчика TwigBundle перед каталогом бандла.
 - `@PageRenderTheme/<имя>`: та же цепочка без переопределения приложения. Через неё переопределённый шаблон наследует версию темы.
 - `@!PageRender/<имя>`: только базовый шаблон (так регистрирует TwigBundle).
-- Каталог слоя попадает в `twig.template_iterator`, поэтому шаблоны темы компилируются при прогреве кэша. Появление каталога пересобирает контейнер (`FileExistenceResource`).
+- `twig.template_iterator` получает каталог слоя под `@PageRender` и `@PageRenderTheme`, а базовые шаблоны под `@PageRenderTheme`
+  и `@!PageRender`. Так прогрев кэша компилирует и шаблоны, до которых доходят только как до родителя переопределения:
+  с кэшем только для чтения они иначе не загрузились бы. Появление каталога слоя пересобирает контейнер (`FileExistenceResource`).
+- Приложение может переопределить макросы частично: его `components/_theme.html.twig` расширяет
+  `@PageRenderTheme/components/_theme.html.twig`, а недостающие макросы Twig ищет у родителя (`ThemeOverrideTest`).
 
 Настройки темы доступны шаблонам как `page_render_config.theme`:
 - `name`, `style`, `color_scheme`;

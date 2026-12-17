@@ -10,7 +10,6 @@ use PageRender\Tests\PinnedTheme;
 use PageRender\Theme\Theme;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Twig\Node\Expression\ArrayExpression;
-use Twig\Node\Expression\TempNameExpression;
 use Twig\Node\MacroNode;
 use Twig\Source;
 
@@ -27,6 +26,9 @@ final class TailwindThemeMacrosTest extends ThemeMacrosTestCase
 {
     /** Classes that only mark an element for other selectors (group-*, peer-* variants) and generate no CSS. */
     private const array MARKER_CLASSES = ['group', 'peer'];
+
+    /** Twig prefixes macro arguments named like reserved words with this character (TempNameExpression::RESERVED_NAME_PREFIX since Twig 3.31). */
+    private const string RESERVED_NAME_PREFIX = "\u{035C}";
 
     /** Surfaces of texts: cards and the page (light); the page, cards and menus (dark). */
     private const array LIGHT_TEXT_SURFACES = ['white', 'gray-50'];
@@ -303,8 +305,8 @@ final class TailwindThemeMacrosTest extends ThemeMacrosTestCase
             $combinations = [[]];
             foreach ($definition->getKeyValuePairs() as $pair) {
                 $name = (string) $pair['key']->getAttribute('name');
-                if (str_starts_with($name, TempNameExpression::RESERVED_NAME_PREFIX)) {
-                    $name = substr($name, \strlen(TempNameExpression::RESERVED_NAME_PREFIX));
+                if (str_starts_with($name, self::RESERVED_NAME_PREFIX)) {
+                    $name = substr($name, \strlen(self::RESERVED_NAME_PREFIX));
                 }
                 self::assertArrayHasKey($name, $values, \sprintf('Add the values of the argument "%s" of the macro "%s" to %s.', $name, (string) $macro->getAttribute('name'), __METHOD__));
                 $next = [];

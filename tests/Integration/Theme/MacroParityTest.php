@@ -8,7 +8,6 @@ use PageRender\Tests\KernelTestCase;
 use PageRender\Theme\Theme;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Twig\Node\Expression\ArrayExpression;
-use Twig\Node\Expression\TempNameExpression;
 use Twig\Node\MacroNode;
 use Twig\Source;
 
@@ -20,6 +19,9 @@ use Twig\Source;
 final class MacroParityTest extends KernelTestCase
 {
     private const string FILE = 'components/_theme.html.twig';
+
+    /** Twig prefixes macro arguments named like reserved words with this character (TempNameExpression::RESERVED_NAME_PREFIX since Twig 3.31). */
+    private const string RESERVED_NAME_PREFIX = "\u{035C}";
 
     /**
      * @return iterable<string, array{string}>
@@ -85,7 +87,8 @@ final class MacroParityTest extends KernelTestCase
             foreach ($definition->getKeyValuePairs() as $pair) {
                 $arguments[] = self::argumentName($pair['key']->getAttribute('name'));
             }
-            $variadic = $macro->getAttribute('variadic_name');
+            // Twig before 3.29 has no variadic macro arguments and no such attribute.
+            $variadic = $macro->hasAttribute('variadic_name') ? $macro->getAttribute('variadic_name') : null;
             if (\is_string($variadic)) {
                 $arguments[] = '...'.$variadic;
             }
@@ -100,6 +103,6 @@ final class MacroParityTest extends KernelTestCase
     {
         $name = (string) $name;
 
-        return str_starts_with($name, TempNameExpression::RESERVED_NAME_PREFIX) ? substr($name, \strlen(TempNameExpression::RESERVED_NAME_PREFIX)) : $name;
+        return str_starts_with($name, self::RESERVED_NAME_PREFIX) ? substr($name, \strlen(self::RESERVED_NAME_PREFIX)) : $name;
     }
 }

@@ -23,6 +23,8 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
  * Minimal application for integration and functional tests.
  *
  * $config is merged into "page_render"; $routes are extra route files (callables receiving RoutingConfigurator).
+ * $appTemplates is the directory (relative to this directory) used as the Twig default path instead of "templates":
+ * its "bundles/PageRenderBundle" subdirectory holds the application override of the bundle templates.
  */
 final class TestKernel extends Kernel
 {
@@ -31,6 +33,7 @@ final class TestKernel extends Kernel
     /**
      * @param array<string, mixed> $pageRenderConfig
      * @param list<string>|null    $grantedAttributes non-null: register TestAuthorizationChecker as security.authorization_checker
+     * @param string               $appTemplates      Twig default path, relative to tests/Fixtures
      */
     public function __construct(
         private readonly array $pageRenderConfig = [],
@@ -38,6 +41,7 @@ final class TestKernel extends Kernel
         bool $debug = true,
         private readonly string $cacheKey = 'default',
         private readonly ?array $grantedAttributes = null,
+        private readonly string $appTemplates = 'templates',
     ) {
         parent::__construct($environment, $debug);
     }
@@ -59,7 +63,7 @@ final class TestKernel extends Kernel
         // PAGE_RENDER_TEST_CACHE separates caches of test runs executed in parallel.
         $namespace = $_SERVER['PAGE_RENDER_TEST_CACHE'] ?? getenv('PAGE_RENDER_TEST_CACHE') ?: 'main';
 
-        return \dirname(__DIR__, 2).'/var/cache/'.$namespace.'/'.$this->environment.'/'.$this->cacheKey.'-'.md5(serialize([$this->pageRenderConfig, $this->grantedAttributes]));
+        return \dirname(__DIR__, 2).'/var/cache/'.$namespace.'/'.$this->environment.'/'.$this->cacheKey.'-'.md5(serialize([$this->pageRenderConfig, $this->grantedAttributes]).('templates' === $this->appTemplates ? '' : $this->appTemplates));
     }
 
     public function getLogDir(): string
@@ -101,7 +105,7 @@ final class TestKernel extends Kernel
             'handle_all_throwables' => true,
         ]);
         $container->extension('twig', [
-            'default_path' => '%kernel.project_dir%/templates',
+            'default_path' => '%kernel.project_dir%/'.$this->appTemplates,
             'strict_variables' => true,
             'date' => ['timezone' => 'Europe/Moscow'],
         ]);

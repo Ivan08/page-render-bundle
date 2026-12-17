@@ -171,6 +171,44 @@ final class ThemeTest extends KernelTestCase
         ], $paths);
     }
 
+    public function testTemplateIteratorListsTheOverlayAndTheBaseUnderTheThemeNamespaces(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('page_render.theme.name', 'tailadmin');
+        $container->setDefinition('twig.loader.native_filesystem', new Definition(FilesystemLoader::class));
+        $iterator = new Definition(\stdClass::class, [null, ['/app/extra' => 'Extra']]);
+        $container->setDefinition('twig.template_iterator', $iterator);
+
+        new ThemeTemplatesPass()->process($container);
+
+        $overlay = Theme::TailAdmin->templatesDir();
+        self::assertNotNull($overlay);
+        // A map "directory => namespace": the same directory is listed under another namespace with another key (trailing slashes).
+        self::assertSame([
+            '/app/extra' => 'Extra',
+            $overlay => 'PageRender',
+            $overlay.'/' => 'PageRenderTheme',
+            Theme::baseTemplatesDir().'/' => 'PageRenderTheme',
+            Theme::baseTemplatesDir().'//' => '!PageRender',
+        ], $iterator->getArgument(1));
+    }
+
+    public function testTemplateIteratorOfAThemeWithoutAnOverlayListsTheBaseUnderTheThemeNamespace(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('page_render.theme.name', 'tailwind');
+        $container->setDefinition('twig.loader.native_filesystem', new Definition(FilesystemLoader::class));
+        $iterator = new Definition(\stdClass::class, [null, []]);
+        $container->setDefinition('twig.template_iterator', $iterator);
+
+        new ThemeTemplatesPass()->process($container);
+
+        self::assertSame([
+            Theme::baseTemplatesDir().'/' => 'PageRenderTheme',
+            Theme::baseTemplatesDir().'//' => '!PageRender',
+        ], $iterator->getArgument(1));
+    }
+
     /**
      * @return list<string>
      */

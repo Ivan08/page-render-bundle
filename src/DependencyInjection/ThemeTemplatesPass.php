@@ -17,6 +17,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * the lookup order of "@PageRender/<name>" is: application override, theme overlay, base template.
  * "@PageRenderTheme/<name>" is the same lookup without the application override: an overriding template extends or uses
  * the theme version through it ("@!PageRender/<name>" is the base version).
+ * The cache warmer (twig.template_iterator) compiles the templates under both "@PageRender" and "@PageRenderTheme".
  */
 final class ThemeTemplatesPass implements CompilerPassInterface
 {
@@ -67,12 +68,24 @@ final class ThemeTemplatesPass implements CompilerPassInterface
             $loader->addMethodCall('addPath', [$dir, self::THEME_NAMESPACE, false]);
         }
 
-        // lint:twig, debug:twig and the cache warmer list the overlay templates under "@PageRender" as well.
-        if (null !== $overlay && $container->hasDefinition('twig.template_iterator')) {
+        // The cache warmer compiles the templates of twig.template_iterator, a map "directory => namespace" (a directory
+        // is listed once per key, so the same directory gets keys that differ by trailing slashes, which Finder trims):
+        //  - the overlay as "@PageRender" and as "@PageRenderTheme": an application override shadows the overlay file
+        //    under "@PageRender", and the file is reached only as "@PageRenderTheme" (the parent of the override);
+        //  - the base templates as "@PageRenderTheme" and as "@!PageRender" (the parent of an overlay template, e.g. the
+        //    form theme of Rose; TwigBundle lists "@!PageRender" itself only since a later 7.4 release).
+        // A template compiled at the first request fails on a read-only cache directory.
+        if ($container->hasDefinition('twig.template_iterator')) {
             $iterator = $container->getDefinition('twig.template_iterator');
             $paths = $iterator->getArgument(1);
             if (\is_array($paths)) {
-                $paths[$overlay] = self::NAMESPACE;
+                if (null !== $overlay) {
+                    $paths[$overlay] = self::NAMESPACE;
+                }
+                foreach ($theme->templateDirs() as $dir) {
+                    $paths[$dir.'/'] = self::THEME_NAMESPACE;
+                }
+                $paths[$base.'//'] = '!'.self::NAMESPACE;
                 $iterator->replaceArgument(1, $paths);
             }
         }

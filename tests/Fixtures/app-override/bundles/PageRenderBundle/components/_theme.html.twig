@@ -1,0 +1,10 @@
+{#- Partial application override of the theme macros: only these two macros, the others come from the theme. -#}
+{% extends '@PageRenderTheme/components/_theme.html.twig' %}
+
+{% macro page_title() -%}
+    app-page-title
+{%- endmacro %}
+
+{% macro button(variant = 'secondary', size = 'md', icon_only = false) -%}
+    app-button app-button-{{ variant }}
+{%- endmacro %}

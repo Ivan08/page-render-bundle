@@ -1,0 +1,6 @@
+{#- Application form theme: the theme of the bundle with one block replaced. -#}
+{% extends '@PageRenderTheme/form/theme.html.twig' %}
+
+{%- block page_render_switch -%}
+    <span data-app-switch>{{- parent() -}}</span>
+{%- endblock page_render_switch -%}

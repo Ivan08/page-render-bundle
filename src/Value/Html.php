@@ -50,6 +50,7 @@ final class Html
     /**
      * Builds an attribute string (with a leading space when not empty).
      * null/false values are skipped, true renders a boolean attribute, arrays are joined with spaces (for "class").
+     * An empty or blank "class" is skipped too, so a theme macro that returns no classes leaves no class="" behind.
      *
      * @param array<string, string|int|float|bool|\Stringable|list<string>|null> $attributes
      */
@@ -69,6 +70,9 @@ final class Html
             }
             if (\is_array($value)) {
                 $value = implode(' ', array_filter(array_map('strval', $value), static fn (string $v): bool => '' !== $v));
+            }
+            if ('class' === $name && '' === trim((string) $value)) {
+                continue;
             }
             $html .= ' '.$name.'="'.self::escape($value).'"';
         }

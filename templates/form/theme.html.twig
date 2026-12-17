@@ -394,7 +394,8 @@
             {%- set label_attr = label_attr|merge({for: id}) -%}
         {%- endif -%}
         {%- set pr_label_class = pr_label_class ?? (pr_label_kind == 'check' ? theme.form_check_label(required) : (pr_label_kind == 'legend' ? theme.form_legend(required) : (pr_label_kind == 'option' ? theme.form_option_label() : theme.label(required, pr_context ?? 'form')))) -%}
-        {%- set label_attr = label_attr|merge({class: [pr_label_class, label_attr.class|default(''), required ? 'required' : '']|map(c => c|trim)|filter(c => c is not same as(''))|join(' ')}) -%}
+        {%- set pr_label_classes = [pr_label_class, label_attr.class|default(''), required ? 'required' : '']|map(c => c|trim)|filter(c => c is not same as(''))|join(' ') -%}
+        {%- set label_attr = pr_label_classes is same as('') ? label_attr|filter((v, k) => k != 'class') : label_attr|merge({class: pr_label_classes}) -%}
         <{{ element }}{% with {attr: label_attr} %}{{ block('attributes') }}{% endwith %}>
             {{- block('form_label_content') -}}
             {%- if required -%}

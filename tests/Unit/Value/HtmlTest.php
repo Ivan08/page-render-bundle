@@ -43,6 +43,13 @@ final class HtmlTest extends TestCase
         );
     }
 
+    public function testEmptyClassIsSkippedButOtherEmptyValuesAreKept(): void
+    {
+        self::assertSame(' alt=""', Html::attributes(['class' => '', 'alt' => '']));
+        self::assertSame('', Html::attributes(['class' => ' ']));
+        self::assertSame('', Html::attributes(['class' => ['', '']]));
+    }
+
     #[DataProvider('invalidAttributeNames')]
     public function testInvalidAttributeNamesAreRejected(string $name): void
     {

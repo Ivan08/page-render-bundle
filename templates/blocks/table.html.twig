@@ -39,7 +39,7 @@
     {%- endif -%}
     <div class="{{ theme.table_container() }}">
         <table class="{{ theme.table() }}"{% if block.title is not null %} aria-labelledby="{{ title_id }}"{% endif %}>
-            <thead class="{{ theme.table_head() }}">
+            <thead{{ page_render_attrs({class: theme.table_head()}) }}>
                 <tr>
                     {%- for column in columns -%}
                         {%- set label = page_render_text(column.label) -%}
@@ -58,11 +58,11 @@
                     {%- endif -%}
                 </tr>
             </thead>
-            <tbody class="{{ theme.table_body() }}">
+            <tbody{{ page_render_attrs({class: theme.table_body()}) }}>
                 {%- for row in block.rows -%}
                     {%- set row_index = loop.index -%}
                     {%- set row_link = page_render_table_row_link(block, row) -%}
-                    <tr class="{{ theme.table_row(row_link is not null) }}"{% if row_link is not null %} data-pr-href="{{ row_link.url }}"{% endif %}>
+                    <tr{{ page_render_attrs({class: theme.table_row(row_link is not null), 'data-pr-href': row_link.url ?? null}) }}>
                         {%- for column in columns -%}
                             {%- set cell = page_render_cell(column, row) -%}
                             <td class="{{ theme.table_td(column.align.value, column.nowrap) }}{{ column.cssClass ? ' ' ~ column.cssClass }}">

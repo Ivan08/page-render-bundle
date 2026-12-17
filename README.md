@@ -55,7 +55,7 @@ return [
 ```
 
 ```bash
-php bin/console assets:install   # public/bundles/pagerender/page-render.js
+php bin/console assets:install   # public/bundles/pagerender: CSS тем, шрифты, page-render.js, theme-head.js
 ```
 
 Бандлу нужны включённые `framework.assets` и `framework.translator` (в Symfony они включены по умолчанию).
@@ -70,20 +70,77 @@ php bin/console assets:install   # public/bundles/pagerender/page-render.js
 
 Если пакета нет, а возможность используется, бандл бросает `LogicException` с подсказкой, что установить.
 
-### CSS (Tailwind v4)
+### Темы
 
-Сам бандл CSS не подключает: классы его шаблонов попадают в сборку Tailwind приложения.
+Бандл приходит с готовым оформлением: шаблоны, собранный CSS, шрифты и иконки. Ставить Node и собирать CSS в приложении
+не нужно. Тема выбирается в конфиге:
+
+| Тема | Что это |
+|---|---|
+| `rose` (по умолчанию) | [Rose UI](https://github.com/Ivan08/rose-ui): компоненты на Tailwind v4, стили «Лепесток» (`petal`) и «Рельс» (`rail`), шрифты Manrope, Lora и Onest |
+| `tailadmin` | токены TailAdmin v2 на Tailwind v4 |
+| `tailwind` | штатная палитра Tailwind v4 без своих токенов: indigo, gray, emerald, amber, red, sky |
+
+```yaml
+# config/packages/page_render.yaml
+page_render:
+    theme: rose                 # rose | tailadmin | tailwind
+    # полная форма:
+    # theme:
+    #     name: rose
+    #     style: petal          # только Rose UI: petal | rail
+    #     color_scheme: auto    # auto (выбор пользователя или системы) | light | dark
+    #     fonts: true           # только Rose UI: свои шрифты; false — системные
+    #     stylesheet: true      # подключать готовый CSS темы; false — CSS собирает приложение
+```
+
+После `assets:install` готовые файлы лежат в `public/bundles/pagerender/`:
+- `themes/<тема>.css` — CSS темы;
+- `themes/rose-fonts.css` и `themes/fonts/` — шрифты Rose UI;
+- `theme-head.js` — ставит `<html data-theme>` до первой отрисовки;
+- `page-render.js` — поведение компонентов.
+
+Layout бандла подключает их сам, свой layout — одной строкой (см. [Layout](#layout)).
+
+**Тёмная тема** во всех темах включается атрибутом `<html data-theme="dark">`.
+- `color_scheme: auto` (по умолчанию): `theme-head.js` берёт выбор пользователя из `localStorage['rose:theme']` (`light`/`dark`),
+  а без него — системную настройку. Ключ тот же, что у переключателя темы Rose UI.
+- `light` или `dark` фиксируют схему атрибутом с сервера, и скрипт не нужен.
+
+**Стиль Rose UI** задаётся атрибутом `<html data-style="petal|rail">`.
+- «Лепесток» (`petal`) — парящие карточки и заголовки с засечками.
+- «Рельс» (`rail`) — компактнее, со строгими рамками.
+
+**Свой фирменный цвет для Rose UI** задаётся двумя числами в CSS приложения. Объявите их после CSS темы и вне `@layer`:
+
+```css
+:root { --rose-brand-h: 250; --rose-brand-c: 0.12; }   /* оттенок и насыщенность в OKLCH */
+```
+
+**Своя сборка Tailwind.** Если приложение собирает Tailwind само, например чтобы использовать утилиты Tailwind или классы
+Rose UI в своих шаблонах:
+1. выключите готовый CSS (`stylesheet: false`);
+2. импортируйте исходник темы после Tailwind.
 
 ```css
 /* assets/styles/app.css */
 @import "tailwindcss";
-@import "../../vendor/page-render/page-render-bundle/assets/tailadmin-theme.css"; /* только если TailAdmin ещё не подключён */
-@import "../../vendor/page-render/page-render-bundle/assets/page-render.css";     /* @source на шаблоны бандла + пара правил */
+@import "../../vendor/page-render/page-render-bundle/themes/rose/theme.css";  /* или tailadmin/theme.css, tailwind/theme.css */
 ```
 
-`tailadmin-theme.css` содержит токены TailAdmin v2: `brand-*`, `success-*`, `error-*`, `warning-*`, `blue-light-*`,
-серую палитру, `text-theme-*` и вариант `dark:` по классу `.dark`. Если приложение уже собрано на TailAdmin v2, этот файл не нужен.
-Переопределённые шаблоны из `templates/bundles/PageRenderBundle/` Tailwind сканирует как исходники приложения.
+`theme.css` подключает токены и компоненты темы и сканирует шаблоны бандла (`@source`). Шаблоны приложения,
+в том числе переопределённые в `templates/bundles/PageRenderBundle/`, Tailwind сканирует как исходники приложения.
+
+Не подключайте готовый CSS темы вместе с собственной сборкой Tailwind:
+- обе сборки содержат preflight;
+- обе объявляют одни и те же переменные `--color-*`.
+
+**Свои шаблоны.** Любой шаблон бандла переопределяется файлом `templates/bundles/PageRenderBundle/<путь>`. Как это устроено:
+- Шаблон ищется сначала в приложении, затем в слое выбранной темы (`themes/<тема>/templates/`), затем в базовых шаблонах бандла.
+- Классы оформления собраны в макросах `components/_theme.html.twig`: чтобы перекрасить компоненты, достаточно переопределить этот файл.
+- Иконки лежат по одной в `icons/<имя>.svg.twig`.
+- Переопределённый шаблон может расширять версию темы, `{% extends '@PageRenderTheme/blocks/table.html.twig' %}`,
+  или базовую версию, `@!PageRender/...`, и менять только нужные Twig-блоки.
 
 ### Layout
 
@@ -99,8 +156,9 @@ page_render:
 ```twig
 {# templates/admin/base.html.twig #}
 <!DOCTYPE html>
-<html lang="ru">
+<html{{ page_render_attrs({lang: 'ru'}|merge(page_render_config.theme.html_attributes)) }}>
 <head>
+    {{ include('@PageRender/components/theme_head.html.twig') }}   {# CSS и шрифты темы, theme-head.js: первыми в <head> #}
     <title>{% block title %}{% endblock %} — Админка</title>
     {% block stylesheets %}<link rel="stylesheet" href="{{ asset('styles/app.css') }}">{% endblock %}
     {% block javascripts %}{% endblock %}
@@ -111,6 +169,9 @@ page_render:
 </body>
 </html>
 ```
+
+`theme_head.html.twig` выводит то, что включено в `page_render.theme`: `theme-head.js`, шрифты и CSS темы.
+`html_attributes` — это атрибуты `<html>` из конфига: `data-style` (Rose UI) и `data-theme`, если схема зафиксирована.
 
 Layout также получает переменные `page` (объект `Page`, например `page.activeMenu`) и `page_render` (view-модель страницы).
 Если блока с нужным именем в layout нет, `PageRenderer` бросает исключение со списком недостающих блоков.
@@ -134,13 +195,16 @@ page_render:
 {% endblock %}
 ```
 
-Шаблон по умолчанию `@PageRender/layout.html.twig` — минимальный HTML5-документ со skip-link, `<main>` и flash-сообщениями.
-Он годится для проверки и для тестов.
+Шаблон по умолчанию `@PageRender/layout.html.twig` — минимальный HTML5-документ с ресурсами темы, skip-link,
+`<main>` и flash-сообщениями. Его хватает для простых админок. Меню и шапку приложения добавляет свой layout:
+- для Rose UI это каркас `.app`/`.sidebar`/`.topbar` из [документации Rose UI](https://ivan08.github.io/rose-ui/docs/layout.html);
+- его классы уже есть в готовом CSS темы `rose`.
 
 ## Конфигурация
 
 ```yaml
 page_render:
+    theme: rose                                      # тема или { name, style, color_scheme, fonts, stylesheet }, см. «Темы»
     layout: '@PageRender/layout.html.twig'           # шаблон, который наследует шаблон страницы
     template: '@PageRender/page.html.twig'           # шаблон страницы (для одной страницы — Page::template())
     form_theme: '@PageRender/form/theme.html.twig'
@@ -387,7 +451,9 @@ TabsBlock::create()->tab(
 - **Свой форматтер:** `FormatterInterface`, либо `Format::template()` или `Format::callback()`.
 - **Виджеты форм:** `page_render.form.widgets` или `Field::create('x')->template('admin/form/_x.html.twig')`.
 - **Переопределение шаблонов:** `templates/bundles/PageRenderBundle/<путь>.html.twig`.
-  Классы оформления собраны в макросах `@PageRender/components/_theme.html.twig`; иконки лежат в `@PageRender/icons/<name>.svg.twig`.
+  - Классы оформления собраны в макросах `@PageRender/components/_theme.html.twig`; иконки лежат в `@PageRender/icons/<name>.svg.twig`.
+  - Версия выбранной темы доступна как `@PageRenderTheme/<путь>`, базовая — как `@!PageRender/<путь>` (см. [Темы](#темы)).
+  - У темы `rose` есть все 133 иконки Rose UI по их именам: `Action::link(...)->icon('bell')`.
 - **Twig-функции** для своих шаблонов: `page_render_value()`, `page_render_path()`, `page_render_text()`, `page_render_attrs()`,
   `page_render_json()`, `page_render_block()`, `page_render_action(s)()`, `page_render_row_action(s)()`, `page_render_is_granted()`.
 - **Переводы:** метки бандла лежат в домене `PageRenderBundle` (`ru`, `en`); переопределяются в `translations/PageRenderBundle.<locale>.*`.
@@ -405,11 +471,27 @@ TabsBlock::create()->tab(
 
 ```bash
 composer install
-npm install                  # jsdom для тестов JS
+npm install                  # jsdom, Tailwind CLI, шрифты: только для разработки бандла
 vendor/bin/phpunit           # unit, integration, functional
 vendor/bin/phpstan analyse   # level 8
 npm test                     # public/page-render.js
-php tests/bin/render-demo.php /tmp/page-render-demo   # витрина и пример CRUD в статическом HTML (Tailwind CDN) для просмотра в браузере
+npm run build:css            # public/themes/*.css, шрифты и иконки Rose UI из исходников тем
+npm run check:css            # готовые файлы совпадают с исходниками (для CI)
+bin/update-rose-ui.sh <ref>  # обновить исходники Rose UI в themes/rose/vendor/rose-ui, затем npm run build:css
+php tests/bin/render-demo.php /tmp/page-render-demo --theme=rose --style=rail   # витрина и пример CRUD в статическом HTML
 ```
 
+После изменения шаблонов или CSS тем пересоберите `public/themes` (`npm run build:css`) и закоммитьте результат:
+приложения получают готовые файлы и сами CSS не собирают.
+
 Тестовое ядро — `tests/Fixtures/TestKernel.php`, витрина со всеми блоками — `tests/Fixtures/Controller/ShowcaseController.php`.
+
+## Сторонние компоненты
+
+| Компонент | Где | Лицензия |
+|---|---|---|
+| [Rose UI](https://github.com/Ivan08/rose-ui) 0.1.0: CSS и иконки | `themes/rose/vendor/rose-ui/` (без изменений, коммит в `UPSTREAM`), `public/themes/rose.css`, `themes/rose/templates/icons/` | MIT, © 2026 Ivan08 and Rose UI contributors (`themes/rose/vendor/rose-ui/LICENSE`) |
+| Tailwind CSS 4.3.5 | `public/themes/*.css` | MIT, © Tailwind Labs, Inc. |
+| Шрифты Manrope, Lora, Onest (Fontsource) | `public/themes/fonts/` | SIL Open Font License 1.1 (`public/themes/fonts/LICENSE-*.txt`) |
+| Токены TailAdmin v2 | `themes/tailadmin/tokens.css` | MIT |
+| Иконки Heroicons | `templates/icons/` (темы `tailadmin` и `tailwind`) | MIT, © Tailwind Labs, Inc. |

@@ -48,18 +48,33 @@ public function index(Request $request, UserRepository $users, DoctrinePaginator
    (`Row::path()`/`Closure`); статический null уходит в роутер, который отбрасывает необязательный параметр.
 9. **Требования к окружению проверяются при сборке контейнера** (`DependencyInjection\RequirementsPass`):
    без `framework.assets` или `framework.translator` контейнер не собирается, а ошибка называет, что включить.
+10. **Одна структура, темы — слои.**
+    - Базовые шаблоны содержат структуру и логику и общие для всех тем.
+    - Тема — это слой шаблонов поверх базовых плюс готовый CSS. Чаще всего слой — только файл макросов.
+    - Целиком шаблон тема заменяет, только если разметка действительно другая. Тогда она наследует базовую версию
+      (`@!PageRender/...`) и меняет Twig-блоки, а не копирует логику.
+    - JS-контракт (`data-pr-*`, ARIA, связи id) одинаков во всех темах.
 
 ## Структура
 
 ```
-assets/page-render.css        Tailwind v4: @source "../templates" + служебные стили
-assets/tailadmin-theme.css    токены TailAdmin v2 (@theme), для приложений без TailAdmin
+bin/                          инструменты разработки: build-themes.mjs, build-rose-icons.mjs, update-rose-ui.sh
 config/services.php           ядро; области регистрируют сервисы в config/services/<area>.php
 public/page-render.js         поведение (vanilla JS, без зависимостей, CSP-friendly)
-templates/                    @PageRender/...
+public/theme-head.js          data-theme (и data-style/data-sidebar Rose UI) до первой отрисовки
+public/themes/                готовый CSS тем, шрифты Rose UI (собирается npm run build:css, коммитится)
+templates/                    базовые шаблоны @PageRender/... (макросы базового файла = тема tailwind)
+themes/core.css               служебные правила, общие для всех тем
+themes/<тема>/theme.css       исходник темы для сборки Tailwind (приложения импортируют его после tailwindcss)
+themes/<тема>/build.css       вход готового public/themes/<тема>.css
+themes/<тема>/templates/      слой шаблонов темы (rose: макросы, тема формы, 140 иконок; tailadmin: макросы)
+themes/tailadmin/tokens.css   токены TailAdmin v2 (@theme)
+themes/rose/adapters.css      правила для разметки бандла, которых нет в Rose UI; forms.css — то же для форм
+themes/rose/vendor/rose-ui/   исходники Rose UI без изменений (CSS, иконки, LICENSE, UPSTREAM с коммитом)
 translations/                 домен PageRenderBundle
 src/
   PageRenderBundle.php        конфигурация (AbstractBundle)
+  Theme/                      Theme (enum тем: каталоги шаблонов, пути готового CSS и шрифтов)
   Exception/                  ExceptionInterface, InvalidArgumentException, LogicException, UnreadablePathException, UnrenderableValueException
   Value/                      Html, ValueAccessor, ValueRenderer, Row, RowPath
   Formatter/                  FormatterInterface, FormatContext, встроенные форматтеры, Format (фасад)
@@ -74,7 +89,7 @@ src/
   Details/                    вспомогательные классы блоков просмотра
   Rendering/                  PageRenderer, PageView, AssetCollector, BreadcrumbResolver, PageViewListener
   Twig/                       PageRenderExtension (функции ядра), ValueRuntime, ActionRuntime, BlockRuntime, ComponentHelper (иконки, rel)
-  DependencyInjection/        RequirementsPass (framework.assets и framework.translator обязательны)
+  DependencyInjection/        RequirementsPass (framework.assets и framework.translator обязательны), ThemeTemplatesPass (слой темы)
 ```
 
 ## Ядро
@@ -190,10 +205,47 @@ interface FormatterInterface { public function format(mixed $value, FormatContex
 
 ### Тема
 
-Классы Tailwind собраны в `@PageRender/components/_theme.html.twig`, макросы `button`, `row_action`, `menu_item`, `menu`, `badge`,
-`alert`, `card*`, `link`, `muted`, `input`, `label`, `help`, `error`, `checkbox`, `tab_list`, `tab`, `vertical_tab`, `tab_error_dot`, `counter`.
-Используются токены TailAdmin v2 (`brand-*`, `success-*`, `error-*`, `warning-*`, `blue-light-*`, `gray-*`, `gray-dark`,
-`shadow-theme-*`, `text-theme-*`) и тёмная тема через класс `dark`.
+**Выбор темы.** `page_render.theme` (`Theme\Theme`): `rose` (по умолчанию), `tailadmin`, `tailwind`.
+
+Поиск шаблонов (`ThemeTemplatesPass`):
+- `@PageRender/<имя>`: переопределение приложения (`templates/bundles/PageRenderBundle/`), затем слой темы
+  (`themes/<тема>/templates/`), затем базовый шаблон (`templates/`). Проход вставляет каталог слоя в вызовы `addPath`
+  загрузчика TwigBundle перед каталогом бандла.
+- `@PageRenderTheme/<имя>`: та же цепочка без переопределения приложения. Через неё переопределённый шаблон наследует версию темы.
+- `@!PageRender/<имя>`: только базовый шаблон (так регистрирует TwigBundle).
+- Каталог слоя попадает в `twig.template_iterator` (lint, debug, прогрев кэша). Его появление пересобирает контейнер (`FileExistenceResource`).
+
+Настройки темы доступны шаблонам как `page_render_config.theme`:
+- `name`, `style`, `color_scheme`;
+- пути `stylesheet`, `fonts_stylesheet` и `head_script` (null, если ресурс не подключается);
+- `html_attributes`: `data-style` для Rose UI и `data-theme`, если схема зафиксирована.
+
+`components/theme_head.html.twig` выводит эти ресурсы в `<head>`: сначала `theme-head.js` без `defer`, затем шрифты и CSS.
+Тёмная тема во всех темах — `<html data-theme="dark">`, вариант `dark` объявлен через
+`@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *))`.
+
+**CSS.** `themes/<тема>/theme.css` подключает токены и компоненты темы, `themes/core.css` и `@source` на шаблоны.
+- Для `rose` и `tailadmin` базовый файл макросов исключён (`@source not`), поэтому классы темы `tailwind` в их CSS не попадают.
+- `build.css` добавляет `@import 'tailwindcss' source(none)`.
+- `bin/build-themes.mjs` (Tailwind CLI 4.3.5) собирает `public/themes/<тема>.css` с лицензионным баннером,
+  копирует шрифты Rose UI (латиница и кириллица, woff2) и запускает `bin/build-rose-icons.mjs`.
+- `--check` сравнивает результат с закоммиченным. `ThemeTest` проверяет, что готовые файлы есть.
+
+**Rose UI.**
+- Исходники лежат без изменений в `themes/rose/vendor/rose-ui/` и обновляются через `bin/update-rose-ui.sh <ref>`.
+- Состояние компонентов Rose берёт из ARIA (`aria-selected`, `aria-current`, `aria-sort`, `aria-invalid`, `aria-disabled`, `hidden`),
+  которую шаблоны и `page-render.js` уже выставляют. Исключение — меню: `.dropdown[data-state='open']`, его ставит `page-render.js`.
+- JS Rose UI бандл не использует и не подключает. Шаблоны бандла не выводят `data-rose-*`.
+  Приложение может подключить Rose JS для своего каркаса (сайдбар, переключатель темы).
+- Иконки Rose UI (`themes/rose/templates/icons/`, 133 + 7 алиасов имён `Icon`) генерирует `bin/build-rose-icons.mjs`.
+  В шаблон копируется только SVG, состоящий из фигур.
+
+**Макросы.** Базовый файл `@PageRender/components/_theme.html.twig` — тема `tailwind` на штатной палитре.
+Оверлеи `tailadmin` и `rose` задают те же макросы:
+- `button`, `row_action`, `menu_item`, `menu`, `badge`, `alert`, `card*`, `link`, `muted`;
+- `input`, `label`, `help`, `error`, `checkbox`;
+- `tab_list`, `tab`, `vertical_tab`, `tab_error_dot`, `counter` и макросы областей (`table_*`, `form_*`, `details_*`, `page_*`).
+
 Доступность:
 - фокус показывается непрозрачным контуром `focus_ring(inset)`: `focus-visible:outline-2 outline-solid outline-brand-500`,
   в тёмной теме `brand-400`. `outline-solid` обязателен, потому что `outline-hidden` в Tailwind v4 обнуляет стиль контура;

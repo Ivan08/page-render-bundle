@@ -8,3 +8,6 @@
         display: none !important;
     }
 }
+
+/* Words of template comments that Tailwind would otherwise turn into utilities nobody uses. */
+@source not inline('outline filter');
